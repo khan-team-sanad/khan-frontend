@@ -1,0 +1,9 @@
+node_modules
+dist
+dist-demo
+coverage
+public/mockServiceWorker.js
+package-lock.json
+docs
+CLAUDE.md
+tailwind.config.js

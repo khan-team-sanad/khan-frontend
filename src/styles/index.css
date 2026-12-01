@@ -1,0 +1,129 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    font-variant-numeric: lining-nums;
+  }
+
+  body {
+    @apply bg-stone font-sans text-body text-ink antialiased;
+    min-width: 360px;
+  }
+
+  /* Visible focus ring for keyboard users on every interactive element (§5.6). */
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-teal-700;
+  }
+
+  a {
+    @apply text-teal-700 underline-offset-4 hover:underline;
+  }
+
+  /* Numbers inside RTL text (prices, times, codes) keep their LTR order. */
+  .ltr-nums {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+}
+
+@layer components {
+  /* Page container shared by every public page. */
+  .container-page {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
+  }
+
+  /* Map pin for LocationPicker: a teal drop with a white dot (no image assets). */
+  .khan-pin {
+    @apply relative block h-[36px] w-[36px] rounded-[50%_50%_50%_0] border-[3px] border-white bg-teal-700;
+    box-shadow: 0 6px 14px theme('colors.ink.DEFAULT / 30%');
+    transform: rotate(-45deg);
+  }
+  .khan-pin > span {
+    @apply absolute inset-0 m-auto block h-3 w-3 rounded-full bg-white;
+  }
+
+  /* Small uppercase-like label above section titles. */
+  .eyebrow {
+    @apply inline-flex items-center gap-2 text-caption text-teal-700;
+  }
+  .eyebrow::before {
+    content: '';
+    @apply inline-block h-2 w-2 rotate-45 bg-teal;
+  }
+}
+
+@layer utilities {
+  .sr-only-focusable:not(:focus):not(:focus-within) {
+    @apply sr-only;
+  }
+
+  /* Depth: soft, ink-tinted shadows (the brand has no shadow tokens; kept subtle). */
+  .shadow-soft {
+    box-shadow:
+      0 1px 2px theme('colors.ink.DEFAULT / 6%'),
+      0 4px 16px theme('colors.ink.DEFAULT / 6%');
+  }
+  .shadow-lift {
+    box-shadow:
+      0 2px 4px theme('colors.ink.DEFAULT / 6%'),
+      0 16px 40px theme('colors.ink.DEFAULT / 12%');
+  }
+
+  /* The logo's door: a tall rounded arch on the top edge (brand motif). */
+  .arch {
+    border-start-start-radius: 50% 26%;
+    border-start-end-radius: 50% 26%;
+  }
+  .arch-soft {
+    border-start-start-radius: 50% 18%;
+    border-start-end-radius: 50% 18%;
+  }
+
+  /* Diamond lattice from the dot of the خ in the logo. Decorative overlay: the colour is
+     currentColor (set a text-* class), the shape comes from a mask. */
+  .bg-diamonds {
+    background-color: currentColor;
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M16 10l6 6-6 6-6-6z'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M16 10l6 6-6 6-6-6z'/%3E%3C/svg%3E");
+    -webkit-mask-size: 32px 32px;
+    mask-size: 32px 32px;
+  }
+
+  /* Horizontal scroll rows (category chips) without a visible scrollbar. */
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Printing a QR label (P7.10): only the card. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+  }
+}

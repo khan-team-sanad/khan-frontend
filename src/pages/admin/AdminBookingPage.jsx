@@ -1,0 +1,355 @@
+import { useState } from 'react';
+import { useParams } from 'react-router-dom';
+import {
+  Ban,
+  CalendarDays,
+  ImageIcon,
+  MapPin,
+  Phone,
+  SearchX,
+  Truck,
+  UserRound,
+} from 'lucide-react';
+import { ERROR_CODE } from '@/api/errors';
+import { BOOKING_ACTION, BOOKING_STATUS } from '@/constants/bookingStatus';
+import { CANCEL_REASON } from '@/constants/cancelReason';
+import { DELIVERY_METHOD } from '@/constants/deliveryMethod';
+import { RENTAL_TYPE } from '@/constants/rentalType';
+import { RETURN_METHOD } from '@/constants/returnMethod';
+import { STATUS_DOMAIN } from '@/constants/statusStyles';
+import { paths } from '@/routes/routePaths';
+import { useAdminBooking } from '@/hooks/queries/useAdmin';
+import { formatDate } from '@/utils/formatDate';
+import { telLink } from '@/utils/contactLinks';
+import { breakdownSections } from '@/utils/quoteBreakdown';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { BookingActionsPanel } from '@/components/admin/BookingActionsPanel';
+import { CancelBookingDialog, DriverDialog, NoShowDialog } from '@/components/admin/BookingDialogs';
+import { HandoverPanel } from '@/components/admin/HandoverPanel';
+import { ReturnPanel } from '@/components/admin/ReturnPanel';
+import { PriceBreakdown } from '@/components/common/PriceBreakdown';
+import { PriceDisplay } from '@/components/common/PriceDisplay';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { TechnicianRequestCard } from '@/components/booking/TechnicianRequestCard';
+import { Button } from '@/components/ui/Button';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { Skeleton } from '@/components/ui/Skeleton';
+
+function Card({ title, icon: Icon, children, action }) {
+  return (
+    <section className="rounded-card border border-stone-line/70 bg-white p-5 shadow-soft">
+      <header className="mb-4 flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 font-bold">
+          <Icon aria-hidden="true" className="h-5 w-5 text-teal-700" />
+          {title}
+        </h2>
+        {action}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+function Fact({ label, children }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-caption text-ink-muted">{label}</dt>
+      <dd className="font-semibold">{children}</dd>
+    </div>
+  );
+}
+
+function Thumb({ url, label }) {
+  if (!url) return null;
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="block shrink-0"
+      title={label}
+    >
+      <img
+        src={url}
+        alt={label}
+        className="h-14 w-16 rounded-control border border-stone-line object-cover"
+      />
+    </a>
+  );
+}
+
+/**
+ * Booking details for the admin (P6.3): everything about the booking, the actions allowed
+ * from its state, and the handover/return flows inline.
+ */
+export default function AdminBookingPage() {
+  const { id } = useParams();
+  const query = useAdminBooking(id);
+  const [flow, setFlow] = useState(null);
+  const [dialog, setDialog] = useState(null);
+
+  if (query.isPending) {
+    return (
+      <div role="status" aria-busy="true" className="space-y-4">
+        <span className="sr-only">جارٍ تحميل الحجز…</span>
+        <Skeleton className="h-12 w-72" />
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <Skeleton className="h-96 rounded-card" />
+          <Skeleton className="h-64 rounded-card" />
+        </div>
+      </div>
+    );
+  }
+  if (query.isError) {
+    return query.error?.code === ERROR_CODE.NOT_FOUND ? (
+      <EmptyState
+        icon={<SearchX className="h-9 w-9" />}
+        title="لم نجد هذا الحجز"
+        action={
+          <Button to={paths.adminBookings} variant="secondary">
+            كل الحجوزات
+          </Button>
+        }
+      />
+    ) : (
+      <ErrorState
+        title="تعذّر تحميل الحجز"
+        error={query.error}
+        onRetry={() => query.refetch()}
+        retrying={query.isFetching}
+      />
+    );
+  }
+
+  const b = query.data;
+  const delivery = b.delivery;
+  const onAction = (action) => {
+    if (action === BOOKING_ACTION.HANDOVER || action === BOOKING_ACTION.RETURN) setFlow(action);
+    else setDialog(action);
+  };
+
+  return (
+    <div>
+      <AdminPageHeader
+        breadcrumbs={[{ label: 'الحجوزات', to: paths.adminBookings }, { label: b.code }]}
+        title={
+          <span className="flex flex-wrap items-center gap-3">
+            <span className="ltr-nums tracking-wide">{b.code}</span>
+            <StatusBadge
+              domain={STATUS_DOMAIN.BOOKING}
+              value={b.status}
+              className="px-3 py-1 text-body"
+            />
+          </span>
+        }
+        subtitle={`أُنشئ ${formatDate(b.createdAt)}`}
+        actions={
+          <div className="flex items-center gap-3 rounded-card border border-stone-line/70 bg-white px-4 py-2 shadow-soft">
+            <UserRound aria-hidden="true" className="h-5 w-5 text-teal-700" />
+            <span className="font-bold">{b.customer.fullName ?? '—'}</span>
+            <a
+              href={telLink(b.customer.phone)}
+              className="inline-flex items-center gap-1 no-underline"
+            >
+              <Phone aria-hidden="true" className="h-4 w-4" />
+              <bdi className="ltr-nums">{b.customer.phone}</bdi>
+            </a>
+          </div>
+        }
+      />
+
+      {flow === BOOKING_ACTION.HANDOVER ? (
+        <div className="mb-6">
+          <HandoverPanel booking={b} onClose={() => setFlow(null)} />
+        </div>
+      ) : null}
+      {flow === BOOKING_ACTION.RETURN ? (
+        <div className="mb-6">
+          <ReturnPanel booking={b} onClose={() => setFlow(null)} />
+        </div>
+      ) : null}
+
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="space-y-6">
+          {b.cancelledAt ? (
+            <section className="flex gap-3 rounded-card border border-status-danger/20 bg-status-dangerBg/60 p-4">
+              <Ban aria-hidden="true" className="h-5 w-5 shrink-0 text-status-danger" />
+              <p className="text-caption">
+                <b>{b.status === BOOKING_STATUS.NO_SHOW ? 'لم يحضر الزبون' : 'أُلغي الحجز'}</b>
+                {b.cancelReason ? ` · ${CANCEL_REASON.label(b.cancelReason)}` : ''} ·{' '}
+                {formatDate(b.cancelledAt)}
+              </p>
+            </section>
+          ) : null}
+
+          <Card title="الموعد والتسليم" icon={CalendarDays}>
+            <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <Fact label="نوع الإيجار">{RENTAL_TYPE.label(b.rentalType)}</Fact>
+              <Fact label="من">{formatDate(b.startTime, 'weekdayDateTime')}</Fact>
+              <Fact label="إلى">{formatDate(b.endTime, 'weekdayDateTime')}</Fact>
+              <Fact label="التسليم">{DELIVERY_METHOD.label(b.deliveryMethod)}</Fact>
+              <Fact label="الإرجاع">{RETURN_METHOD.label(b.returnMethod)}</Fact>
+              <Fact label="نقداً عند التسليم">
+                <PriceDisplay amount={b.payableAtHandover} className="text-ink" />
+              </Fact>
+            </dl>
+            {delivery ? (
+              <div className="mt-5 grid gap-4 rounded-control bg-stone/60 p-4 sm:grid-cols-2">
+                <div className="flex gap-2">
+                  <MapPin aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
+                  <div>
+                    <p className="font-semibold">{delivery.addressText}</p>
+                    <a
+                      href={`https://www.google.com/maps?q=${delivery.lat},${delivery.lng}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-caption"
+                    >
+                      فتح الموقع في الخرائط
+                    </a>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Truck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
+                  {delivery.driverName ? (
+                    <p className="font-semibold">
+                      {delivery.driverName} ·{' '}
+                      <a href={telLink(delivery.driverPhone)} className="no-underline">
+                        <bdi className="ltr-nums">{delivery.driverPhone}</bdi>
+                      </a>
+                    </p>
+                  ) : (
+                    <p className="text-caption text-orange-700">لم يُحدَّد السائق بعد.</p>
+                  )}
+                </div>
+              </div>
+            ) : null}
+          </Card>
+
+          <Card title="الأدوات والفحص" icon={ImageIcon}>
+            <div
+              className="overflow-x-auto"
+              role="region"
+              aria-label="جدول الأدوات والفحص"
+              tabIndex={0}
+            >
+              <table className="w-full min-w-[720px] text-start">
+                <thead className="text-caption text-ink-muted">
+                  <tr className="border-b border-stone-line/70">
+                    {[
+                      'الأداة',
+                      'القطعة',
+                      'الوديعة',
+                      'التسليم',
+                      'الإرجاع',
+                      'الضرر',
+                      'غرامة',
+                      'مسترد',
+                    ].map((h) => (
+                      <th key={h} scope="col" className="px-2 py-2 text-start font-semibold">
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-line/60">
+                  {b.items.map((i) => (
+                    <tr key={i.id} className="align-top">
+                      <td className="px-2 py-3 font-semibold">{i.toolName}</td>
+                      <td className="ltr-nums px-2 py-3 text-caption">{i.unitCode ?? '—'}</td>
+                      <td className="px-2 py-3">
+                        <PriceDisplay amount={i.depositAmountAtBooking} size="sm" />
+                      </td>
+                      <td className="px-2 py-3">
+                        <div className="flex items-start gap-2">
+                          <Thumb url={i.handoverImageUrl} label={`صورة تسليم ${i.toolName}`} />
+                          <div className="text-caption font-normal">
+                            {i.handoverAt ? formatDate(i.handoverAt) : '—'}
+                            {i.handoverNotes ? (
+                              <p className="text-ink-muted">{i.handoverNotes}</p>
+                            ) : null}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-2 py-3">
+                        <div className="flex items-start gap-2">
+                          <Thumb url={i.returnImageUrl} label={`صورة إرجاع ${i.toolName}`} />
+                          <div className="text-caption font-normal">
+                            {i.actualReturnTime ? formatDate(i.actualReturnTime) : '—'}
+                            {i.returnNotes ? (
+                              <p className="text-ink-muted">{i.returnNotes}</p>
+                            ) : null}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-2 py-3">
+                        {i.damageLevel ? (
+                          <StatusBadge domain={STATUS_DOMAIN.DAMAGE} value={i.damageLevel} />
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td className="px-2 py-3">
+                        {i.lateFee !== null ? <PriceDisplay amount={i.lateFee} size="sm" /> : '—'}
+                      </td>
+                      <td className="px-2 py-3">
+                        {i.depositRefund !== null ? (
+                          <PriceDisplay amount={i.depositRefund} size="sm" />
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+
+          {b.technicianRequest ? (
+            <div className="space-y-2">
+              <TechnicianRequestCard request={b.technicianRequest} audience="admin" />
+              <p className="px-1 text-caption font-normal text-ink-muted">
+                لا تعيين يدوي: أول فنّي يقبل الطلب يأخذه (C1).
+              </p>
+            </div>
+          ) : null}
+        </div>
+
+        <aside className="space-y-6 xl:sticky xl:top-24">
+          {/* Hidden while a flow is open: one primary (orange) action per screen (§4.2). */}
+          {!flow ? <BookingActionsPanel booking={b} onAction={onAction} /> : null}
+          <PriceBreakdown
+            title="تفاصيل السعر"
+            sections={breakdownSections({
+              ...b,
+              technicianFee: b.technicianRequest ? b.totals.technician : null,
+            })}
+            total={{ label: 'الإجمالي', amount: b.totals.grandTotal }}
+            payable={{ label: 'نقداً عند التسليم', amount: b.payableAtHandover }}
+            className="shadow-soft"
+          />
+        </aside>
+      </div>
+
+      <DriverDialog
+        key={`driver-${dialog}`}
+        booking={b}
+        open={dialog === BOOKING_ACTION.SET_DRIVER}
+        onClose={() => setDialog(null)}
+      />
+      <CancelBookingDialog
+        key={`cancel-${dialog}`}
+        booking={b}
+        open={dialog === BOOKING_ACTION.CANCEL}
+        onClose={() => setDialog(null)}
+      />
+      <NoShowDialog
+        booking={b}
+        open={dialog === BOOKING_ACTION.NO_SHOW}
+        onClose={() => setDialog(null)}
+      />
+    </div>
+  );
+}
