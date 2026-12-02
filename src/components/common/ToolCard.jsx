@@ -3,13 +3,14 @@ import { paths } from '@/routes/routePaths';
 import { CART_ITEM_KIND } from '@/constants/cartItemKind';
 import { cn } from '@/utils/cn';
 import { PriceDisplay } from '@/components/common/PriceDisplay';
+import { ToolAvailabilityBadge } from '@/components/common/ToolAvailabilityBadge';
 import { SmartImage } from '@/components/common/media/SmartImage';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { AddToCartButton } from '@/components/tool/AddToCartButton';
 
 /**
- * Catalog card (P3.3). No availability badge: availability depends on the schedule and is
- * checked in the booking (C9). Prices are shown as sent by the server (R3).
+ * Catalog card (P3.3). Shows the tool's status now as sent by the server (OQ-37); the
+ * customer's chosen slot is still checked in the booking (C9). Prices as sent (R3).
  * The whole card links to the tool; the cart toggle sits above the link.
  *
  * @param {{ tool: import('@/api/mappers/catalog').ToolCard, categoryName?: string, eagerImage?: boolean, className?: string }} props
@@ -36,6 +37,10 @@ export function ToolCard({ tool, categoryName, eagerImage = false, className }) 
             {categoryName}
           </span>
         ) : null}
+        <ToolAvailabilityBadge
+          availability={tool.availability}
+          className="absolute bottom-2 start-2 max-w-[calc(100%-1rem)] !whitespace-normal !rounded-xl leading-5 shadow-soft sm:bottom-3 sm:start-3"
+        />
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-3 sm:gap-3 sm:p-4">

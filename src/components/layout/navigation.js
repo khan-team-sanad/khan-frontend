@@ -12,15 +12,30 @@ import {
   Wallet,
   Wrench,
 } from 'lucide-react';
-import { ROLES } from '@/constants/roles';
+import { CUSTOMER_FEATURE_ROLES, ROLES } from '@/constants/roles';
 import { paths } from '@/routes/routePaths';
 
-/** Public header links (MainLayout). */
+/** Public links (header, footer, mobile menu). `end`: active only on the exact path. */
 export const PUBLIC_NAV = Object.freeze([
+  { to: paths.home, label: 'الرئيسية', end: true },
   { to: paths.tools, label: 'الأدوات' },
   { to: paths.packages, label: 'الباقات' },
   { to: paths.about, label: 'من نحن' },
 ]);
+
+const MY_BOOKINGS_LINK = Object.freeze({ to: paths.accountBookings, label: 'حجوزاتي' });
+
+/**
+ * Main navigation for the current user: the public links, plus «حجوزاتي» after «الباقات»
+ * for roles that use customer features (C68). Visitors and admins do not get it.
+ *
+ * @param {string | undefined} role
+ */
+export function mainNav(role) {
+  if (!CUSTOMER_FEATURE_ROLES.includes(role)) return PUBLIC_NAV;
+  const at = PUBLIC_NAV.findIndex((item) => item.to === paths.packages) + 1;
+  return [...PUBLIC_NAV.slice(0, at), MY_BOOKINGS_LINK, ...PUBLIC_NAV.slice(at)];
+}
 
 /** Links to a role's own area, shown in the account menu (C68: they also use customer features). */
 const ROLE_HOME_LINKS = {

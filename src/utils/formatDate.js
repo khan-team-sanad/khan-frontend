@@ -4,6 +4,7 @@ import { appConfig } from '@/config/appConfig';
 const PRESETS = {
   date: { day: 'numeric', month: 'long', year: 'numeric' },
   day: { day: 'numeric' },
+  dayMonth: { day: 'numeric', month: 'long' },
   month: { month: 'long' },
   dateShort: { day: 'numeric', month: 'numeric', year: 'numeric' },
   time: { hour: 'numeric', minute: '2-digit' },
@@ -35,7 +36,7 @@ function formatterFor(preset) {
  * The only way to display a date in the app (R11).
  *
  * @param {string | number | Date | null | undefined} value ISO string, epoch ms or Date
- * @param {'date' | 'day' | 'month' | 'dateShort' | 'time' | 'dateTime' | 'weekdayDateTime'} [preset]
+ * @param {'date' | 'day' | 'dayMonth' | 'month' | 'dateShort' | 'time' | 'dateTime' | 'weekdayDateTime'} [preset]
  * @returns {string} formatted text, or "—" when missing/invalid
  */
 export function formatDate(value, preset = 'dateTime') {

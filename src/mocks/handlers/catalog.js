@@ -2,6 +2,8 @@ import { http } from 'msw';
 import { db } from '../db';
 import { MOCK_ENV } from '../mockEnv';
 import { matchesQuery, orderedImages } from '../rules/catalog';
+import { toolAvailabilityNow } from '../rules/booking';
+import { mockClock } from '../devState';
 import { API, error, json, paged, withMockBehaviour } from './respond';
 
 /**
@@ -27,6 +29,7 @@ function toolCard(tool) {
     primaryImageUrl: primary?.imageUrl ?? null,
     hourlyPrice: tool.hourlyPrice,
     dailyPrice: tool.dailyPrice,
+    availability: toolAvailabilityNow(db, tool.id, mockClock.nowMs()), // OQ-37
   };
 }
 

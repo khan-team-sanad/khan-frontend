@@ -53,6 +53,52 @@ export function findFreeUnit(db, toolId, start, end, taken, excludeBookingId) {
   );
 }
 
+/**
+ * Earliest time a one-hour rental could start on this unit (OQ-37), or null when unknown
+ * (the unit is out on an overdue booking: its return time is not known).
+ */
+function unitFreeFrom(db, unit, nowMs) {
+  const intervals = lockedIntervals(db, unit.id);
+  const buffer = MOCK_ENV.bufferHours * HOUR_MS;
+  let floor = nowMs;
+  if (unit.status === 'RENTED') {
+    const active = db
+      .filter('bookingItems', (bi) => bi.toolUnitId === unit.id)
+      .map((bi) => db.findById('bookings', bi.bookingId))
+      .find((b) => b?.status === 'ACTIVE');
+    if (active) {
+      const end = Date.parse(active.endTime);
+      if (end <= nowMs) return null;
+      floor = end + buffer;
+    }
+  }
+  const candidates = [floor, ...intervals.map(([, e]) => e + buffer)]
+    .filter((t) => t >= floor)
+    .sort((a, b) => a - b);
+  return (
+    candidates.find((t) =>
+      intervals.every(([s, e]) => !overlapsWithBuffer(t, t + HOUR_MS, s, e)),
+    ) ?? null
+  );
+}
+
+/**
+ * A tool's status now, as the backend would send it on catalog cards (OQ-37):
+ * AVAILABLE if a unit is free for a rental starting now, UNAVAILABLE if no unit can be
+ * booked at all (MAINTENANCE or LOST, C38), else RENTED with the earliest free time.
+ */
+export function toolAvailabilityNow(db, toolId, nowMs) {
+  const units = db.filter('toolUnits', (u) => u.toolId === toolId && BOOKABLE_UNIT.has(u.status));
+  if (!units.length) return { status: 'UNAVAILABLE', availableAt: null };
+  const freeTimes = units.map((u) => unitFreeFrom(db, u, nowMs));
+  if (freeTimes.includes(nowMs)) return { status: 'AVAILABLE', availableAt: null };
+  const known = freeTimes.filter((t) => t !== null);
+  return {
+    status: 'RENTED',
+    availableAt: known.length ? new Date(Math.min(...known)).toISOString() : null,
+  };
+}
+
 /** Straight-line distance in km (C46: Haversine, no map service). */
 export function haversineKm(a, b) {
   const R = 6371;

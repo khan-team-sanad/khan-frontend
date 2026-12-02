@@ -1,6 +1,6 @@
 # عقد الـ API المؤقت لمنصة Khan
 
-> **الإصدار:** 0.3 · 2026-11-30 · **الحالة:** مقترح من فريق الواجهة، بانتظار مراجعة فريق الخلفية.
+> **الإصدار:** 0.4 · 2026-12-01 · **الحالة:** مقترح من فريق الواجهة، بانتظار مراجعة فريق الخلفية.
 > **المرجع:** `docs/requirements.md` (القرارات C1 إلى C70) و`docs/erd.md`.
 > **المخططات المقابلة:** `src/schemas/api/` (Zod). كل مثال JSON في هذا الملف يُفحص آلياً مقابل مخططه في الاختبارات، فلا يختلف المثال عن المخطط.
 
@@ -153,7 +153,11 @@
 | GET | `/packages` | `page` | قائمة مرقّمة من الباقات |
 | GET | `/packages/:id` | — | باقة |
 
-- لا حقل توافر في الكتالوج: التوافر يتوقف على الموعد، ويُفحص في عرض السعر (C9).
+- **مقترح جديد (0.4، OQ-37):** `ToolCard` و`ToolDetails` يحملان حقلاً اختيارياً `availability` بحالة الأداة **الآن**، يحسبها الخادم:
+  - `AVAILABLE`: قطعة يمكن تسليمها الآن (حرة لإيجار يبدأ الآن، مع الفاصل C34).
+  - `RENTED`: كل القطع القابلة للحجز مشغولة الآن. و`availableAt` (اختياري) أقرب وقت تتحرر فيه قطعة، بعد الفاصل. يُترك فارغاً إن لم يُعرف (تأخر عن الإرجاع).
+  - `UNAVAILABLE`: لا قطعة قابلة للحجز (كلها `MAINTENANCE` أو `LOST`، C38).
+- هذه الحالة **للعرض فقط**، ولا تغني عن فحص التوافر للموعد الذي يختاره الزبون في عرض السعر (C9). وإن لم يرسلها الخادم لا تُعرض شارة.
 - `/config/public` يعرض **فقط** ما تحتاج الواجهة عرضه من env الخلفية (R13). لا يُرسل الفاصل ولا فترة السماح.
 
 <!-- schema: configPublicSchema -->
@@ -180,11 +184,12 @@
 ```json
 {
   "items": [
-    { "id": 1, "name": "مثقب", "categoryId": 1, "primaryImageUrl": "https://cdn.khan.example/tools/1.jpg", "hourlyPrice": 15, "dailyPrice": 240 }
+    { "id": 1, "name": "مثقب", "categoryId": 1, "primaryImageUrl": "https://cdn.khan.example/tools/1.jpg", "hourlyPrice": 15, "dailyPrice": 240, "availability": { "status": "AVAILABLE", "availableAt": null } },
+    { "id": 2, "name": "منشار دائري", "categoryId": 1, "primaryImageUrl": null, "hourlyPrice": 20, "dailyPrice": 300, "availability": { "status": "RENTED", "availableAt": "2026-12-01T16:00:00+03:00" } }
   ],
   "page": 1,
   "pageSize": 12,
-  "total": 1
+  "total": 2
 }
 ```
 
@@ -197,6 +202,7 @@
   "primaryImageUrl": "https://cdn.khan.example/tools/1.jpg",
   "hourlyPrice": 15,
   "dailyPrice": 240,
+  "availability": { "status": "UNAVAILABLE", "availableAt": null },
   "description": "مثقب كهربائي للخرسانة والخشب والمعدن.",
   "images": [
     { "id": 1, "url": "https://cdn.khan.example/tools/1.jpg", "isPrimary": true },
@@ -744,4 +750,5 @@
 | --- | --- | --- |
 | 0.1 | 2026-11-30 | الإصدار الأول من `CLAUDE.md` §6، مع القرارات المؤقتة في القسم 2 |
 | 0.3 | 2026-11-30 | P2: إضافة `POST /auth/logout` (OQ-33) |
+| 0.4 | 2026-12-01 | §3.2: حقل اختياري `availability` في `ToolCard` و`ToolDetails` بحالة الأداة الآن (OQ-37، قرار مديرة المشروع) |
 | 0.2 | 2026-11-30 | P2: ملاحظات المصادقة في §3.1 (رموز `201`، و`Retry-After`، وإنهاء الجلسات عند تغيير كلمة السر، ومعنى `401` على `/auth/*`). لا تغيير في الأشكال |

@@ -12,7 +12,8 @@ import { parseResponse } from './parse';
  * Catalog mappers (R2). Amounts pass through untouched (R3); the UI only formats them.
  *
  * @typedef {{ id: string|number, name: string, description: string|null }} Category
- * @typedef {{ id: string|number, name: string, categoryId: string|number, imageUrl: string|null, hourlyPrice: number, dailyPrice: number }} ToolCard
+ * @typedef {{ status: 'AVAILABLE'|'RENTED'|'UNAVAILABLE', availableAt: string|null }} ToolAvailability
+ * @typedef {{ id: string|number, name: string, categoryId: string|number, imageUrl: string|null, hourlyPrice: number, dailyPrice: number, availability: ToolAvailability|null }} ToolCard
  * @typedef {ToolCard & { description: string|null, images: { id: string|number, url: string, isPrimary: boolean }[], depositAmount: number, protectionFee: number, safetyVideoUrl: string|null, consultPhone: string|null }} ToolDetails
  * @typedef {{ id: string|number, name: string, description: string|null, imageUrl: string|null, hourlyPrice: number, dailyPrice: number, tools: { id: string|number, name: string }[] }} Package
  * @typedef {{ items: T[], page: number, pageSize: number, total: number, pageCount: number }} Paged
@@ -57,6 +58,10 @@ function toToolCard(t) {
     imageUrl: t.primaryImageUrl,
     hourlyPrice: t.hourlyPrice,
     dailyPrice: t.dailyPrice,
+    // OQ-37: null when the server sends none; the UI then shows no badge.
+    availability: t.availability
+      ? { status: t.availability.status, availableAt: t.availability.availableAt ?? null }
+      : null,
   };
 }
 
