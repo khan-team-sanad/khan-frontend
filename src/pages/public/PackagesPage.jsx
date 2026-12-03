@@ -30,7 +30,7 @@ export default function PackagesPage() {
   let body;
   if (query.isPending) {
     body = (
-      <div role="status" aria-busy="true" className="grid gap-5 lg:grid-cols-2">
+      <div role="status" aria-busy="true" className="grid gap-6 lg:grid-cols-2">
         <span className="sr-only">جارٍ تحميل الباقات…</span>
         {[0, 1, 2, 3].map((i) => (
           <PackageCardSkeleton key={i} />
@@ -57,7 +57,7 @@ export default function PackagesPage() {
   } else {
     body = (
       <>
-        <ul className={cn('grid gap-5 lg:grid-cols-2', query.isPlaceholderData && 'opacity-60')}>
+        <ul className={cn('grid gap-6 lg:grid-cols-2', query.isPlaceholderData && 'opacity-60')}>
           {query.data.items.map((pkg, i) => (
             <Reveal as="li" key={pkg.id} delay={Math.min(i, 5) * 0.05} className="flex">
               <PackageCard pkg={pkg} className="w-full" />

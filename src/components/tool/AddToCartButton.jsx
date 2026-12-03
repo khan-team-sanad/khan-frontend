@@ -30,9 +30,18 @@ function findInCart(cart, kind, id) {
  * - `icon`: compact cart toggle for cards.
  * - `book`: «احجز الآن» on cards: adds the item if needed and opens the cart.
  *
- * @param {{ kind: 'TOOL' | 'PACKAGE', id: string | number, name: string, variant?: 'full' | 'icon' | 'book', primary?: boolean, className?: string }} props
+ * @param {{ kind: 'TOOL' | 'PACKAGE', id: string | number, name: string, variant?: 'full' | 'icon' | 'book', primary?: boolean, bookLabel?: string, className?: string }} props
+ *   `bookLabel`: the text of the `book` button (default «احجز الآن»).
  */
-export function AddToCartButton({ kind, id, name, variant = 'full', primary = true, className }) {
+export function AddToCartButton({
+  kind,
+  id,
+  name,
+  variant = 'full',
+  primary = true,
+  bookLabel = 'احجز الآن',
+  className,
+}) {
   const navigate = useNavigate();
   const location = useLocation();
   const token = useAuthStore((s) => s.token);
@@ -95,11 +104,11 @@ export function AddToCartButton({ kind, id, name, variant = 'full', primary = tr
         onClick={onBook}
         loading={add.isPending}
         loadingText="جارٍ الإضافة…"
-        aria-label={`احجز الآن: ${name}`}
+        aria-label={`${bookLabel}: ${name}`}
         className={cn('relative z-10 h-10 !min-h-10 !gap-2 !px-4 !text-sm !leading-6', className)}
         startIcon={<CircleCheck aria-hidden="true" className="h-4 w-4" />}
       >
-        احجز الآن
+        {bookLabel}
       </Button>
     );
   }
