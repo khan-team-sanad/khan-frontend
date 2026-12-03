@@ -5,19 +5,19 @@ import { paths } from '@/routes/routePaths';
 import { formatDuration } from '@/utils/formatDuration';
 
 /**
- * The two OTP flows share their three screens (P2.4, P2.6, G1). Flow state (phone, otpToken)
- * travels in router state, never in storage: a reload restarts the flow.
+ * The OTP flows (P2.4, P2.6, G1), in the backend's order (OQ-38):
+ * - REGISTER: RegisterPage (name, phone, password) → code. Two screens.
+ * - RESET: phone → code → new password. The code is checked with the new password.
+ * Flow state (phone, code) travels in router state, never in storage: a reload restarts it.
  */
 export const OTP_FLOWS = Object.freeze({
   [OTP_PURPOSE.REGISTER]: {
     purpose: OTP_PURPOSE.REGISTER,
     title: 'إنشاء حساب',
-    phoneIntro: 'أدخل رقم موبايلك، وسنرسل إليه كود تحقق برسالة نصية.',
-    passwordTitle: 'اختر كلمة السر',
-    submitLabel: 'إنشاء الحساب',
     start: paths.register,
     verify: paths.registerVerify,
-    password: paths.registerPassword,
+    /** A registration code is sent by the register call only: no resend (OQ-38). */
+    canResend: false,
   },
   [OTP_PURPOSE.RESET]: {
     purpose: OTP_PURPOSE.RESET,
@@ -28,6 +28,7 @@ export const OTP_FLOWS = Object.freeze({
     start: paths.forgotPassword,
     verify: paths.forgotPasswordVerify,
     password: paths.forgotPasswordReset,
+    canResend: true,
   },
 });
 

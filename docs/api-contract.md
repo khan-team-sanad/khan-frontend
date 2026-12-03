@@ -1,6 +1,6 @@
 # عقد الـ API المؤقت لمنصة Khan
 
-> **الإصدار:** 0.4 · 2026-12-01 · **الحالة:** مقترح من فريق الواجهة، بانتظار مراجعة فريق الخلفية.
+> **الإصدار:** 0.5 · 2026-12-02 · **الحالة:** مقترح من فريق الواجهة، بانتظار مراجعة فريق الخلفية.
 > **المرجع:** `docs/requirements.md` (القرارات C1 إلى C70) و`docs/erd.md`.
 > **المخططات المقابلة:** `src/schemas/api/` (Zod). كل مثال JSON في هذا الملف يُفحص آلياً مقابل مخططه في الاختبارات، فلا يختلف المثال عن المخطط.
 
@@ -80,56 +80,59 @@
 
 ### 3.1 المصادقة والحساب (C43، C67، C68، G1، G2، G11)
 
+> **منذ 0.5 (2026-12-02):** هذا القسم يتبع عقد الخلفية (مجموعة Postman) لا مقترحنا الأول. الفروق وأسبابها في `reports/contract-diff.md`، والأسئلة المفتوحة OQ-38 وOQ-39 وOQ-43 وOQ-44. المسارات بلا بادئة على خادم الخلفية.
+
 | الطريقة | المسار | الجسم | الرد | الأخطاء |
 | --- | --- | --- | --- | --- |
-| POST | `/auth/otp/request` | `{ phone, purpose }` | `204` | `PHONE_ALREADY_REGISTERED` (مع `REGISTER`)، `OTP_RATE_LIMITED`، `VALIDATION_ERROR` |
-| POST | `/auth/otp/verify` | `{ phone, code, purpose }` | `{ otpToken }` | `OTP_INVALID`، `OTP_EXPIRED`، `OTP_ATTEMPTS_EXCEEDED` |
-| POST | `/auth/register` | `{ otpToken, password, fullName? }` | `{ token, user }` | `OTP_EXPIRED` (رمز منتهٍ)، `PHONE_ALREADY_REGISTERED`، `VALIDATION_ERROR` |
-| POST | `/auth/login` | `{ phone, password }` | `{ token, user }` | `INVALID_CREDENTIALS` (401)، `USER_BANNED` (403) |
-| POST | `/auth/password/reset` | `{ otpToken, password }` | `204` | `OTP_EXPIRED`، `VALIDATION_ERROR` |
-| POST | `/auth/logout` | — (الرمز في الترويسة) | `204` دائماً، ويبطل الرمز | — |
-| GET | `/me` | — | `user` | `UNAUTHORIZED`، `USER_BANNED` |
-| PATCH | `/me` | `{ fullName }` | `user` | `VALIDATION_ERROR` |
+| POST | `/auth/register` | `{ firstName, lastName, phone, password }` | يرسل الكود برسالة نصية. الرد غير مهم للواجهة | `409` رقم مسجّل، `400` تحقق، `429` رسائل كثيرة |
+| POST | `/auth/verify-otp` | `{ phone, otp }` | إما `{ accessToken, refreshToken, user? }` فيدخل المستخدم مباشرة، أو بلا رموز فيذهب إلى الدخول | `400` كود خاطئ أو منتهٍ، `429` محاولات كثيرة |
+| POST | `/auth/login` | `{ phone, password }` | `{ accessToken, refreshToken, user? }` | `401` بيانات خاطئة، `403` محظور |
+| POST | `/auth/refresh` | `{ token }` (رمز التجديد) | `{ accessToken, refreshToken? }` | `401` |
+| POST | `/auth/forgot-password` | `{ phone }` | يرسل الكود | `429` |
+| POST | `/auth/reset-password` | `{ phone, otp, newPassword }` | — | `400` كود خاطئ أو منتهٍ، أو كلمة سر قصيرة |
+| POST | `/auth/logout` | — (الرمز في الترويسة) | — | — |
+| GET | `/users/me` | — | `user` (OQ-44: المسار مفترض) | `401`، `403` محظور |
+| PATCH | `/users` | `{ fullName }` | `user` أو لا شيء | `400` |
 
-- `purpose`: `REGISTER` أو `RESET`. مع `RESET` لرقم غير مسجل، نقترح ردّ `204` أيضاً حتى لا يُكشف وجود الحساب.
-- الرقم بصيغة `09XXXXXXXX`، ولا يُعدَّل بعد التسجيل (G2).
-- المحظور (`isBanned`) يُرد عليه بـ `403 USER_BANNED` في **أي** طلب مصادَق، فتُخرجه الواجهة فوراً (C43). والواجهة تطلب `GET /me` عند فتح التطبيق للتحقق من الجلسة.
-- `register` يرد بـ `201`، و`login` بـ `200`.
-- مدة الانتظار في `429` تُقرأ من `retryAfterSeconds` في الجسم، أو من ترويسة `Retry-After` القياسية (بالثواني).
-- نقترح أن ينهي تغيير كلمة السر (`password/reset`) كل جلسات المستخدم الأخرى. الخادم الوهمي يفعل ذلك.
-- `401` على `/auth/*` يعني بيانات دخول خاطئة، لا انتهاء جلسة، فلا تُخرج الواجهة المستخدم بسببه.
-
-<!-- schema: otpRequestBodySchema -->
-```json
-{ "phone": "0911111111", "purpose": "REGISTER" }
-```
-
-<!-- schema: otpVerifyBodySchema -->
-```json
-{ "phone": "0911111111", "code": "123456", "purpose": "REGISTER" }
-```
-
-<!-- schema: otpVerifyResponseSchema -->
-```json
-{ "otpToken": "otp_7f3c2a9e" }
-```
+- الرد قد يأتي مغلّفاً بـ `{ data: … }`، والمستخدم قد يأتي بـ `fullName` أو `firstName` و`lastName`، والرقم بـ `09` أو `+963`. الواجهة تقبل كل ذلك.
+- إن لم يُرجع الدخول المستخدم، تطلب الواجهة `GET /users/me`، ثم تقرأ الدور من الـ JWT إن فشل ذلك (OQ-44).
+- عند `401` في أي طلب غير `/auth/*`، تجدد الواجهة الرمز مرة واحدة بصمت بـ `/auth/refresh` ثم تعيد الطلب. وإن فشل التجديد تُخرج المستخدم (OQ-39).
+- الخطأ بشكل NestJS: `{ message: string │ string[], error, statusCode }`. نطلب إضافة `code` (OQ-43)، والواجهة تعرض الرسائل العربية منه.
+- المحظور يُرد عليه بـ `403`، فتُخرجه الواجهة (C43).
+- مدة الانتظار في `429` تُقرأ من `retryAfterSeconds` أو من ترويسة `Retry-After`.
 
 <!-- schema: registerBodySchema -->
 ```json
-{ "otpToken": "otp_7f3c2a9e", "password": "Khan1234", "fullName": "سامر" }
+{ "firstName": "أحمد", "lastName": "العلي", "phone": "0912345678", "password": "StrongPass123!" }
+```
+
+<!-- schema: verifyOtpBodySchema -->
+```json
+{ "phone": "0912345678", "otp": "123456" }
 ```
 
 <!-- schema: loginBodySchema -->
 ```json
-{ "phone": "0911111111", "password": "Khan1234" }
+{ "phone": "0912345678", "password": "StrongPass123!" }
 ```
 
-<!-- schema: authResponseSchema -->
+<!-- schema: authTokensSchema -->
 ```json
 {
-  "token": "eyJhbGciOiJIUzI1NiJ9.mock",
-  "user": { "id": 2, "phone": "0911111111", "fullName": "سامر", "role": "CUSTOMER" }
+  "accessToken": "eyJhbGciOiJIUzI1NiJ9.mock",
+  "refreshToken": "eyJhbGciOiJIUzI1NiJ9.refresh",
+  "user": { "id": 2, "phone": "0911111111", "firstName": "سامر", "lastName": "الحلبي", "role": "CUSTOMER" }
 }
+```
+
+<!-- schema: resetPasswordBodySchema -->
+```json
+{ "phone": "0912345678", "otp": "123456", "newPassword": "NewStrongPass123!" }
+```
+
+<!-- schema: backendUserSchema -->
+```json
+{ "id": 2, "phone": "+963911111111", "fullName": "سامر الحلبي", "role": "CUSTOMER" }
 ```
 
 <!-- schema: errorBodySchema -->
@@ -750,5 +753,6 @@
 | --- | --- | --- |
 | 0.1 | 2026-11-30 | الإصدار الأول من `CLAUDE.md` §6، مع القرارات المؤقتة في القسم 2 |
 | 0.3 | 2026-11-30 | P2: إضافة `POST /auth/logout` (OQ-33) |
+| 0.5 | 2026-12-02 | §3.1: المصادقة على عقد الخلفية (Postman): التسجيل قبل الكود، والاستعادة بلا تحقق منفصل، و`refreshToken`، و`/users/me` و`PATCH /users` (OQ-38، OQ-39، OQ-44) |
 | 0.4 | 2026-12-01 | §3.2: حقل اختياري `availability` في `ToolCard` و`ToolDetails` بحالة الأداة الآن (OQ-37، قرار مديرة المشروع) |
 | 0.2 | 2026-11-30 | P2: ملاحظات المصادقة في §3.1 (رموز `201`، و`Retry-After`، وإنهاء الجلسات عند تغيير كلمة السر، ومعنى `401` على `/auth/*`). لا تغيير في الأشكال |

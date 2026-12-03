@@ -8,3 +8,4 @@ export * from './catalog';
 export * from './booking';
 export * from './roles';
 export * from './admin';
+export * from './adminBackend';

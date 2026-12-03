@@ -2,14 +2,35 @@ import { API } from './handlers/respond';
 
 /**
  * API domains for the gradual switch to the real backend (P10.3), in the switch order
- * auth → catalog → bookings → admin → technician, owner. Each domain owns path prefixes
+ * auth → catalog → admin → bookings → operations → technician, owner. Each domain owns path prefixes
  * under /api/v1; a handler belongs to the domain whose prefix its path starts with.
  */
 export const MOCK_DOMAINS = Object.freeze({
-  auth: ['/auth', '/me'],
-  catalog: ['/config', '/categories', '/tools', '/packages'],
+  auth: ['/auth', '/users'],
+  catalog: ['/categories', '/tools', '/packages'],
+  /** GET /config/public: not on the backend. */
+  config: ['/config'],
   bookings: ['/bookings'],
-  admin: ['/admin', '/media'],
+  /** Admin dashboard management: on the backend (khan-api collection). */
+  admin: [
+    '/admin/users',
+    '/admin/categories',
+    '/admin/tools',
+    '/admin/tool-units',
+    '/admin/tool-images',
+    '/admin/packages',
+    '/admin/settings',
+  ],
+  /** Daily operations and money: not on the backend yet (no bookings there). */
+  operations: [
+    '/admin/dashboard',
+    '/admin/bookings',
+    '/admin/technician-requests',
+    '/admin/owner-earnings',
+    '/admin/payments',
+    '/admin/units',
+    '/media',
+  ],
   technician: ['/technician'],
   owner: ['/owner'],
 });

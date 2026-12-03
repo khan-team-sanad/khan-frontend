@@ -3,7 +3,15 @@ import { MOCK_ENV } from '../mockEnv';
 /**
  * Auth rules the backend owns (C67, G11, OQ-03), simulated for the mock server only.
  */
-export const PHONE_PATTERN = /^09\d{8}$/;
+/** The three forms the backend accepts (P10). */
+export const PHONE_PATTERN = /^(09\d{8}|\+9639\d{8}|009639\d{8})$/;
+
+/** +9639… / 009639… → 09…, so every form finds the same account (like the backend). */
+export function toLocalPhone(phone) {
+  return String(phone ?? '')
+    .replace(/^\+963/, '0')
+    .replace(/^00963/, '0');
+}
 
 export function hashPassword(password) {
   return `mock$${password}`;

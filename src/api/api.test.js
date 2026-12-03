@@ -43,6 +43,34 @@ describe('normalizeError (§5.2)', () => {
     );
   });
 
+  it('reads the backend NestJS error body: message array, no code (P10.1)', () => {
+    // Real response of POST /auth/reset-password with an empty body (2026-12-02).
+    const err = normalizeError({
+      response: {
+        status: 400,
+        data: {
+          message: [
+            'رقم الهاتف يجب أن يبدأ بـ 09 أو +9639 أو 009639 ويتبعه 8 أرقام',
+            'phone should not be empty',
+            'كلمة المرور يجب ألا تقل عن 8 أحرف',
+          ],
+          error: 'Bad Request',
+          statusCode: 400,
+        },
+      },
+    });
+    expect(err).toMatchObject({ status: 400, code: ERROR_CODE.VALIDATION_ERROR });
+    expect(err.message).toBe(
+      'رقم الهاتف يجب أن يبدأ بـ 09 أو +9639 أو 009639 ويتبعه 8 أرقام، كلمة المرور يجب ألا تقل عن 8 أحرف',
+    );
+    // English-only messages fall back to our Arabic text.
+    expect(
+      normalizeError({
+        response: { status: 401, data: { message: 'Unauthorized', statusCode: 401 } },
+      }).message,
+    ).not.toBe('Unauthorized');
+  });
+
   it('derives a code from the status when the body has none', () => {
     expect(normalizeError({ response: { status: 403, data: '' } }).code).toBe(ERROR_CODE.FORBIDDEN);
     expect(normalizeError({ response: { status: 503, data: {} } }).code).toBe(
@@ -72,7 +100,7 @@ describe('api client', () => {
     const serverNow = new Date(Date.now() + 120_000).toISOString();
     let auth = null;
     server.use(
-      mswHttp.get(`${API}/me`, ({ request }) => {
+      mswHttp.get(`${API}${endpoints.me}`, ({ request }) => {
         auth = request.headers.get('authorization');
         return HttpResponse.json({ id: 2 }, { headers: { 'X-Server-Time': serverNow } });
       }),

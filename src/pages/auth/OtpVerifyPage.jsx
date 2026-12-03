@@ -6,6 +6,9 @@ import { otpFormSchema } from '@/schemas/forms/auth';
 import { useRequestOtp, useVerifyOtp } from '@/hooks/mutations/useAuthMutations';
 import { ERROR_CODE } from '@/api/errors';
 import { AUTH_RULES } from '@/constants/authRules';
+import { OTP_PURPOSE } from '@/constants/otpPurpose';
+import { paths } from '@/routes/routePaths';
+import { postLoginPath } from '@/routes/landing';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { FormAlert } from '@/components/common/FormAlert';
@@ -16,7 +19,9 @@ import { OTP_FLOWS, resendAvailableAt, waitText } from '@/components/auth/otpFlo
 const NEEDS_NEW_CODE = [ERROR_CODE.OTP_EXPIRED, ERROR_CODE.OTP_ATTEMPTS_EXCEEDED];
 
 /**
- * Step 2: the SMS code (P2.4, G11). Every OTP error has its own message (acceptance 3).
+ * The SMS code (P2.4, G11, OQ-38). Registration: the backend checks it and activates the
+ * account. Recovery: the code goes on to the new-password step, where the backend checks it.
+ * Every OTP error has its own message (acceptance 3).
  * @param {{ purpose: 'REGISTER' | 'RESET' }} props
  */
 export default function OtpVerifyPage({ purpose }) {
@@ -42,8 +47,19 @@ export default function OtpVerifyPage({ purpose }) {
     verify.mutate(
       { phone, code, purpose },
       {
-        onSuccess: (otpToken) =>
-          navigate(flow.password, { replace: true, state: { phone, otpToken, next: state?.next } }),
+        onSuccess: (result) => {
+          if (purpose === OTP_PURPOSE.RESET) {
+            navigate(flow.password, {
+              replace: true,
+              state: { phone, otpToken: result.otpToken, next: state?.next },
+            });
+          } else if (result.session) {
+            // Usually GuestRoute leaves first; this keeps the destination explicit.
+            navigate(postLoginPath(state?.next, result.session.user.role), { replace: true });
+          } else {
+            navigate(paths.login, { replace: true, state: { phone, accountVerified: true } });
+          }
+        },
         onError: () => reset({ code: '' }, { keepErrors: true }),
       },
     );
@@ -126,7 +142,16 @@ export default function OtpVerifyPage({ purpose }) {
       </form>
 
       <div className="text-center">
-        <ResendCode availableAt={resendAt} onResend={onResend} sending={resend.isPending} />
+        {flow.canResend ? (
+          <ResendCode availableAt={resendAt} onResend={onResend} sending={resend.isPending} />
+        ) : (
+          <p className="text-caption font-normal text-ink-muted">
+            لم يصلك الكود؟{' '}
+            <Link to={flow.start} replace>
+              عُد وأعد إرسال بياناتك
+            </Link>
+          </p>
+        )}
       </div>
     </div>
   );

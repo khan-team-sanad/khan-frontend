@@ -1,36 +1,29 @@
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { setPasswordFormSchema } from '@/schemas/forms/auth';
-import { useRegister, useResetPassword } from '@/hooks/mutations/useAuthMutations';
-import { ERROR_CODE } from '@/api/errors';
+import { resetPasswordFormSchema } from '@/schemas/forms/auth';
+import { useResetPassword } from '@/hooks/mutations/useAuthMutations';
 import { AUTH_RULES } from '@/constants/authRules';
 import { OTP_PURPOSE } from '@/constants/otpPurpose';
 import { paths } from '@/routes/routePaths';
-import { postLoginPath } from '@/routes/landing';
 import { applyServerFieldErrors } from '@/utils/forms';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { FormAlert } from '@/components/common/FormAlert';
 import { OTP_FLOWS } from '@/components/auth/otpFlow';
 
 const PASSWORD_HINT = `${AUTH_RULES.passwordMinLength} أحرف على الأقل، وفيها حرف ورقم.`;
+const flow = OTP_FLOWS[OTP_PURPOSE.RESET];
 
 /**
- * Step 3: set the password. Registration also takes the optional name (G2) and signs in
- * as CUSTOMER directly (acceptance 1). Recovery changes the password and goes to login (G1).
- *
- * @param {{ purpose: 'REGISTER' | 'RESET' }} props
+ * Password recovery, last step (G1): the new password. The backend checks the code typed on
+ * the previous screen together with it (OQ-38), so a wrong or expired code shows here, with a
+ * way back to retype it. Registration no longer has a password step (it comes first).
  */
-export default function SetPasswordPage({ purpose }) {
-  const flow = OTP_FLOWS[purpose];
-  const isRegister = purpose === OTP_PURPOSE.REGISTER;
+export default function SetPasswordPage() {
   const navigate = useNavigate();
   const { state } = useLocation();
-  const registerMutation = useRegister();
-  const resetMutation = useResetPassword();
-  const mutation = isRegister ? registerMutation : resetMutation;
+  const reset = useResetPassword();
 
   const {
     register,
@@ -38,47 +31,31 @@ export default function SetPasswordPage({ purpose }) {
     setError,
     formState: { errors },
   } = useForm({
-    resolver: zodResolver(setPasswordFormSchema),
-    defaultValues: { password: '', confirmPassword: '', fullName: '' },
+    resolver: zodResolver(resetPasswordFormSchema),
+    defaultValues: { password: '', confirmPassword: '' },
   });
 
-  if (!state?.otpToken) return <Navigate to={flow.start} replace />;
+  if (!state?.otpToken || !state?.phone) return <Navigate to={flow.start} replace />;
 
-  const onError = (error) => applyServerFieldErrors(error, setError, ['password', 'fullName']);
+  const onSubmit = ({ password }) =>
+    reset.mutate(
+      { phone: state.phone, otpToken: state.otpToken, password },
+      {
+        onSuccess: () =>
+          navigate(paths.login, {
+            replace: true,
+            state: { phone: state.phone, passwordReset: true },
+          }),
+        onError: (error) => applyServerFieldErrors(error, setError, ['password']),
+      },
+    );
 
-  const onSubmit = ({ password, fullName }) => {
-    if (isRegister) {
-      registerMutation.mutate(
-        { otpToken: state.otpToken, password, ...(fullName ? { fullName } : {}) },
-        {
-          // Usually GuestRoute redirects first; this keeps the destination explicit.
-          onSuccess: ({ user }) =>
-            navigate(postLoginPath(state.next, user.role), { replace: true }),
-          onError,
-        },
-      );
-    } else {
-      resetMutation.mutate(
-        { otpToken: state.otpToken, password },
-        {
-          onSuccess: () =>
-            navigate(paths.login, {
-              replace: true,
-              state: { phone: state.phone, passwordReset: true },
-            }),
-          onError,
-        },
-      );
-    }
-  };
-
-  const error = mutation.error;
-  const restart = error?.code === ERROR_CODE.OTP_EXPIRED;
+  const error = reset.error;
 
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h1 className="text-heading">{flow.passwordTitle}</h1>
+        <h1 className="text-heading">كلمة سر جديدة</h1>
         <p className="text-ink-muted">
           للرقم{' '}
           <bdi className="font-bold ltr-nums" dir="ltr">
@@ -87,14 +64,12 @@ export default function SetPasswordPage({ purpose }) {
         </p>
       </header>
 
-      {error && !(error.fields && !restart) ? (
+      {error && !error.fields ? (
         <FormAlert
           action={
-            restart ? (
-              <Link to={flow.start} replace>
-                ابدأ من جديد
-              </Link>
-            ) : null
+            <Link to={flow.verify} replace state={{ phone: state.phone, next: state.next }}>
+              أعد إدخال الكود
+            </Link>
           }
         >
           {error.message}
@@ -102,17 +77,8 @@ export default function SetPasswordPage({ purpose }) {
       ) : null}
 
       <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        {isRegister ? (
-          <Input
-            label="الاسم (اختياري)"
-            autoComplete="name"
-            hint="يظهر في حجوزاتك. يمكنك تركه فارغاً."
-            error={errors.fullName?.message}
-            {...register('fullName')}
-          />
-        ) : null}
         <PasswordInput
-          label="كلمة السر"
+          label="كلمة السر الجديدة"
           autoComplete="new-password"
           required
           hint={PASSWORD_HINT}
@@ -130,10 +96,10 @@ export default function SetPasswordPage({ purpose }) {
           type="submit"
           fullWidth
           size="lg"
-          loading={mutation.isPending}
+          loading={reset.isPending}
           loadingText="جارٍ الحفظ…"
         >
-          {flow.submitLabel}
+          حفظ كلمة السر
         </Button>
       </form>
     </div>

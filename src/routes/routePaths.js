@@ -14,7 +14,6 @@ export const paths = Object.freeze({
   login: '/login',
   register: '/register',
   registerVerify: '/register/verify',
-  registerPassword: '/register/password',
   forgotPassword: '/forgot-password',
   forgotPasswordVerify: '/forgot-password/verify',
   forgotPasswordReset: '/forgot-password/password',

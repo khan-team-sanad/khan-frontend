@@ -18,7 +18,7 @@ export const useAdminTools = (filters) =>
 export const useAllAdminTools = () =>
   useQuery({
     queryKey: qk.admin.tools({ all: true }),
-    queryFn: () => adminService.tools({ pageSize: 500 }),
+    queryFn: () => adminService.tools({ pageSize: 100 }),
   });
 
 export const useAdminTool = (id) =>
@@ -88,16 +88,23 @@ function useInvalidating(mutationFn, prefixes) {
 
 const TOOLS = [['admin', 'tools'], ['admin', 'tool'], ['tools'], ['tool'], ['admin', 'dashboard']];
 
+/** Create (multipart, with the main image and first units) or update (PATCH). */
 export const useSaveTool = (id) =>
   useInvalidating(
     (body) => (id ? adminService.updateTool(id, body) : adminService.createTool(body)),
     TOOLS,
   );
-export const useDeleteTool = () => useInvalidating((id) => adminService.deleteTool(id), TOOLS);
-export const useToolImages = (toolId) => ({
-  upload: useInvalidating((file) => adminService.uploadToolImage(toolId, file), TOOLS),
-  setPrimary: useInvalidating((imageId) => adminService.setPrimaryImage(toolId, imageId), TOOLS),
-  remove: useInvalidating((imageId) => adminService.deleteToolImage(toolId, imageId), TOOLS),
+/** No delete on the backend: a tool is hidden or shown instead. */
+export const useToggleTool = () => useInvalidating((id) => adminService.toggleTool(id), TOOLS);
+export const useUploadSafetyVideo = (toolId) =>
+  useInvalidating((file) => adminService.uploadSafetyVideo(toolId, file), TOOLS);
+export const useToolImages = () => ({
+  upload: useInvalidating(
+    ({ toolId, files }) => adminService.uploadToolImages(toolId, files),
+    TOOLS,
+  ),
+  setPrimary: useInvalidating((imageId) => adminService.setPrimaryImage(imageId), TOOLS),
+  remove: useInvalidating((imageId) => adminService.deleteToolImage(imageId), TOOLS),
 });
 
 const UNITS = [...TOOLS, ['admin', 'units'], ['admin', 'affected'], ['owner']];
@@ -109,14 +116,12 @@ export const useSaveUnit = (toolId) =>
   );
 
 const PACKAGES = [qk.admin.packages, ['packages'], ['package']];
+/** @param {{ id?: number, body: object, previousToolIds?: number[] }} input */
 export const useSavePackage = () =>
-  useInvalidating(
-    ({ id, body }) =>
-      id ? adminService.updatePackage(id, body) : adminService.createPackage(body),
-    PACKAGES,
-  );
-export const useDeletePackage = () =>
-  useInvalidating((id) => adminService.deletePackage(id), PACKAGES);
+  useInvalidating((input) => adminService.savePackage(input), PACKAGES);
+/** No delete on the backend: a package is hidden or shown instead. */
+export const useTogglePackage = () =>
+  useInvalidating((id) => adminService.togglePackage(id), PACKAGES);
 
 const CATEGORIES = [['admin', 'categories'], qk.categories];
 export const useSaveCategory = () =>
@@ -142,5 +147,9 @@ export const usePayoutEarnings = () =>
     [['admin', 'earnings'], ['admin', 'payments'], ['owner']],
   );
 
+/** @param {{ values: Record<string, number>, previous: Record<string, number | null> }} input */
 export const useSaveSettings = () =>
-  useInvalidating((body) => adminService.updateSettings(body), [qk.admin.settings]);
+  useInvalidating(
+    ({ values, previous }) => adminService.updateSettings(values, previous),
+    [qk.admin.settings],
+  );

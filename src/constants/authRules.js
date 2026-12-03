@@ -12,5 +12,8 @@ export const AUTH_RULES = Object.freeze({
   fullNameMaxLength: 100,
 });
 
-/** Syrian mobile as stored by the backend (P2.3). */
-export const PHONE_REGEX = /^09\d{8}$/;
+/**
+ * Syrian mobile in the three forms the backend accepts (P2.3, P10): 09XXXXXXXX,
+ * +9639XXXXXXXX or 009639XXXXXXXX. The number is sent as typed; the backend normalises it.
+ */
+export const PHONE_REGEX = /^(09\d{8}|\+9639\d{8}|009639\d{8})$/;

@@ -11,8 +11,29 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { Input } from '@/components/ui/Input';
 import { Skeleton } from '@/components/ui/Skeleton';
 
+const isPercent = (v) => Number.isInteger(v) && v >= 0 && v <= 100;
+
+/** A 0–100 integer field; empty stays NaN so validation can name it. */
+function PercentInput({ value, onChange, ...props }) {
+  return (
+    <Input
+      type="number"
+      inputMode="numeric"
+      dir="ltr"
+      min={0}
+      max={100}
+      step={1}
+      required
+      value={value === null || Number.isNaN(value) ? '' : value}
+      onChange={(e) => onChange(e.target.value === '' ? Number.NaN : Number(e.target.value))}
+      {...props}
+    />
+  );
+}
+
 function SettingsForm({ initial }) {
   const save = useSaveSettings();
+  const [protection, setProtection] = useState(initial.protectionFeePercent);
   const [rate, setRate] = useState(initial.technicianCommissionRate);
   const [pricePerKm, setPricePerKm] = useState(initial.pricePerKm);
   const [minimumDeliveryFee, setMinimum] = useState(initial.minimumDeliveryFee);
@@ -22,32 +43,42 @@ function SettingsForm({ initial }) {
   const submit = (e) => {
     e.preventDefault();
     const errs = {};
-    if (!Number.isInteger(rate) || rate < 0 || rate > 100)
-      errs.technicianCommissionRate = 'نسبة صحيحة من 0 إلى 100.';
+    if (!isPercent(protection)) errs.protectionFeePercent = 'نسبة صحيحة من 0 إلى 100.';
+    if (!isPercent(rate)) errs.technicianCommissionRate = 'نسبة صحيحة من 0 إلى 100.';
     setLocal(errs);
     if (Object.keys(errs).length) return;
     save.mutate(
-      { technicianCommissionRate: rate, pricePerKm, minimumDeliveryFee },
+      {
+        values: {
+          protectionFeePercent: protection,
+          technicianCommissionRate: rate,
+          pricePerKm,
+          minimumDeliveryFee,
+        },
+        previous: initial,
+      },
       { onSuccess: () => toast.success('حُفظت الإعدادات') },
     );
   };
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
-      <Input
-        label="نسبة الفني من أجره (%)"
-        type="number"
-        inputMode="numeric"
-        dir="ltr"
-        min={0}
-        max={100}
-        step={1}
-        required
-        value={Number.isNaN(rate) ? '' : rate}
-        onChange={(e) => setRate(e.target.value === '' ? Number.NaN : Number(e.target.value))}
-        error={fields.technicianCommissionRate}
-        hint="تُحفظ لقطة منها مع كل طلب فني (C64)."
-      />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <PercentInput
+          label="رسم الحماية (% من الإيجار)"
+          value={protection}
+          onChange={setProtection}
+          error={fields.protectionFeePercent}
+          hint="يدفعه الزبون إن اختار الحماية."
+        />
+        <PercentInput
+          label="نسبة الفني من أجره (%)"
+          value={rate}
+          onChange={setRate}
+          error={fields.technicianCommissionRate}
+          hint="تُحفظ لقطة منها مع كل طلب فني (C64)."
+        />
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <MoneyInput
           label="سعر الكيلومتر"
@@ -80,14 +111,15 @@ function SettingsForm({ initial }) {
 }
 
 /**
- * Settings (P7.9, C65, C66): only the three Setting rows. The buffer, grace period, cancel
+ * Settings (P7.9, C65, C66): the backend's four keys (PROTECTION_FEE_PERCENT,
+ * TECHNICIAN_COMMISSION_RATE, PRICE_PER_KM, MINIMUM_DELIVERY_FEE), each saved on its own. The buffer, grace period, cancel
  * window and HQ live in the backend env and have no field here (P7 acceptance 5).
  */
 export default function AdminSettingsPage() {
   const query = useSettings();
   return (
     <div className="max-w-2xl">
-      <AdminPageHeader title="الإعدادات" subtitle="ثلاثة إعدادات يعدّلها الأدمن." />
+      <AdminPageHeader title="الإعدادات" subtitle="أربعة إعدادات يعدّلها الأدمن." />
       <section className="rounded-card border border-stone-line/70 bg-white p-6 shadow-soft">
         <h2 className="mb-5 flex items-center gap-2 font-bold">
           <Settings aria-hidden="true" className="h-5 w-5 text-teal-700" />

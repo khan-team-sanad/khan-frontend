@@ -5,15 +5,20 @@
 const id = (value) => encodeURIComponent(String(value));
 
 export const endpoints = Object.freeze({
+  // P10: the backend's auth contract (Postman collection, 2026-12-02). See contract-diff.md.
   auth: {
-    otpRequest: '/auth/otp/request',
-    otpVerify: '/auth/otp/verify',
     register: '/auth/register',
+    verifyOtp: '/auth/verify-otp',
     login: '/auth/login',
-    passwordReset: '/auth/password/reset',
+    refresh: '/auth/refresh',
+    forgotPassword: '/auth/forgot-password',
+    resetPassword: '/auth/reset-password',
     logout: '/auth/logout',
   },
-  me: '/me',
+  /** OQ-44: not in the collection; GET /users/me answers 401 without a token, so it is tried. */
+  me: '/users/me',
+  /** PATCH /users { fullName } updates the signed-in user (collection). */
+  meUpdate: '/users',
   configPublic: '/config/public',
 
   categories: '/categories',
@@ -58,27 +63,37 @@ export const endpoints = Object.freeze({
     techRequests: '/admin/technician-requests',
     techPayout: (requestId) => `/admin/technician-requests/${id(requestId)}/payout`,
 
+    // Management: the backend's paths (khan-api collection «4. Admin Dashboard», P10).
     tools: '/admin/tools',
     tool: (toolId) => `/admin/tools/${id(toolId)}`,
-    toolImages: (toolId) => `/admin/tools/${id(toolId)}/images`,
-    toolImage: (toolId, imageId) => `/admin/tools/${id(toolId)}/images/${id(imageId)}`,
-    toolUnits: (toolId) => `/admin/tools/${id(toolId)}/units`,
-    unit: (unitId) => `/admin/units/${id(unitId)}`,
+    toolToggle: (toolId) => `/admin/tools/${id(toolId)}/toggle-active`,
+    toolSafetyVideo: (toolId) => `/admin/tools/${id(toolId)}/safety-video`,
+    toolImages: (toolId) => `/admin/tool-images/${id(toolId)}`,
+    toolImagePrimary: (imageId) => `/admin/tool-images/${id(imageId)}/primary`,
+    toolImage: (imageId) => `/admin/tool-images/${id(imageId)}`,
+    units: '/admin/tool-units',
+    unit: (unitId) => `/admin/tool-units/${id(unitId)}`,
+    /** Not on the backend yet (no bookings there): mock server only. */
     unitAffectedBookings: (unitId) => `/admin/units/${id(unitId)}/affected-bookings`,
 
     packages: '/admin/packages',
     package: (packageId) => `/admin/packages/${id(packageId)}`,
+    packageToggle: (packageId) => `/admin/packages/${id(packageId)}/toggle-active`,
+    packageTools: (packageId) => `/admin/packages/${id(packageId)}/tools`,
+    packageTool: (packageId, toolId) => `/admin/packages/${id(packageId)}/tools/${id(toolId)}`,
     categories: '/admin/categories',
     category: (categoryId) => `/admin/categories/${id(categoryId)}`,
 
     users: '/admin/users',
     user: (userId) => `/admin/users/${id(userId)}`,
-    userBan: (userId) => `/admin/users/${id(userId)}/ban`,
+    userBlock: (userId) => `/admin/users/${id(userId)}/block`,
+    userUnban: (userId) => `/admin/users/${id(userId)}/unban`,
 
     ownerEarnings: '/admin/owner-earnings',
     ownerEarningsPayout: '/admin/owner-earnings/payout',
     payments: '/admin/payments',
     settings: '/admin/settings',
+    setting: (key) => `/admin/settings/${id(key)}`,
   },
 
   media: '/media',

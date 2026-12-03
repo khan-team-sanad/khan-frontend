@@ -29,7 +29,8 @@ function CreateUserDialog({ onClose }) {
   const navigate = useNavigate();
   const create = useCreateUser();
   const [role, setRole] = useState(ROLES.OWNER);
-  const [fullName, setFullName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const fields = create.error?.fields ?? {};
@@ -47,7 +48,13 @@ function CreateUserDialog({ onClose }) {
         onSubmit={(e) => {
           e.preventDefault();
           create.mutate(
-            { role, fullName: fullName.trim(), phone: phone.trim(), password },
+            {
+              role,
+              firstName: firstName.trim(),
+              lastName: lastName.trim(),
+              phone: phone.trim(),
+              password,
+            },
             {
               onSuccess: (user) => {
                 toast.success('أُنشئ الحساب', `${ROLES.label(user.role)}: ${user.fullName}`);
@@ -78,13 +85,22 @@ function CreateUserDialog({ onClose }) {
           ]}
           error={fields.role}
         />
-        <Input
-          label="الاسم"
-          required
-          value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
-          error={fields.fullName}
-        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input
+            label="الاسم الأول"
+            required
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
+            error={fields.firstName}
+          />
+          <Input
+            label="اسم العائلة"
+            required
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
+            error={fields.lastName}
+          />
+        </div>
         <Input
           label="رقم الموبايل"
           type="tel"

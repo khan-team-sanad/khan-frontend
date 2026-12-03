@@ -1,161 +1,152 @@
-# جدول فروق العقد (P10.1): قالب
+# جدول فروق العقد (P10.1)
 
-> **الحالة:** قالب فارغ. جُهّز قبل وصول عقد الخلفية (2026-11-30) لتبدأ P10 بالتعبئة مباشرة.
-> **المقارنة:** عقد الخلفية النهائي ← [`docs/api-contract.md`](../api-contract.md) (الإصدار 0.4).
+> **الحالة:** تعبئة أولى، 2026-12-02، من مجموعة Postman وفحص الخادم مباشرة.
+> **المقارنة:** عقد الخلفية (مجموعة Postman) ← [`docs/api-contract.md`](../api-contract.md) (الإصدار 0.4).
 > **القاعدة:** الفرق في **الشكل** (اسم حقل، أو مسار، أو غلاف) يُعالج في `src/schemas/api/` و`src/api/mappers/` و`src/api/endpoints.js` والمعالج الوهمي فقط. والفرق في **السلوك** عن `requirements.md` يُسجّل في `OPEN_QUESTIONS.md` ويُرفع، ولا يُلتف عليه في الواجهة (P10.5).
 
 ## 0. بيانات العقد المستلم
 
 | البند | القيمة |
 | --- | --- |
-| مصدر العقد (OpenAPI، أو Swagger، أو وثيقة) | |
-| تاريخ الاستلام والإصدار | |
-| عنوان بيئة الاختبار (HTTPS) | |
-| حسابات الاختبار (أدمن، وزبون، ومالك، وفني) | |
+| مصدر العقد | مجموعة Postman «Khan Backend API (Roles & Pages)». **فيها الطلبات دون أي رد** (`response: []`)، فأشكال الردود غير معروفة |
+| تاريخ الاستلام | 2026-12-02 |
+| عنوان بيئة الاختبار | `http://217.76.53.136:3030` (NestJS). **HTTP لا HTTPS**: يكفي للتطوير عبر البروكسي، ولا يصلح لموقع منشور على HTTPS (المتصفح يمنع الطلبات المختلطة)، ولا لزر «موقعي الحالي» |
+| حسابات الاختبار | **لا يوجد.** ولا يمكن رؤية رد الدخول أو التسجيل دونها (التسجيل يرسل SMS إلى رقم حقيقي) |
+
+### ما هو منشور فعلاً على الخادم (فحص 2026-12-02)
+
+فُحص كل مسار بطلب لا يُنشئ شيئاً: طلب فارغ (ردّه 400 يعني أن المسار موجود)، أو طلب بلا رمز (401 يعني موجود ومحمي).
+
+| المجموعة | في Postman | على الخادم |
+| --- | --- | --- |
+| المصادقة: `register`، `verify-otp`، `login`، `refresh`، `forgot-password`، `reset-password`، `logout`، `logout-others`، `sessions` | ✅ | ✅ منشورة |
+| المستخدمون: `GET/PATCH /users`، `GET /users/:id`، `POST /users/byAdmin`، `PATCH /auth/block/:id`، `PATCH /auth/unban/:id` | ✅ | ✅ منشورة (محمية) |
+| الأقسام والأدوات والباقات: `/categories`، `/tools`، `/tools/admin`، `/packages` | ✅ | ⛔ **404**: غير منشورة |
+| القطع والصور والإعدادات: `/tool-unit`، `/tool-image`، `/settings` | ✅ | ⛔ **404**: غير منشورة |
+| الحجز، والسعر، والفني، وصاحب الأداة، والتسليم والإرجاع، والدفعات، ولوحة الأدمن، ورفع الصور | ⛔ | ⛔ |
 
 ## 1. الاصطلاحات العامة
 
-| البند | عقدنا (0.3) | عقد الخلفية | فرق؟ | أين يُعالج |
+| البند | عقدنا (0.4) | الخلفية | فرق؟ | أين يُعالج |
 | --- | --- | --- | --- | --- |
-| البادئة | `/api/v1` | | | `VITE_API_BASE_URL` |
-| المصادقة | `Authorization: Bearer <token>` | | | `api/client.js` |
-| غلاف القوائم | `{ items, page, pageSize, total }` | | | mappers |
-| شكل الخطأ | `{ code, message, fields? }` | | | `api/errors.js` |
-| وقت الخادم (OQ-15) | ترويسة `X-Server-Time` | | | `api/serverClock.js` |
-| التاريخ والوقت | ISO 8601 مع المنطقة الزمنية | | | mappers |
-| المبالغ | أعداد صحيحة، والنقدية مقرّبة لأقرب 5 | | | — |
-| قيم الـ enum (OQ-21) | أحرف كبيرة (`CONFIRMED`، `PICKUP`…) | | | `constants/` و mappers |
-| CORS | | | | الخلفية |
-| مدة صلاحية الرمز (OQ-33) | تقررها الخلفية | | | — |
+| البادئة | `/api/v1` | لا بادئة: `/auth/login` مباشرة | 🟡 | البروكسي: `DEV_PROXY_PATH=/` (منفّذ). وللإنتاج: `VITE_API_BASE_URL` |
+| المصادقة | `Bearer <token>`، بلا تجديد (OQ-33) | `accessToken` و`refreshToken`، و`POST /auth/refresh { token }` | 🔴 OQ-39 | `api/client.js` |
+| غلاف الرد | الكيان مباشرة | سكربت Postman يقرأ `res.data || res`: ربما `{ data: … }` | ❓ | mappers، بعد رؤية رد حقيقي |
+| غلاف القوائم | `{ items, page, pageSize, total }` | المعاملات `page` و`limit` و`search`. شكل الرد غير معروف | ❓🟡 | mappers و`services/` |
+| شكل الخطأ | `{ code, message, fields? }` | NestJS: `{ message: string │ string[], error, statusCode }`، بلا `code`، والرسائل مختلطة عربية وإنجليزية | 🟡 | `api/errors.js`: **منفّذ** (تُعرض الرسائل العربية، والرمز من حالة HTTP) |
+| رمز الخطأ | رموز §4 (`PHONE_ALREADY_REGISTERED`…) | لا رموز، فقط حالة HTTP ونص | 🔴 OQ-43 | لا تُميَّز الحالات التي تحتاج سلوكاً خاصاً (مثل «الرقم مسجّل» مع رابط الدخول) |
+| وقت الخادم (OQ-15) | `X-Server-Time` | لا توجد. ترويسة `Date` موجودة | 🟡 | `api/serverClock.js` يقرأ `Date` احتياطياً: **يعمل دون تعديل** |
+| رقم الهاتف | `^09\d{8}$` | يقبل `09…` و`+9639…` و`009639…` | ✅ | الواجهة ترسل `09…` |
+| كلمة السر | 8 أحرف بحرف ورقم (OQ-03) | 8 أحرف على الأقل | ✅ تقريباً | قاعدتنا أشد، فلا تعارض |
+| كود OTP | 6 أرقام | 6 أرقام | ✅ | — |
+| CORS | — | يسمح لـ `http://localhost:5173` مع `authorization` | ✅ | — |
+| قيم الـ enum | أحرف كبيرة | `TECHNICIAN`، `MAINTENANCE`: أحرف كبيرة | ✅ | — |
 
 ## 2. نقاط النهاية
 
-الحالة: ✅ مطابقة · 🟡 فرق شكل (mapper) · 🔴 فرق سلوك (سؤال مفتوح) · ⛔ غير موجودة في عقدهم.
+الحالة: ✅ مطابقة · 🟡 فرق شكل (mapper) · 🔴 فرق سلوك (سؤال مفتوح) · ⛔ غير موجودة عندهم · ❓ الرد غير معروف.
 
 ### auth
 
-| الطريقة | المسار عندنا | المسار عندهم | فروق الطلب | فروق الرد | رموز الأخطاء | الحالة |
-| --- | --- | --- | --- | --- | --- | --- |
-| POST | `/auth/otp/request` | | | | | |
-| POST | `/auth/otp/verify` | | | | | |
-| POST | `/auth/register` | | | | | |
-| POST | `/auth/login` | | | | | |
-| POST | `/auth/password/reset` | | | | | |
-| POST | `/auth/logout` | | | | | |
-| GET | `/me` | | | | | |
-| PATCH | `/me` | | | | | |
+| الطريقة | عندنا | عندهم | الفرق | الحالة |
+| --- | --- | --- | --- | --- |
+| POST | `/auth/otp/request { phone, purpose }` | لا يوجد: `register` يرسل الكود بنفسه، و`forgot-password { phone }` للاستعادة | ترتيب التسجيل معكوس | 🔴 OQ-38 |
+| POST | `/auth/otp/verify` ← `{ otpToken }` | `/auth/verify-otp { phone, otp }` للتسجيل فقط | الحقل `otp` لا `code`، ولا `purpose`، والرد ❓ | 🟡❓ |
+| POST | `/auth/register { otpToken, password, fullName? }` | `/auth/register { firstName, lastName, phone, password }` **قبل** الكود. وPostman يقول `fullName`، والخادم يطلب `firstName` و`lastName` إلزاميين | الترتيب، والاسم إلزامي ومقسوم | 🔴 OQ-38 |
+| POST | `/auth/login` ← `{ token, user }` | `/auth/login` ← `{ accessToken, refreshToken }` (ربما داخل `data`)، و`user` غير معروف | 🟡❓ |
+| POST | `/auth/password/reset { otpToken, password }` | `/auth/forgot-password { phone }` ثم `/auth/reset-password { phone, otp, newPassword }`، بلا خطوة تحقق منفصلة | الكود يُفحص مع كلمة السر الجديدة | 🟡 OQ-38 |
+| POST | `/auth/logout` | `/auth/logout` | — | ✅❓ |
+| — | — | `POST /auth/refresh`، `POST /auth/logout-others`، `GET /auth/sessions` | جديدة | 🔴 OQ-39 |
+| GET | `/me` | لا يوجد في Postman. `GET /users/me` يرد 401 بلا رمز، فقد يكون موجوداً أو يطابق `/users/:id` | ❓ OQ-44 |
+| PATCH | `/me { fullName }` | `PATCH /users { fullName }` | المسار. والخادم يستعمل `firstName` و`lastName` في التسجيل | 🟡 OQ-38 |
 
-### catalog
+### catalog (غير منشور على الخادم)
 
-| الطريقة | المسار عندنا | المسار عندهم | فروق الطلب | فروق الرد | رموز الأخطاء | الحالة |
-| --- | --- | --- | --- | --- | --- | --- |
-| GET | `/config/public` | | | | | |
-| GET | `/categories` | | | | | |
-| GET | `/tools` | | | | | |
-| GET | `/tools/:id` | | | | | |
-| GET | `/packages` | | | | | |
-| GET | `/packages/:id` | | | | | |
+| الطريقة | عندنا | عندهم (Postman) | الفرق | الحالة |
+| --- | --- | --- | --- | --- |
+| GET | `/config/public` | لا يوجد | المقر، ومهلة الإلغاء، ورقم الاستشارة | ⛔ |
+| GET | `/categories` | `/categories`، و`/categories/:id` | — | ✅❓ ⛔ غير منشور |
+| GET | `/tools?q&categoryId&page&pageSize` | `/tools?search&categoryId&page&limit` | أسماء المعاملات | 🟡 ⛔ غير منشور |
+| GET | `/tools/:id` | `/tools/:id` | الرد ❓ | ✅❓ ⛔ غير منشور |
+| GET | `/packages`، `/packages/:id` | نفسها | الباقة عندهم فيها `depositAmount` و`quantity` لكل أداة | 🔴 OQ-40 ⛔ غير منشور |
 
-### bookings
+### bookings, technician, owner
 
-| الطريقة | المسار عندنا | المسار عندهم | فروق الطلب | فروق الرد | رموز الأخطاء | الحالة |
-| --- | --- | --- | --- | --- | --- | --- |
-| POST | `/bookings/quote` | | | | | |
-| POST | `/bookings` | | | | | |
-| GET | `/bookings` | | | | | |
-| GET | `/bookings/:id` | | | | | |
-| POST | `/bookings/:id/cancel` | | | | | |
+| المجال | عندهم |
+| --- | --- |
+| bookings (5 نقاط) | ⛔ لا شيء |
+| technician (5 نقاط) | ⛔ لا شيء |
+| owner (2 نقطة) | ⛔ لا شيء |
 
 ### admin
 
-| الطريقة | المسار عندنا | المسار عندهم | فروق الطلب | فروق الرد | رموز الأخطاء | الحالة |
-| --- | --- | --- | --- | --- | --- | --- |
-| GET | `/admin/dashboard` | | | | | |
-| GET | `/admin/bookings` | | | | | |
-| GET | `/admin/bookings/:id` | | | | | |
-| PUT | `/admin/bookings/:id/driver` | | | | | |
-| POST | `/admin/bookings/:id/handover/preview` | | | | | |
-| POST | `/admin/bookings/:id/handover` | | | | | |
-| POST | `/admin/bookings/:id/return/preview` | | | | | |
-| POST | `/admin/bookings/:id/return` | | | | | |
-| POST | `/admin/bookings/:id/cancel` | | | | | |
-| POST | `/admin/bookings/:id/no-show` | | | | | |
-| GET | `/admin/technician-requests` | | | | | |
-| POST | `/admin/technician-requests/:id/payout` | | | | | |
-| GET / POST | `/admin/tools` | | | | | |
-| GET / PUT / DELETE | `/admin/tools/:id` | | | | | |
-| POST / DELETE / PATCH | `/admin/tools/:id/images`، `/admin/tools/:id/images/:imageId` | | | | | |
-| GET / POST | `/admin/tools/:id/units` | | | | | |
-| PUT | `/admin/units/:id` | | | | | |
-| GET | `/admin/units/:id/affected-bookings` | | | | | |
-| GET / POST / PUT / DELETE | `/admin/packages`، `/admin/packages/:id` | | | | | |
-| GET / POST / PUT / DELETE | `/admin/categories`، `/admin/categories/:id` | | | | | |
-| GET / POST | `/admin/users` | | | | | |
-| GET | `/admin/users/:id` | | | | | |
-| PUT | `/admin/users/:id/ban` | | | | | |
-| GET | `/admin/owner-earnings` | | | | | |
-| POST | `/admin/owner-earnings/payout` | | | | | |
-| GET | `/admin/payments` | | | | | |
-| GET / PUT | `/admin/settings` | | | | | |
-| POST | `/media` | | | | | |
-
-### technician
-
-| الطريقة | المسار عندنا | المسار عندهم | فروق الطلب | فروق الرد | رموز الأخطاء | الحالة |
-| --- | --- | --- | --- | --- | --- | --- |
-| GET | `/technician/requests/open` | | | | | |
-| POST | `/technician/requests/:id/accept` | | | | | |
-| GET | `/technician/visits` | | | | | |
-| GET | `/technician/visits/:id` | | | | | |
-| POST | `/technician/visits/:id/complete` | | | | | |
-
-### owner
-
-| الطريقة | المسار عندنا | المسار عندهم | فروق الطلب | فروق الرد | رموز الأخطاء | الحالة |
-| --- | --- | --- | --- | --- | --- | --- |
-| GET | `/owner/units` | | | | | |
-| GET | `/owner/earnings` | | | | | |
+| الطريقة | عندنا | عندهم (Postman) | الحالة |
+| --- | --- | --- | --- |
+| GET | `/admin/dashboard`، `/admin/bookings`، `/admin/bookings/:id` | لا يوجد | ⛔ |
+| — | السائق، ومعاينة التسليم والتسليم، ومعاينة الإرجاع والإرجاع، والإلغاء، وعدم الحضور | لا يوجد | ⛔ |
+| GET / POST | `/admin/technician-requests`، و`/payout` | لا يوجد | ⛔ |
+| GET / POST | `/admin/tools` | `GET /tools/admin?page&limit&search&isActive`، و`POST /tools` (form-data مع `image`) | 🟡 ⛔ غير منشور |
+| GET / PUT / DELETE | `/admin/tools/:id` | `GET /tools/admin/:id`، و`PATCH /tools/:id`، و`PATCH /tools/:id/toggle-active`. لا حذف | 🟡 ⛔ غير منشور |
+| — | حقول الأداة: `protectionFee`، و`technicianFee`، و`safetyVideoUrl` | غائبة من نموذج الإنشاء. والفيديو **ملف يُرفع**: `PATCH /tools/:id/safety-video` | 🔴 OQ-41 |
+| POST / DELETE / PATCH | `/admin/tools/:id/images…` | `POST /tool-image/:toolId` (حتى 5)، و`PATCH /tool-image/:id/primary`، و`DELETE /tool-image/:id` | 🟡 ⛔ غير منشور |
+| GET / POST | `/admin/tools/:id/units` | `GET /tool-unit`، و`POST /tool-unit { toolId, code, ownerId, ownerCommissionRate }` | 🟡 ⛔ غير منشور |
+| PUT | `/admin/units/:id` | `PATCH /tool-unit/:id { status, isActive }` | 🟡 (`isActive` جديد) ⛔ غير منشور |
+| GET | `/admin/units/:id/affected-bookings` | لا يوجد | ⛔ |
+| CRUD | `/admin/packages` | `POST /packages` (form-data، و`items` نص JSON)، و`GET /packages/admin`، و`PATCH /packages/:id`، و`toggle-active`، و`POST/DELETE /packages/:id/tools` | 🟡 OQ-40 ⛔ غير منشور |
+| CRUD | `/admin/categories` | `POST /categories`، و`PATCH /categories/:id`، و`DELETE /categories/:id` | 🟡 ⛔ غير منشور |
+| GET / POST | `/admin/users` | `GET /users`، و`POST /users/byAdmin { fullName, phone, password, role }` | 🟡 (الأدمن يضع كلمة السر) منشور |
+| GET | `/admin/users/:id` | `GET /users/:id` | ✅❓ منشور |
+| PUT | `/admin/users/:id/ban { isBanned }` | `PATCH /auth/block/:id` و`PATCH /auth/unban/:id` | 🟡 منشور |
+| GET / POST | `/admin/owner-earnings`، و`/payout` | لا يوجد | ⛔ |
+| GET | `/admin/payments` | لا يوجد | ⛔ |
+| GET / PUT | `/admin/settings` (3 قيم) | `GET /settings`، و`GET/PATCH /settings/:key { value }` بمفاتيح مثل `DELIVERY_BASE_FEE`، والقيمة نص | 🔴 OQ-42 ⛔ غير منشور |
+| POST | `/media` | لا يوجد (الصور تُرفع مع الأداة) | ⛔ |
 
 ## 3. القرارات المؤقتة (api-contract.md §2)
 
-كل سطر: هل أكّد عقد الخلفية القرار، أم خالفه؟ وعند المخالفة ما الذي يتغير.
+لا يمكن الحكم على معظمها قبل نشر الحجز والكتالوج. ما ظهر حتى الآن:
 
-| القرار | المؤقت عندنا | ما قرّرته الخلفية | يتغير في الواجهة |
+| القرار | المؤقت عندنا | ما ظهر من الخلفية | يتغير في الواجهة |
 | --- | --- | --- | --- |
-| OQ-01 | الخادم يربط القطعة آلياً، والأدمن يبدّلها عند التسليم | | |
-| OQ-03 | كلمة السر 8 أحرف بحرف ورقم، والكود 6 أرقام لمدة 5 دقائق | | |
-| OQ-04 | أداة المالك موديل مستقل بأسعاره | | |
-| OQ-05 | `NO_SHOW` حالة حجز | | |
-| OQ-06 | أنواع `Payment` إضافية | | |
-| OQ-07 | `cancelledByUserId` | | |
-| OQ-08 | `consultPhone` في `/config/public` | | |
-| OQ-09 | الحماية للحجز كله | | |
-| OQ-10 | أجر الفني = مجموع أجور الأدوات | | |
-| OQ-11 | لا إرجاع جزئي | | |
-| OQ-12، OQ-25 | الزبون يرى السائق والفني | | |
-| OQ-15 | `X-Server-Time` | | |
-| OQ-18، OQ-27 | حدود الموعد والمدة في `/config/public` | | |
-| OQ-22 | طلب فني واحد لكل حجز | | |
-| OQ-23 | `MAJOR` يحوّل القطعة إلى صيانة | | |
-| OQ-26 | التسليم والإرجاع تأكيد لا مبلغ | | |
-| OQ-28 | الطلب يختفي بعد بداية الحجز | | |
-| OQ-29 | حقول دفعات المالك والفني | | |
-| OQ-33 | `POST /auth/logout` بلا تجديد للرمز | | |
-| OQ-37 | حقل `availability` (حالة الأداة الآن) في `ToolCard` و`ToolDetails` | | |
+| OQ-03 | كلمة السر 8 أحرف بحرف ورقم، والكود 6 أرقام | 8 أحرف على الأقل، والكود 6 أرقام | لا شيء |
+| OQ-15 | `X-Server-Time` | ترويسة `Date` | لا شيء (يعمل) |
+| OQ-21 | أحرف كبيرة | أحرف كبيرة | لا شيء |
+| OQ-33 | لا تجديد للرمز | `refreshToken` وجلسات | OQ-39 |
+| البقية | — | لم تُنشر نقاطها | — |
 
 ## 4. ملاحظات التحويل التدريجي (P10.3)
 
-- المفتاح: `VITE_MOCK_DOMAINS` (المجالات التي تبقى وهمية) و`DEV_PROXY_TARGET` (عنوان الخلفية في التطوير). الشرح في `README.md`.
-- الترتيب: auth ← catalog ← bookings ← admin ← technician وowner.
-- **تنبيه على الخلط:** ما دام `auth` وهمياً، فالرمز وهمي ولا تقبله الخلفية. وحين يصير `auth` حقيقياً، لا تعرف المجالات الوهمية الباقية الرمز الحقيقي فترد بـ 401. لذلك يبدأ التحويل بـ `auth` وحده مع المجالات العامة (`catalog`)، ثم يُكيَّف `src/mocks/handlers/guard.js` ليقبل الرمز الحقيقي في المرحلة الانتقالية (مثلاً بقراءة الرقم من `/me` الحقيقي)، أو تُحوَّل المجالات المحمية دفعة واحدة. يُقرَّر ذلك عند بدء P10 بحسب شكل رمز الخلفية.
+- **الإعداد المنفّذ:** `DEV_PROXY_TARGET=http://217.76.53.136:3030` و`DEV_PROXY_PATH=/`. جُرّب: طلب دخول عبر خادم التطوير وصل إلى الخلفية ورجع برسالتها العربية.
+- **`auth` محوَّل (2026-12-02):** `npm run dev:backend` يرسل المصادقة إلى الخلفية، والباقي إلى الخادم الوهمي (`.env.backend`). وقُدّر شكل الردود غير المعروفة بمرونة (OQ-44). و`catalog` غير منشور.
+- **الخلط بين الرمز الحقيقي والمجالات الوهمية (منفّذ):** `mocks/handlers/guard.js` يقرأ JWT الخلفية دون تحقق، ويربطه بمستخدم وهمي بالرقم نفسه، أو بأول مستخدم وهمي بالدور نفسه. فالأدمن الحقيقي يرى لوحة الأدمن الوهمية، والزبون الحقيقي يحجز على الخادم الوهمي. وإن لم يكن الرمز JWT ترد المجالات الوهمية بـ `401`.
 
 ## 5. نتيجة كل مجال على الخادم الحقيقي (P10.4)
 
 | المجال | تاريخ التحويل | معايير القبول | النتيجة | ملاحظات |
 | --- | --- | --- | --- | --- |
-| auth | | P2 (8) | | |
-| catalog | | P3 (5) | | |
-| bookings | | P4 (8)، P5 (3) | | |
-| admin | | P6 (9)، P7 (5) | | |
-| technician | | P8 (1 إلى 3) | | |
-| owner | | P8 (4) | | |
+| auth | 2026-12-02 (`npm run dev:backend`) | P2 (8) | جزئي | مُكيَّف على عقد الخلفية، والخادم الوهمي يتبع العقد نفسه. جُرّب حياً: الدخول الفاشل يعرض رسالة الخلفية. لم يُجرَّب نجاح الدخول أو التسجيل: لا حساب اختبار، والتسجيل يرسل SMS حقيقية |
+| catalog | — | P3 (5) | لم يبدأ | غير منشور على الخادم |
+| bookings | — | P4 (8)، P5 (3) | لم يبدأ | غير موجود عند الخلفية |
+| admin | — | P6 (9)، P7 (5) | لم يبدأ | المستخدمون فقط منشورون |
+| technician | — | P8 (1 إلى 3) | لم يبدأ | غير موجود |
+| owner | — | P8 (4) | لم يبدأ | غير موجود |
+
+---
+
+## 6. العقد الثاني: مجموعة «khan-api» (2026-12-02)
+
+وصلت مجموعة أكمل فيها أشكال الردود. وكل ما فيها منشور على الخادم (فُحص بطلبات لا تُنشئ شيئاً: المحمي يرد `401`، والعام يرد `200`). قاعدة البيانات فارغة حالياً (لا أقسام ولا أدوات).
+
+| البند | ما تقوله المجموعة | ما بُني في الواجهة |
+| --- | --- | --- |
+| الغلاف | كل نجاح `{ success: true, data }` | يُزال مرة واحدة في `api/client.js` (`unwrapEnvelope`) |
+| روابط الصور والفيديو | نسبية (`uploads/...`) | `api/media.js` يضيف عنوان الخادم. في التطوير تمر عبر البروكسي |
+| لوحة الأدمن | كلها تحت `/admin`: المستخدمون، والأقسام، والأدوات، و`tool-units`، و`tool-images`، والباقات، والإعدادات | **محوّلة إلى الخادم** (المجال `admin`) |
+| الأدوات | الإنشاء multipart مع الصورة والقطع، والتعديل PATCH، و`toggle-active`، والفيديو ملف | `ToolForm` يطلب الصورة وأكواد القطع عند الإنشاء، وقسم جديد لرفع الفيديو، والتفعيل من النموذج |
+| القطع | `code` و`ownerCommissionRate` فقط، ولا تعديل لقطعة مؤجّرة | الحالة للقراءة فقط (OQ-45) |
+| الصور | حتى 5 في الطلب، ولا تُحذف الأساسية | رفع متعدد، ولا زر حذف على الأساسية |
+| الباقات | multipart، والأدوات تُعدّل واحدة واحدة، ولا حذف | الخدمة ترسل الفروق (الإضافة أولاً)، وإخفاء وإظهار بدل الحذف |
+| المستخدمون | القائمة كلها دون ترقيم، والإنشاء بالاسم الأول والأخير، و`block` و`unban` | التصفية والترقيم في الخدمة، والاسم بحقلين، والحظر ثم إعادة القراءة |
+| الإعدادات | أربعة مفاتيح، وكل مفتاح يُعدّل وحده | حقل رابع لنسبة الحماية، ويُرسل المتغيّر فقط |
+| الكتالوج العام والملف الشخصي | منشوران | **لم يُحوّلا بعد** (الخطوة التالية) |
+| الحجز والفني وصاحب الأداة والعمليات اليومية | غير موجودة | باقية على الخادم الوهمي (المجالات `bookings` و`operations` و`technician` و`owner` و`config`) |

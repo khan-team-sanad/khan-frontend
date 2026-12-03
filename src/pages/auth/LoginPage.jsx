@@ -50,6 +50,11 @@ export default function LoginPage() {
           سجّل الدخول بكلمة السر الجديدة.
         </FormAlert>
       ) : null}
+      {location.state?.accountVerified ? (
+        <FormAlert tone="success" title="تم تفعيل حسابك">
+          سجّل الدخول برقمك وكلمة السر التي اخترتها.
+        </FormAlert>
+      ) : null}
 
       {apiError ? (
         <FormAlert title={apiError.code === ERROR_CODE.USER_BANNED ? 'الحساب موقوف' : undefined}>

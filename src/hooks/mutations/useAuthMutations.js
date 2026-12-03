@@ -4,36 +4,44 @@ import { authService } from '@/services/auth.service';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from '@/store/uiStore';
 
-/** Starts a session from a { token, user } response and primes the profile cache. */
+/** Starts a session from { token, refreshToken, user } and primes the profile cache. */
 function useStartSession() {
   const queryClient = useQueryClient();
   const setSession = useAuthStore((s) => s.setSession);
-  return ({ token, user }) => {
+  return ({ token, refreshToken, user }) => {
     queryClient.clear();
-    setSession({ token, user });
+    setSession({ token, refreshToken, user });
     queryClient.setQueryData(qk.me, user);
   };
 }
 
+/** Recovery only: a registration code is sent by useRegister (OQ-38). */
 export function useRequestOtp() {
   return useMutation({ mutationFn: authService.requestOtp });
 }
 
-export function useVerifyOtp() {
-  return useMutation({ mutationFn: authService.verifyOtp });
+/**
+ * Registration step 1 (OQ-38): name, phone and password; the backend then texts the code.
+ * No session yet.
+ */
+export function useRegister() {
+  return useMutation({ mutationFn: authService.register });
 }
 
 /**
- * The welcome toast lives here, not in the page: starting the session makes GuestRoute leave
- * the auth screens at once, so page-level mutate callbacks would never run.
+ * The code step. For registration the backend may sign in at once: the session and the
+ * welcome toast start here, not in the page, because starting the session makes GuestRoute
+ * leave the auth screens at once.
  */
-export function useRegister() {
+export function useVerifyOtp() {
   const startSession = useStartSession();
   return useMutation({
-    mutationFn: authService.register,
-    onSuccess: (session) => {
-      startSession(session);
-      toast.success('أهلاً بك في خان', 'تم إنشاء حسابك وتسجيل دخولك.');
+    mutationFn: authService.verifyOtp,
+    onSuccess: (result) => {
+      if (result?.session) {
+        startSession(result.session);
+        toast.success('أهلاً بك في خان', 'تم تفعيل حسابك وتسجيل دخولك.');
+      }
     },
   });
 }
@@ -52,9 +60,11 @@ export function useUpdateProfile() {
   const updateUser = useAuthStore((s) => s.updateUser);
   return useMutation({
     mutationFn: authService.updateMe,
-    onSuccess: (user) => {
-      queryClient.setQueryData(qk.me, user);
-      updateUser({ fullName: user.fullName });
+    // The backend may answer without the user: then keep ours with the new name.
+    onSuccess: (user, { fullName }) => {
+      const name = user ? user.fullName : fullName;
+      queryClient.setQueryData(qk.me, (old) => user ?? (old ? { ...old, fullName: name } : old));
+      updateUser({ fullName: name });
     },
   });
 }

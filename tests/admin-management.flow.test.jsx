@@ -1,45 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import { db } from '@/mocks/db';
-import { mockClock } from '@/mocks/devState';
-import { createBooking } from '@/mocks/handlers/bookings';
 import { adminService } from '@/services/admin.service';
 import { renderApp, signInAs } from './renderApp';
 
 /**
- * P7 acceptance criteria (CLAUDE.md §7, P7). Seed: the circular saw (tool 2, unit SAW-01) is
- * ليلى's (40 %); her earning #1 (120) is PENDING; LAD-01 (tool 3) is in maintenance with
- * KH-1001 on it.
+ * P7 acceptance criteria on the backend's contract (khan-api collection, P10). The mock
+ * server follows that contract. Seed: the circular saw (tool 2, unit SAW-01) is ليلى's
+ * (40 %); her earning #1 (120) is PENDING; package 1 = drill + screwdriver (tools 1, 5).
+ * Changed by the contract: no package refusal for owner tools (the backend books packages
+ * on company units), no unit status change by hand (OQ-45), no server check of multiples
+ * of 5 (MoneyInput keeps it in the form).
  */
 const ADMIN = '0900000000';
-const HOUR = 3_600_000;
+const png = (name = 'tool.png') => new File(['png'], name, { type: 'image/png' });
 
-describe('P7-1: a package with an owner’s tool cannot be saved (C12)', () => {
-  it('the picker disables owner tools', async () => {
-    signInAs(ADMIN);
-    const { user } = renderApp('/admin/packages');
-    await user.click(await screen.findByRole('button', { name: 'باقة جديدة' }));
-    const dialog = await screen.findByRole('dialog');
-    const saw = await within(dialog).findByRole('checkbox', { name: /منشار دائري/ });
-    expect(saw.disabled).toBe(true);
-    expect(within(dialog).getByRole('checkbox', { name: /مثقب/ }).disabled).toBe(false);
-  });
-
-  it('the server refuses it with PACKAGE_OWNER_TOOL', async () => {
-    signInAs(ADMIN);
-    await expect(
-      adminService.createPackage({
-        name: 'مخالفة',
-        description: null,
-        imageUrl: null,
-        hourlyPrice: 20,
-        dailyPrice: 300,
-        toolIds: [1, 2],
-      }),
-    ).rejects.toMatchObject({ code: 'PACKAGE_OWNER_TOOL' });
-  });
-
-  it('a valid package is created and appears', async () => {
+describe('P7-1: packages (C11, C12)', () => {
+  it('a valid package is created with its tools and appears', async () => {
     signInAs(ADMIN);
     const { user } = renderApp('/admin/packages');
     await user.click(await screen.findByRole('button', { name: 'باقة جديدة' }));
@@ -51,61 +28,77 @@ describe('P7-1: a package with an owner’s tool cannot be saved (C12)', () => {
     await user.click(within(dialog).getByRole('checkbox', { name: /سلم مزدوج/ }));
     await user.click(within(dialog).getByRole('button', { name: 'حفظ' }));
     expect(await screen.findByRole('heading', { name: 'سلالم مزدوجة' })).toBeTruthy();
+    const pkg = db.find('packages', (p) => p.name === 'سلالم مزدوجة');
+    expect(db.filter('packageTools', (pt) => pt.packageId === pkg.id)).toHaveLength(2);
+  });
+
+  it('editing the tools sends only the changes, additions first', async () => {
+    signInAs(ADMIN);
+    await adminService.savePackage({
+      id: 1,
+      body: {
+        name: 'تركيب رفوف',
+        description: null,
+        hourlyPrice: 20,
+        dailyPrice: 300,
+        toolIds: [1, 6],
+      },
+      previousToolIds: [1, 5],
+    });
+    const ids = db
+      .filter('packageTools', (pt) => pt.packageId === 1)
+      .map((pt) => pt.toolId)
+      .sort();
+    expect(ids).toEqual([1, 6]);
+  });
+
+  it('a package is hidden and shown instead of deleted', async () => {
+    signInAs(ADMIN);
+    const { user } = renderApp('/admin/packages');
+    const card = (await screen.findByRole('heading', { name: 'تركيب رفوف' })).closest('li');
+    await user.click(within(card).getByRole('button', { name: 'إخفاء' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'إخفاء' }),
+    );
+    await waitFor(() => expect(db.findById('packages', 1).isActive).toBe(false));
+    expect(await within(card).findByText('مخفية')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /حذف/ })).toBeNull();
   });
 });
 
-describe('P7-2: MAINTENANCE shows the unit’s future bookings and cancels none (C38)', () => {
-  it('lists the booking with its link, and it stays CONFIRMED', async () => {
-    const start = new Date(mockClock.nowMs() + 3 * 24 * HOUR);
-    start.setUTCHours(7, 0, 0, 0);
-    const { booking } = createBooking(db.findById('users', 2), {
-      items: [{ kind: 'TOOL', id: 5 }],
-      rentalType: 'DAY',
-      startTime: start.toISOString(),
-      duration: 1,
-      deliveryMethod: 'PICKUP',
-      returnMethod: 'SELF',
-      protectionSelected: false,
-      technicianRequested: false,
-    });
+describe('P7-2: units (C2, C25, C65, OQ-45)', () => {
+  it('a unit’s status is shown, not edited; its code can change', async () => {
     signInAs(ADMIN);
     const { user } = renderApp('/admin/tools/5');
     await user.click(await screen.findByRole('button', { name: 'تعديل' }));
     const dialog = await screen.findByRole('dialog');
-    await user.selectOptions(within(dialog).getByLabelText('الحالة'), 'MAINTENANCE');
-    expect(await within(dialog).findByText('الحجوزات القادمة على هذه القطعة')).toBeTruthy();
-    expect(await within(dialog).findByRole('link', { name: booking.code })).toBeTruthy();
+    expect(within(dialog).queryByRole('combobox', { name: 'الحالة' })).toBeNull();
+    expect(within(dialog).getByText('متاحة')).toBeTruthy();
+    const code = within(dialog).getByLabelText(/كود القطعة/);
+    await user.clear(code);
+    await user.type(code, 'SCR-09');
     await user.click(within(dialog).getByRole('button', { name: 'حفظ' }));
-    await waitFor(() => expect(db.findById('toolUnits', 6).status).toBe('MAINTENANCE'));
-    expect(db.findById('bookings', booking.id).status).toBe('CONFIRMED');
+    await waitFor(() => expect(db.findById('toolUnits', 6).code).toBe('SCR-09'));
   });
 
-  it('RENTED cannot be set by hand', async () => {
+  it('a RENTED unit cannot be edited', async () => {
     signInAs(ADMIN);
-    await expect(
-      adminService.updateUnit(1, {
-        code: 'DRL-01',
-        status: 'RENTED',
-        ownerId: null,
-        ownerCommissionRate: null,
-      }),
-    ).rejects.toMatchObject({
-      code: 'VALIDATION_ERROR',
+    await expect(adminService.updateUnit(10, { code: 'VAC-99' })).rejects.toMatchObject({
+      status: 400,
     });
   });
 
-  it('a model’s units belong to the company or one owner (OQ-04)', async () => {
+  it('an owner’s unit needs a 0–100 percentage', async () => {
     signInAs(ADMIN);
     await expect(
-      adminService.createUnit(1, {
-        code: 'DRL-09',
-        status: 'AVAILABLE',
-        ownerId: 4,
-        ownerCommissionRate: 30,
-      }),
-    ).rejects.toMatchObject({
-      code: 'VALIDATION_ERROR',
+      adminService.createUnit(1, { code: 'DRL-09', ownerId: 4, ownerCommissionRate: 130 }),
+    ).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+    const unit = await adminService.createUnit(1, {
+      code: 'DRL-09',
+      ownerId: 4,
+      ownerCommissionRate: 30,
     });
+    expect(unit).toMatchObject({ code: 'DRL-09', ownerId: 4, ownerCommissionRate: 30 });
   });
 });
 
@@ -127,29 +120,17 @@ describe('P7-3: paying out earnings twice is impossible (C59)', () => {
 });
 
 describe('P7-4: settings refuse 101 % and 27 (C65, C66)', () => {
-  it('the server refuses both', async () => {
+  it('the server refuses a percentage above 100', async () => {
     signInAs(ADMIN);
     await expect(
-      adminService.updateSettings({
-        technicianCommissionRate: 101,
-        pricePerKm: 500,
-        minimumDeliveryFee: 3000,
-      }),
-    ).rejects.toMatchObject({
-      code: 'VALIDATION_ERROR',
-    });
-    await expect(
-      adminService.updateSettings({
-        technicianCommissionRate: 60,
-        pricePerKm: 27,
-        minimumDeliveryFee: 3000,
-      }),
-    ).rejects.toMatchObject({
-      code: 'AMOUNT_NOT_MULTIPLE_OF_5',
-    });
+      adminService.updateSettings(
+        { technicianCommissionRate: 101 },
+        { technicianCommissionRate: 60 },
+      ),
+    ).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
   });
 
-  it('the form shows both errors in place, then saves valid values', async () => {
+  it('the form shows both errors in place, then saves each changed key', async () => {
     signInAs(ADMIN);
     const { user } = renderApp('/admin/settings');
     const rate = await screen.findByLabelText(/نسبة الفني/);
@@ -168,25 +149,28 @@ describe('P7-4: settings refuse 101 % and 27 (C65, C66)', () => {
     await user.clear(km);
     await user.type(km, '600');
     await user.click(screen.getByRole('button', { name: 'حفظ الإعدادات' }));
-    await waitFor(() => expect(db.find('settings', (s) => s.key === 'pricePerKm').value).toBe(600));
-    expect(db.find('settings', (s) => s.key === 'technicianCommissionRate').value).toBe(55);
+    const value = (key) => db.find('settings', (s) => s.key === key).value;
+    await waitFor(() => expect(value('PRICE_PER_KM')).toBe(600));
+    expect(value('TECHNICIAN_COMMISSION_RATE')).toBe(55);
+    expect(value('PROTECTION_FEE_PERCENT')).toBe(10);
   });
 });
 
 describe('P7-5: no fields for the env values (C66)', () => {
-  it('only the three settings are editable', async () => {
+  it('only the four backend settings are editable', async () => {
     signInAs(ADMIN);
     renderApp('/admin/settings');
     await screen.findByLabelText(/نسبة الفني/);
+    expect(screen.getByLabelText(/رسم الحماية/)).toBeTruthy();
     expect(screen.getAllByRole('textbox').length + screen.getAllByRole('spinbutton').length).toBe(
-      3,
+      4,
     );
     expect(screen.queryByLabelText(/الفاصل|السماح|مهلة|المقر/)).toBeNull();
   });
 });
 
-describe('Tools, users and the ledger (P7.1, P7.6, P7.8)', () => {
-  it('creates a tool that becomes bookable once it has a unit', async () => {
+describe('Tools, images, users (P7.1, P7.6)', () => {
+  it('creates a tool with its main image and first units in one step', async () => {
     signInAs(ADMIN);
     const { user, router } = renderApp('/admin/tools');
     await user.click(await screen.findByRole('button', { name: 'أداة جديدة' }));
@@ -197,12 +181,19 @@ describe('Tools, users and the ledger (P7.1, P7.6, P7.8)', () => {
       [/سعر الساعة/, '10'],
       [/سعر اليوم/, '150'],
       [/الوديعة/, '500'],
-      [/رسم الحماية/, '25'],
     ]) {
       await user.type(within(dialog).getByLabelText(label), value);
     }
+    // Both are required to create a tool on the backend.
+    await user.click(within(dialog).getByRole('button', { name: 'إنشاء الأداة' }));
+    expect(await within(dialog).findByText('اختر الصورة الأساسية.')).toBeTruthy();
+    expect(within(dialog).getByText('اكتب كود قطعة واحدة على الأقل.')).toBeTruthy();
+
+    await user.upload(within(dialog).getByLabelText(/الصورة الأساسية/), png());
+    await user.type(within(dialog).getByLabelText(/أكواد القطع/), 'CUT-01{enter}CUT-02');
     await user.click(within(dialog).getByRole('button', { name: 'إنشاء الأداة' }));
     await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/admin\/tools\/\d+$/));
+
     const tool = db.find('tools', (t) => t.name === 'مقص حديد');
     expect(tool).toMatchObject({
       hourlyPrice: 10,
@@ -210,56 +201,57 @@ describe('Tools, users and the ledger (P7.1, P7.6, P7.8)', () => {
       technicianFee: 0,
       isActive: true,
     });
-
-    await user.click(await screen.findByRole('button', { name: 'قطعة جديدة' }));
-    const unitDialog = await screen.findByRole('dialog');
-    await user.type(within(unitDialog).getByLabelText(/كود القطعة/), 'CUT-01');
-    await user.click(within(unitDialog).getByRole('button', { name: 'حفظ' }));
-    expect(await screen.findByText('CUT-01')).toBeTruthy();
+    expect(db.filter('toolUnits', (u) => u.toolId === tool.id).map((u) => u.code)).toEqual([
+      'CUT-01',
+      'CUT-02',
+    ]);
+    expect(db.filter('toolImages', (i) => i.toolId === tool.id && i.isPrimary)).toHaveLength(1);
+    expect(await screen.findByText('CUT-02')).toBeTruthy();
   });
 
-  it('a tool amount of 27 is refused (C66)', async () => {
+  it('adds images; the primary one has no delete button', async () => {
     signInAs(ADMIN);
-    const body = {
-      name: 'x',
-      description: null,
-      categoryId: 1,
-      hourlyPrice: 27,
-      dailyPrice: 150,
-      depositAmount: 500,
-      protectionFee: 25,
-      technicianFee: 0,
-      safetyVideoUrl: null,
-      isActive: true,
-    };
-    await expect(adminService.createTool(body)).rejects.toMatchObject({
-      code: 'AMOUNT_NOT_MULTIPLE_OF_5',
-    });
+    const { user } = renderApp('/admin/tools/1');
+    const before = db.filter('toolImages', (i) => i.toolId === 1).length;
+    await user.upload(await screen.findByLabelText('إضافة صور للأداة'), [
+      png('a.png'),
+      png('b.png'),
+    ]);
+    await waitFor(() =>
+      expect(db.filter('toolImages', (i) => i.toolId === 1)).toHaveLength(before + 2),
+    );
+    const primary = (await screen.findByText('الأساسية')).closest('li');
+    expect(within(primary).queryByRole('button', { name: 'حذف الصورة' })).toBeNull();
   });
 
-  it('creates a technician account (G9) who can then sign in', async () => {
+  it('creates a technician account with first and last name (G9)', async () => {
     signInAs(ADMIN);
     const { user } = renderApp('/admin/users');
     await user.click(await screen.findByRole('button', { name: 'حساب جديد' }));
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('radio', { name: /فني/ }));
-    await user.type(within(dialog).getByLabelText(/^الاسم/), 'نزار');
+    await user.type(within(dialog).getByLabelText(/الاسم الأول/), 'نزار');
+    await user.type(within(dialog).getByLabelText(/اسم العائلة/), 'الحمصي');
     await user.type(within(dialog).getByLabelText(/رقم الموبايل/), '0988123456');
     await user.type(within(dialog).getByLabelText(/كلمة السر الأولى/), 'Nizar2026');
     await user.click(within(dialog).getByRole('button', { name: 'إنشاء الحساب' }));
-    expect(await screen.findByRole('heading', { level: 1, name: /نزار/ })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: /نزار الحمصي/ })).toBeTruthy();
     expect(db.find('users', (u) => u.phone === '0988123456')).toMatchObject({ role: 'TECHNICIAN' });
   });
 
-  it('shows the no-show counter (C40) and bans a user (C43)', async () => {
+  it('bans a user (C43) and lifts the ban', async () => {
     signInAs(ADMIN);
     const { user } = renderApp('/admin/users/3');
-    expect(await screen.findByText('2')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'حظر الحساب' }));
-    const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('button', { name: 'حظر' }));
+    await user.click(await screen.findByRole('button', { name: 'حظر الحساب' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'حظر' }),
+    );
     await waitFor(() => expect(db.findById('users', 3).isBanned).toBe(true));
-    expect(await screen.findByRole('button', { name: 'رفع الحظر' })).toBeTruthy();
+    await user.click(await screen.findByRole('button', { name: 'رفع الحظر' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'رفع الحظر' }),
+    );
+    await waitFor(() => expect(db.findById('users', 3).isBanned).toBe(false));
   });
 
   it('the ledger shows movements with booking and recipient (C21, OQ-29)', async () => {
@@ -271,8 +263,8 @@ describe('Tools, users and the ledger (P7.1, P7.6, P7.8)', () => {
     expect(screen.getByRole('link', { name: 'KH-1007' })).toBeTruthy();
   });
 
-  it('a category with tools cannot be deleted', async () => {
+  it('a category with tools cannot be deleted (409)', async () => {
     signInAs(ADMIN);
-    await expect(adminService.deleteCategory(1)).rejects.toMatchObject({ code: 'INVALID_STATE' });
+    await expect(adminService.deleteCategory(1)).rejects.toMatchObject({ status: 409 });
   });
 });

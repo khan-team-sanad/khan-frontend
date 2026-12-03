@@ -116,7 +116,10 @@ export function deliveryQuote(db, input) {
   const needsCollection = input.returnMethod === 'COLLECTION';
   if (!needsDelivery && !needsCollection) return null;
   const km = Math.round(haversineKm(MOCK_ENV.hq, input.location) * 10) / 10;
-  const fee = Math.max(settingValue(db, 'minimumDeliveryFee'), km * settingValue(db, 'pricePerKm'));
+  const fee = Math.max(
+    settingValue(db, 'MINIMUM_DELIVERY_FEE'),
+    km * settingValue(db, 'PRICE_PER_KM'),
+  );
   return {
     distanceKm: km,
     deliveryAmount: needsDelivery ? fee : 0,
