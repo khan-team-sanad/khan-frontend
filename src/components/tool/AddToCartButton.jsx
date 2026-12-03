@@ -96,8 +96,8 @@ export function AddToCartButton({ kind, id, name, variant = 'full', primary = tr
         loading={add.isPending}
         loadingText="جارٍ الإضافة…"
         aria-label={`احجز الآن: ${name}`}
-        className={cn('relative z-10 h-10 !min-h-10', className)}
-        startIcon={<CircleCheck aria-hidden="true" className="h-5 w-5" />}
+        className={cn('relative z-10 h-10 !min-h-10 !gap-2 !px-4 !text-sm !leading-6', className)}
+        startIcon={<CircleCheck aria-hidden="true" className="h-4 w-4" />}
       >
         احجز الآن
       </Button>
@@ -117,14 +117,14 @@ export function AddToCartButton({ kind, id, name, variant = 'full', primary = tr
           'relative z-10 inline-flex h-10 w-11 shrink-0 items-center justify-center rounded-control border transition disabled:opacity-60',
           entry
             ? 'border-teal-700 bg-teal-700 text-white'
-            : 'border-teal-300/60 bg-teal-50/60 text-ink hover:border-teal-700 hover:text-teal-700',
+            : 'border-teal-300/60 bg-teal-50 text-teal-700 hover:border-teal-700',
           className,
         )}
       >
         {entry ? (
-          <Check aria-hidden="true" className="h-5 w-5" />
+          <Check aria-hidden="true" className="h-4 w-4" />
         ) : (
-          <ShoppingCart aria-hidden="true" className="h-5 w-5" />
+          <ShoppingCart aria-hidden="true" className="h-4 w-4" />
         )}
       </button>
     );
