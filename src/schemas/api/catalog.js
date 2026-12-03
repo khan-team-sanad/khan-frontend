@@ -35,6 +35,8 @@ export const toolCardSchema = z
     category: z.object({ id: idSchema, name: z.string() }).passthrough().nullish(),
     hourlyPrice: amountSchema,
     dailyPrice: amountSchema,
+    /** Sent in the list too (khan-api, 2026-12-03); the card shows it as refundable. */
+    depositAmount: amountSchema.nullish(),
     images: z.array(toolImageSchema).nullish(),
     availability: toolAvailabilitySchema.nullish(),
   })

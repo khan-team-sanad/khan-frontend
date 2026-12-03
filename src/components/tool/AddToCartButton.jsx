@@ -1,8 +1,8 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Check, ShoppingBag, X } from 'lucide-react';
+import { Check, CircleCheck, ShoppingBag, ShoppingCart, X } from 'lucide-react';
 import { CART_ITEM_KIND } from '@/constants/cartItemKind';
 import { CUSTOMER_FEATURE_ROLES } from '@/constants/roles';
-import { loginWithNext } from '@/routes/routePaths';
+import { loginWithNext, paths } from '@/routes/routePaths';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from '@/store/uiStore';
 import { useCart } from '@/hooks/queries/useBookings';
@@ -27,9 +27,10 @@ function findInCart(cart, kind, id) {
  * A package the server cannot complete is added as its available tools, with its notice.
  *
  * - `full`: the page's main action. `primary` makes it the screen's one orange button.
- * - `icon`: compact toggle for cards.
+ * - `icon`: compact cart toggle for cards.
+ * - `book`: «احجز الآن» on cards: adds the item if needed and opens the cart.
  *
- * @param {{ kind: 'TOOL' | 'PACKAGE', id: string | number, name: string, variant?: 'full' | 'icon', primary?: boolean, className?: string }} props
+ * @param {{ kind: 'TOOL' | 'PACKAGE', id: string | number, name: string, variant?: 'full' | 'icon' | 'book', primary?: boolean, className?: string }} props
  */
 export function AddToCartButton({ kind, id, name, variant = 'full', primary = true, className }) {
   const navigate = useNavigate();
@@ -70,6 +71,39 @@ export function AddToCartButton({ kind, id, name, variant = 'full', primary = tr
       onError: (error) => toast.error('تعذّرت الإزالة', error.message),
     });
 
+  if (variant === 'book') {
+    // «احجز الآن» on cards: put it in the cart (if not there yet) and open the cart.
+    const onBook = () => {
+      if (entry) return navigate(paths.cart);
+      if (!token) return onAdd();
+      return add.mutate(
+        { kind, id },
+        {
+          onSuccess: ({ notice }) => {
+            if (notice) toast.info('أُضيفت المتاحة فقط', notice);
+            navigate(paths.cart);
+          },
+          onError: (error) => toast.error('تعذّر الحجز', error.message),
+        },
+      );
+    };
+    return (
+      <Button
+        variant="secondary"
+        size="md"
+        fullWidth
+        onClick={onBook}
+        loading={add.isPending}
+        loadingText="جارٍ الإضافة…"
+        aria-label={`احجز الآن: ${name}`}
+        className={cn('relative z-10', className)}
+        startIcon={<CircleCheck aria-hidden="true" className="h-5 w-5" />}
+      >
+        احجز الآن
+      </Button>
+    );
+  }
+
   if (variant === 'icon') {
     return (
       <button
@@ -80,17 +114,17 @@ export function AddToCartButton({ kind, id, name, variant = 'full', primary = tr
         aria-label={entry ? `إزالة ${name} من السلة` : `أضف ${name} إلى السلة`}
         title={entry ? 'في السلة' : 'أضف إلى السلة'}
         className={cn(
-          'relative z-10 inline-flex h-10 w-10 items-center justify-center rounded-full border transition disabled:opacity-60',
+          'relative z-10 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control border transition disabled:opacity-60',
           entry
             ? 'border-teal-700 bg-teal-700 text-white'
-            : 'border-stone-line bg-white text-ink hover:border-teal-700 hover:text-teal-700',
+            : 'border-teal-50 bg-teal-50 text-teal-700 hover:border-teal-700',
           className,
         )}
       >
         {entry ? (
           <Check aria-hidden="true" className="h-5 w-5" />
         ) : (
-          <ShoppingBag aria-hidden="true" className="h-5 w-5" />
+          <ShoppingCart aria-hidden="true" className="h-5 w-5" />
         )}
       </button>
     );

@@ -35,6 +35,7 @@ describe('catalog mappers (R2, P10)', () => {
       imageUrl: mediaUrl('uploads/tools/images/a.png'),
       hourlyPrice: 15,
       dailyPrice: 240,
+      depositAmount: 1000,
       availability: null,
     });
     expect(list).toMatchObject({ page: 2, pageSize: 12, total: 25, pageCount: 3 });

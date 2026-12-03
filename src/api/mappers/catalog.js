@@ -14,7 +14,7 @@ import { parseResponse } from './parse';
  *
  * @typedef {{ id: string|number, name: string, description: string|null }} Category
  * @typedef {{ status: 'AVAILABLE'|'RENTED'|'UNAVAILABLE', availableAt: string|null }} ToolAvailability
- * @typedef {{ id: string|number, name: string, categoryId: string|number|null, imageUrl: string|null, hourlyPrice: number, dailyPrice: number, availability: ToolAvailability|null }} ToolCard
+ * @typedef {{ id: string|number, name: string, categoryId: string|number|null, imageUrl: string|null, hourlyPrice: number, dailyPrice: number, depositAmount: number|null, availability: ToolAvailability|null }} ToolCard
  * @typedef {ToolCard & { description: string|null, images: { id: string|number, url: string, isPrimary: boolean }[], depositAmount: number, protectionFee: number|null, safetyVideoUrl: string|null, consultPhone: string|null }} ToolDetails
  * @typedef {{ id: string|number, name: string, description: string|null, imageUrl: string|null, hourlyPrice: number, dailyPrice: number, tools: { id: string|number, name: string, quantity: number, imageUrl: string|null }[] }} Package
  * @typedef {{ items: T[], page: number, pageSize: number, total: number, pageCount: number }} Paged
@@ -51,6 +51,7 @@ function toToolCard(t) {
     imageUrl: orderedImages(t.images)[0]?.url ?? null,
     hourlyPrice: t.hourlyPrice,
     dailyPrice: t.dailyPrice,
+    depositAmount: t.depositAmount ?? null,
     // OQ-37: null when the server sends none; the UI then shows no badge.
     availability: t.availability
       ? { status: t.availability.status, availableAt: t.availability.availableAt ?? null }
