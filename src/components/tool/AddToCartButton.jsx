@@ -29,8 +29,10 @@ function findInCart(cart, kind, id) {
  * - `full`: the page's main action. `primary` makes it the screen's one orange button.
  * - `icon`: compact cart toggle for cards.
  * - `book`: «احجز الآن» on cards: adds the item if needed and opens the cart.
+ *   With `primary`, the screen's one orange button (package page); teal otherwise.
+ * - `toggle`: the cart toggle with its words («أضف إلى السلة» / «في السلة»); styled by `className`.
  *
- * @param {{ kind: 'TOOL' | 'PACKAGE', id: string | number, name: string, variant?: 'full' | 'icon' | 'book', primary?: boolean, bookLabel?: string, className?: string }} props
+ * @param {{ kind: 'TOOL' | 'PACKAGE', id: string | number, name: string, variant?: 'full' | 'icon' | 'book' | 'toggle', primary?: boolean, bookLabel?: string, className?: string }} props
  *   `bookLabel`: the text of the `book` button (default «احجز الآن»).
  */
 export function AddToCartButton({
@@ -38,7 +40,7 @@ export function AddToCartButton({
   id,
   name,
   variant = 'full',
-  primary = true,
+  primary,
   bookLabel = 'احجز الآن',
   className,
 }) {
@@ -98,7 +100,7 @@ export function AddToCartButton({
     };
     return (
       <Button
-        variant="secondary"
+        variant={primary ? 'primary' : 'secondary'}
         size="lg"
         fullWidth
         onClick={onBook}
@@ -139,6 +141,29 @@ export function AddToCartButton({
     );
   }
 
+  if (variant === 'toggle') {
+    return (
+      <button
+        type="button"
+        onClick={entry ? onRemove : onAdd}
+        disabled={busy}
+        aria-pressed={Boolean(entry)}
+        aria-label={entry ? `إزالة ${name} من السلة` : `أضف ${name} إلى السلة`}
+        className={cn(
+          'relative z-10 inline-flex shrink-0 items-center justify-center gap-2 transition disabled:opacity-60',
+          className,
+        )}
+      >
+        {entry ? (
+          <Check aria-hidden="true" className="h-4 w-4" />
+        ) : (
+          <ShoppingCart aria-hidden="true" className="h-4 w-4" />
+        )}
+        {entry ? 'في السلة' : 'أضف إلى السلة'}
+      </button>
+    );
+  }
+
   if (entry) {
     return (
       <div className={cn('flex flex-wrap items-center gap-3', className)}>
@@ -161,7 +186,7 @@ export function AddToCartButton({
 
   return (
     <Button
-      variant={primary ? 'primary' : 'secondary'}
+      variant={primary === false ? 'secondary' : 'primary'}
       size="lg"
       fullWidth
       onClick={onAdd}

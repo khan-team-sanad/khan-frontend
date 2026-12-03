@@ -1,45 +1,51 @@
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Wrench } from 'lucide-react';
 import { paths } from '@/routes/routePaths';
+import { formatDuration } from '@/utils/formatDuration';
 import { formatNumber } from '@/utils/formatPrice';
+import { cn } from '@/utils/cn';
+import { SmartImage } from '@/components/common/media/SmartImage';
 
 /**
- * The tools that make up a package (P3.7), each linking to its own page.
- * @param {{ tools: { id: string|number, name: string }[] }} props
+ * The tools that make up a package (P3.7, Figma S05 «الأدوات المشمولة» 2026-12-04): a soft
+ * card with the count in the title, then one row per tool: its picture, its name (linking to
+ * its page) and the quantity in the package, rows split by thin lines.
+ *
+ * Figma also shows a one-line description and «متوفر اليوم» per tool; the package payload
+ * carries neither, so they are left out.
+ *
+ * @param {{ tools: { id: string|number, name: string, quantity: number, imageUrl: string|null }[], className?: string }} props
  */
-export function PackageContents({ tools }) {
+export function PackageContents({ tools, className }) {
   return (
-    <section aria-labelledby="package-contents" className="space-y-4">
-      <h2 id="package-contents" className="text-heading">
-        ماذا في الباقة؟
-      </h2>
-      <ol className="grid gap-3 sm:grid-cols-2">
-        {tools.map((tool, i) => (
-          <li key={tool.id}>
+    <section
+      aria-labelledby="package-contents"
+      className={cn('rounded-card border border-teal-300/50 bg-stone/60 p-6', className)}
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="package-contents" className="text-2xl font-bold leading-[34px] text-ink">
+          الأدوات المشمولة ({formatDuration(tools.length, 'TOOL')})
+        </h2>
+        <p className="text-xs font-bold text-teal-700">لا يمكن إزالة أداة منفردة</p>
+      </div>
+
+      <ul className="mt-4 divide-y divide-stone-line">
+        {tools.map((tool) => (
+          <li key={tool.id} className="flex items-center gap-4 py-4 last:pb-0">
+            <span className="block h-14 w-14 shrink-0 overflow-hidden rounded-control border border-stone-line bg-white">
+              <SmartImage src={tool.imageUrl} alt="" className="h-full w-full" />
+            </span>
             <Link
               to={paths.tool(tool.id)}
-              className="group flex items-center gap-4 rounded-card border border-stone-line/70 bg-white p-4 text-ink no-underline shadow-soft transition hover:border-teal-300 hover:no-underline"
+              className="min-w-0 flex-1 text-lg font-bold leading-[26px] text-ink no-underline hover:text-teal-700 hover:no-underline"
             >
-              <span
-                aria-hidden="true"
-                className="arch-soft flex h-14 w-12 shrink-0 items-end justify-center bg-teal-50 pb-2 text-teal-700"
-              >
-                <Wrench className="h-5 w-5" />
-              </span>
-              <span className="flex-1">
-                <span className="block text-caption text-ink-muted">
-                  الأداة {formatNumber(i + 1)}
-                </span>
-                <span className="block font-bold group-hover:text-teal-700">{tool.name}</span>
-              </span>
-              <ArrowLeft
-                aria-hidden="true"
-                className="h-5 w-5 text-ink-muted transition-transform group-hover:-translate-x-1 group-hover:text-teal-700"
-              />
+              {tool.name}
             </Link>
+            <span className="shrink-0 rounded-full border border-teal-300/50 bg-stone px-2.5 py-0.5 text-xs font-medium text-ink">
+              الكمية: <bdi>{formatNumber(tool.quantity)}</bdi>
+            </span>
           </li>
         ))}
-      </ol>
+      </ul>
     </section>
   );
 }

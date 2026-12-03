@@ -199,10 +199,10 @@ describe('Packages and the cart (P3.7, P3.8)', () => {
     renderApp('/packages/1');
     expect(await screen.findByRole('heading', { level: 1, name: 'تركيب رفوف' })).toBeTruthy();
     expect(screen.getByText(/أداتان/)).toBeTruthy();
-    const contents = screen.getByRole('region', { name: 'ماذا في الباقة؟' });
+    const contents = screen.getByRole('region', { name: 'الأدوات المشمولة (أداتان)' });
     expect(within(contents).getByRole('link', { name: /مثقب/ })).toBeTruthy();
     expect(within(contents).getByRole('link', { name: /مفك كهربائي/ })).toBeTruthy();
-    expect(screen.getByText('350 ل.س')).toBeTruthy();
+    expect(screen.getByText('350 ل.س / يوم')).toBeTruthy();
   });
 
   it('a visitor adding to the cart signs in first and comes back (khan-api Full)', async () => {
