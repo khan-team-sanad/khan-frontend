@@ -71,7 +71,10 @@ export const packageSchema = z.object({
   imageUrl: z.string().nullable(),
   hourlyPrice: amountSchema,
   dailyPrice: amountSchema,
-  tools: z.array(z.object({ id: idSchema, name: z.string().min(1) })).min(1),
+  /** `imageUrl`: the tool's primary image, optional (the backend sends tool.images, P10). */
+  tools: z
+    .array(z.object({ id: idSchema, name: z.string().min(1), imageUrl: z.string().nullish() }))
+    .min(1),
 });
 
 export const packageListSchema = pagedSchema(packageSchema);

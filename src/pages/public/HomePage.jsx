@@ -4,7 +4,7 @@ import { useCategories, useCategoryNames, usePackages, useTools } from '@/hooks/
 import { HomeHero } from '@/components/home/HomeHero';
 import { CategoryShowcase } from '@/components/home/CategoryShowcase';
 import { HowItWorks } from '@/components/home/HowItWorks';
-import { PackagesBand } from '@/components/home/PackagesBand';
+import { HOME_PACKAGES_MAX, PackagesBand } from '@/components/home/PackagesBand';
 import { ConsultBand } from '@/components/home/ConsultBand';
 import { SectionHeading } from '@/components/common/SectionHeading';
 import { CatalogGrid } from '@/components/catalog/CatalogGrid';
@@ -20,7 +20,7 @@ export default function HomePage() {
   const tools = useTools({ pageSize: FEATURED_COUNT });
   const categories = useCategories();
   const categoryNames = useCategoryNames();
-  const packages = usePackages({ pageSize: 4 });
+  const packages = usePackages({ pageSize: HOME_PACKAGES_MAX });
   const copy = HOME_COPY.featured;
 
   const heroImages = [0, 1, 2].map((i) => tools.data?.items[i]?.imageUrl ?? null);

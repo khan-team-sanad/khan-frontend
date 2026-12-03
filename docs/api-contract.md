@@ -227,7 +227,7 @@
   "imageUrl": null,
   "hourlyPrice": 22,
   "dailyPrice": 350,
-  "tools": [ { "id": 1, "name": "مثقب" }, { "id": 5, "name": "مفك كهربائي" } ]
+  "tools": [ { "id": 1, "name": "مثقب", "imageUrl": "https://cdn.khan.example/tools/1.jpg" }, { "id": 5, "name": "مفك كهربائي", "imageUrl": null } ]
 }
 ```
 

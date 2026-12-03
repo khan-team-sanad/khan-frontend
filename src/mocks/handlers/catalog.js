@@ -55,7 +55,7 @@ function packageView(pkg) {
     .filter('packageTools', (pt) => pt.packageId === pkg.id)
     .map((pt) => db.findById('tools', pt.toolId))
     .filter(Boolean)
-    .map((t) => ({ id: t.id, name: t.name }));
+    .map((t) => ({ id: t.id, name: t.name, imageUrl: imagesOf(t.id)[0]?.imageUrl ?? null }));
   return {
     id: pkg.id,
     name: pkg.name,

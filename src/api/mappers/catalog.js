@@ -15,7 +15,7 @@ import { parseResponse } from './parse';
  * @typedef {{ status: 'AVAILABLE'|'RENTED'|'UNAVAILABLE', availableAt: string|null }} ToolAvailability
  * @typedef {{ id: string|number, name: string, categoryId: string|number, imageUrl: string|null, hourlyPrice: number, dailyPrice: number, availability: ToolAvailability|null }} ToolCard
  * @typedef {ToolCard & { description: string|null, images: { id: string|number, url: string, isPrimary: boolean }[], depositAmount: number, protectionFee: number, safetyVideoUrl: string|null, consultPhone: string|null }} ToolDetails
- * @typedef {{ id: string|number, name: string, description: string|null, imageUrl: string|null, hourlyPrice: number, dailyPrice: number, tools: { id: string|number, name: string }[] }} Package
+ * @typedef {{ id: string|number, name: string, description: string|null, imageUrl: string|null, hourlyPrice: number, dailyPrice: number, tools: { id: string|number, name: string, imageUrl?: string|null }[] }} Package
  * @typedef {{ items: T[], page: number, pageSize: number, total: number, pageCount: number }} Paged
  * @template T
  */
