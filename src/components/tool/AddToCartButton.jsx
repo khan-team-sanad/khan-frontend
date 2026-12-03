@@ -96,7 +96,7 @@ export function AddToCartButton({ kind, id, name, variant = 'full', primary = tr
         loading={add.isPending}
         loadingText="جارٍ الإضافة…"
         aria-label={`احجز الآن: ${name}`}
-        className={cn('relative z-10', className)}
+        className={cn('relative z-10 h-10 !min-h-10', className)}
         startIcon={<CircleCheck aria-hidden="true" className="h-5 w-5" />}
       >
         احجز الآن
@@ -114,7 +114,7 @@ export function AddToCartButton({ kind, id, name, variant = 'full', primary = tr
         aria-label={entry ? `إزالة ${name} من السلة` : `أضف ${name} إلى السلة`}
         title={entry ? 'في السلة' : 'أضف إلى السلة'}
         className={cn(
-          'relative z-10 inline-flex h-12 w-14 shrink-0 items-center justify-center rounded-control border transition disabled:opacity-60',
+          'relative z-10 inline-flex h-10 w-11 shrink-0 items-center justify-center rounded-control border transition disabled:opacity-60',
           entry
             ? 'border-teal-700 bg-teal-700 text-white'
             : 'border-teal-300/60 bg-teal-50/60 text-ink hover:border-teal-700 hover:text-teal-700',
