@@ -16,10 +16,11 @@ export const HOME_COPY = Object.freeze({
     searchSubmit: 'بحث',
   },
   trust: [
-    { key: 'cash', title: 'نقداً عند التسليم', text: 'لا دفع عبر الموقع.' },
-    { key: 'delivery', title: 'توصيل واستلام', text: 'أو استلمها من المقر بنفسك.' },
-    { key: 'deposit', title: 'وديعة تُسترد', text: 'عند إرجاع الأداة سليمة.' },
-    { key: 'rental', title: 'بالساعة أو باليوم', text: 'تدفع على قدر حاجتك.' },
+    // Figma «Trust» strip (2026-12-03), in reading order.
+    { key: 'inspected', title: 'معدات مفحوصة', text: 'فحص فني قبل كل عملية تأجير' },
+    { key: 'rental', title: 'إيجار على قد حاجتك', text: 'بالساعة أو اليوم، بأسعار واضحة' },
+    { key: 'cash', title: 'دفع نقدي عند الاستلام', text: 'عاين معدّتك وادفع براحتك' },
+    { key: 'deposit', title: 'تأمين مسترد فوراً', text: 'بعد الإعادة والفحص الفني' },
   ],
   categories: {
     eyebrow: 'الأقسام',

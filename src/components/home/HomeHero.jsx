@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { m } from 'framer-motion';
-import { Banknote, CalendarClock, Truck, Wallet } from 'lucide-react';
+import { BadgeCheck, Banknote, Check, Clock } from 'lucide-react';
 import heroBackground from '@/assets/home-hero-bg.png';
 import { HOME_COPY } from '@/content/home';
 import { paths } from '@/routes/routePaths';
 import { SearchBar } from '@/components/catalog/SearchBar';
 
-const TRUST_ICONS = { cash: Banknote, delivery: Truck, deposit: Wallet, rental: CalendarClock };
+const TRUST_ICONS = { inspected: BadgeCheck, rental: Clock, cash: Banknote, deposit: Check };
 
 /**
  * Home hero (P3.2, Figma 2026-12-03): one centred column over the mint background: the
@@ -65,21 +65,22 @@ export function HomeHero() {
         </m.div>
       </div>
 
-      <div className="relative border-t border-stone-line/70 bg-stone/60">
-        <ul className="container-page grid grid-cols-2 gap-x-4 gap-y-5 py-6 lg:grid-cols-4">
+      {/* Figma «Trust» strip: 128px band on background/subtle, four items spread across the
+          1200px row; 24px icon, 20px gap, 17px bold title over a 13px muted line, 9px apart. */}
+      <div className="relative bg-stone-line/50">
+        <ul className="container-page grid grid-cols-1 gap-y-6 py-8 sm:grid-cols-2 sm:gap-x-6 lg:flex lg:min-h-[128px] lg:items-center lg:justify-between lg:py-0">
           {HOME_COPY.trust.map((item) => {
             const Icon = TRUST_ICONS[item.key];
             return (
-              <li key={item.key} className="flex items-center gap-3">
-                <span
-                  aria-hidden="true"
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-teal-700 shadow-soft"
-                >
-                  <Icon className="h-5 w-5" />
-                </span>
-                <span>
-                  <span className="block font-bold leading-6">{item.title}</span>
-                  <span className="block text-caption font-normal text-ink-muted">{item.text}</span>
+              <li key={item.key} className="flex items-center gap-5">
+                <Icon aria-hidden="true" className="h-6 w-6 shrink-0 text-teal-700" strokeWidth={2} />
+                <span className="flex flex-col gap-[9px]">
+                  <span className="block text-[17px] font-bold leading-[26px] text-ink">
+                    {item.title}
+                  </span>
+                  <span className="block text-[13px] font-normal leading-5 text-ink-muted">
+                    {item.text}
+                  </span>
                 </span>
               </li>
             );
