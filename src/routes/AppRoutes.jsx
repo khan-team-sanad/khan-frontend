@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react';
-import { Outlet, createBrowserRouter, useRouteError } from 'react-router-dom';
+import { Navigate, Outlet, createBrowserRouter, useRouteError } from 'react-router-dom';
 import { MainLayout } from '@/layouts/MainLayout';
 import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { AuthLayout } from '@/layouts/AuthLayout';
@@ -40,7 +40,6 @@ const AdminSettingsPage = lazy(() => import('@/pages/admin/AdminSettingsPage'));
 const TechnicianRequestsPage = lazy(() => import('@/pages/technician/TechnicianRequestsPage'));
 const TechnicianVisitsPage = lazy(() => import('@/pages/technician/TechnicianVisitsPage'));
 const TechnicianVisitPage = lazy(() => import('@/pages/technician/TechnicianVisitPage'));
-const OwnerUnitsPage = lazy(() => import('@/pages/owner/OwnerUnitsPage'));
 const OwnerEarningsPage = lazy(() => import('@/pages/owner/OwnerEarningsPage'));
 const ForbiddenPage = lazy(() => import('@/pages/errors/ForbiddenPage'));
 const LoginPage = lazy(() => import('@/pages/auth/LoginPage'));
@@ -225,7 +224,8 @@ export function buildRoutes({ devRoutes = [] } = {}) {
             </RoleRoute>
           ),
           children: [
-            { path: paths.owner, element: page(OwnerUnitsPage) },
+            // No backend endpoint lists the owner's units (OQ-52): /owner opens the earnings.
+            { path: paths.owner, element: <Navigate to={paths.ownerEarnings} replace /> },
             { path: paths.ownerEarnings, element: page(OwnerEarningsPage) },
           ],
         },

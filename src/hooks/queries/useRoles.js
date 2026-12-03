@@ -29,7 +29,10 @@ export function useAcceptRequest() {
       queryClient.invalidateQueries({ queryKey: ['technician', 'visits'] });
     },
     onError: (error, id) => {
-      if ([ERROR_CODE.REQUEST_ALREADY_TAKEN, ERROR_CODE.INVALID_STATE].includes(error.code)) {
+      if (
+        error.status === 409 ||
+        [ERROR_CODE.REQUEST_ALREADY_TAKEN, ERROR_CODE.INVALID_STATE].includes(error.code)
+      ) {
         queryClient.setQueryData(qk.techOpen, (list) =>
           list?.filter((r) => String(r.id) !== String(id)),
         );
@@ -66,7 +69,19 @@ export function useCompleteVisit(id) {
   });
 }
 
-export const useOwnerUnits = () =>
-  useQuery({ queryKey: qk.ownerUnits, queryFn: ownerService.units });
+/** The owner's earnings with the server's totals (C59–C62). A failed summary shows "—". */
 export const useOwnerEarnings = () =>
-  useQuery({ queryKey: qk.ownerEarnings, queryFn: ownerService.earnings });
+  useQuery({
+    queryKey: qk.ownerEarnings,
+    queryFn: async () => {
+      const [list, summary] = await Promise.all([
+        ownerService.earnings(),
+        ownerService.summary().catch(() => ({ pendingTotal: null, paidTotal: null })),
+      ]);
+      return { ...summary, items: list.items };
+    },
+  });
+
+/** The technician's totals (khan-api Full: /technician-requests/my/summary). */
+export const useTechnicianSummary = () =>
+  useQuery({ queryKey: ['technician', 'summary'], queryFn: technicianService.summary });

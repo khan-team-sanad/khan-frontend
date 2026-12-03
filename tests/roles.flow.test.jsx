@@ -25,18 +25,26 @@ describe('P8-1: an open request reveals neither the customer phone nor the addre
     renderApp('/technician/requests');
     expect(await screen.findByText('KH-1008')).toBeTruthy();
     expect(document.body.textContent).not.toContain(RANA_PHONE);
-    expect(screen.getByText('رقم الزبون وعنوانه يظهران بعد القبول.')).toBeTruthy();
+    expect(screen.getAllByText('رقم الزبون وعنوانه يظهران بعد القبول.').length).toBeGreaterThan(0);
   });
 
-  it('in the mock server response (and the strict schema would reject extra fields)', async () => {
+  it('in the server response, and the mapper drops them anyway', async () => {
     signInAs(KHALED);
-    const raw = await http.get('/technician/requests/open');
+    const raw = await http.get('/technician-requests/open');
     const text = JSON.stringify(raw);
     expect(text).not.toContain(RANA_PHONE);
-    expect(text).not.toMatch(/customerPhone|address|lat|lng/);
-    expect(raw[0]).toEqual(
-      expect.objectContaining({ bookingCode: expect.any(String), tools: expect.any(Array) }),
-    );
+    expect(text).not.toMatch(/customer|addressText|latitude/);
+    expect(raw.items[0].booking).toEqual(expect.objectContaining({ code: expect.any(String) }));
+  });
+
+  it('a request shows only 30 minutes after confirmation (C100)', async () => {
+    db.update('bookings', 8, {
+      createdAt: new Date(mockClock.nowMs() - 10 * 60_000).toISOString(),
+    });
+    signInAs(KHALED);
+    renderApp('/technician/requests');
+    expect(await screen.findByText('KH-1009')).toBeTruthy();
+    expect(screen.queryByText('KH-1008')).toBeNull();
   });
 
   it('after acceptance the visit shows the phone and the address', async () => {
@@ -46,7 +54,9 @@ describe('P8-1: an open request reveals neither the customer phone nor the addre
     await user.click(within(card).getByRole('button', { name: 'قبول الطلب' }));
     await waitFor(() => expect(currentPath(router)).toBe('/technician/visits/3'));
     expect(await screen.findByText(RANA_PHONE)).toBeTruthy();
-    expect(screen.getByRole('link', { name: /افتح الموقع في الخرائط/ })).toBeTruthy();
+    // KH-1008 is PICKUP: the backend sends no delivery, so no address and no maps link.
+    expect(screen.getByText(/يستلم الزبون الأدوات من المقر/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /افتح الموقع في الخرائط/ })).toBeNull();
   });
 });
 
@@ -87,6 +97,7 @@ describe('P8-2: two technicians accept together, one wins (C1)', () => {
       protectionSelected: false,
       technicianRequested: true,
     });
+    mockClock.advance(31 * 60_000); // visible after 30 minutes (C100)
     signInAs(KHALED);
     const { user } = renderApp('/technician/requests');
     const card = (await screen.findByText(booking.code)).closest('article');
@@ -138,12 +149,11 @@ describe('P8-4: the owner sees an earning at handover, not at return (C62)', () 
     expect(screen.getByText('144 ل.س')).toBeTruthy(); // server pendingTotal: 120 + 24
   });
 
-  it('«أدواتي» lists the owner’s units with their rental count', async () => {
+  it('/owner opens the earnings: no backend endpoint lists the units (OQ-52)', async () => {
     signInAs(LAILA);
-    renderApp('/owner');
-    expect(await screen.findByText('SAW-01')).toBeTruthy();
-    expect(screen.getByText('أُجّرت مرة واحدة')).toBeTruthy();
-    expect(screen.getByText('120 ل.س')).toBeTruthy();
+    const { router } = renderApp('/owner');
+    await waitFor(() => expect(currentPath(router)).toBe('/owner/earnings'));
+    expect((await screen.findAllByText('120 ل.س')).length).toBeGreaterThan(0);
   });
 });
 

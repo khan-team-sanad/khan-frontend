@@ -20,8 +20,8 @@ describe('mock domains (P10.3)', () => {
     expect(domainOf('/api/v1/admin/tools/:id')).toBe('admin');
     expect(domainOf('/api/v1/admin/tool-units/:id')).toBe('admin');
     expect(domainOf('/api/v1/media')).toBe('operations');
-    expect(domainOf('/api/v1/technician/requests/open')).toBe('technician');
-    expect(domainOf('/api/v1/owner/units')).toBe('owner');
+    expect(domainOf('/api/v1/technician-requests/open')).toBe('technician');
+    expect(domainOf('/api/v1/owner-earnings/my')).toBe('owner');
     expect(domainOf('/api/v1/toolsets')).toBeNull();
   });
 

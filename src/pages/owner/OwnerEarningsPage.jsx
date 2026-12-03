@@ -63,11 +63,15 @@ export default function OwnerEarningsPage() {
           </span>
           <span>
             <span className="block text-caption text-teal-300">المستحق لم يُصرف</span>
-            <PriceDisplay
-              amount={query.data.pendingTotal}
-              size="lg"
-              className="text-white [&_span]:text-white/70"
-            />
+            {typeof query.data.pendingTotal === 'number' ? (
+              <PriceDisplay
+                amount={query.data.pendingTotal}
+                size="lg"
+                className="text-white [&_span]:text-white/70"
+              />
+            ) : (
+              <span className="text-heading">—</span>
+            )}
           </span>
         </span>
         <span className="text-caption font-normal text-white/70">

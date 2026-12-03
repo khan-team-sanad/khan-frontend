@@ -31,8 +31,8 @@ export const MOCK_DOMAINS = Object.freeze({
     '/admin/units',
     '/media',
   ],
-  technician: ['/technician'],
-  owner: ['/owner'],
+  technician: ['/technician-requests'],
+  owner: ['/owner-earnings'],
 });
 
 /** Whole-segment match: "/me" matches "/me" and "/me/x", never "/media". */

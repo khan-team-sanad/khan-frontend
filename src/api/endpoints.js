@@ -40,17 +40,22 @@ export const endpoints = Object.freeze({
     cancel: (bookingId) => `/bookings/${id(bookingId)}/cancel`,
   },
 
+  // khan-api Full (2026-12-03): TECHNICIAN role.
   technician: {
-    openRequests: '/technician/requests/open',
-    accept: (requestId) => `/technician/requests/${id(requestId)}/accept`,
-    visits: '/technician/visits',
-    visit: (visitId) => `/technician/visits/${id(visitId)}`,
-    complete: (visitId) => `/technician/visits/${id(visitId)}/complete`,
+    openRequests: '/technician-requests/open',
+    accept: (requestId) => `/technician-requests/${id(requestId)}/accept`,
+    complete: (requestId) => `/technician-requests/${id(requestId)}/complete`,
+    visits: '/technician-requests/my',
+    visit: (requestId) => `/technician-requests/my/${id(requestId)}`,
+    summary: '/technician-requests/my/summary',
+    payouts: '/technician-requests/my/payouts',
   },
 
+  // khan-api Full (2026-12-03): OWNER role. There is no endpoint for the owner's units.
   owner: {
-    units: '/owner/units',
-    earnings: '/owner/earnings',
+    earnings: '/owner-earnings/my',
+    summary: '/owner-earnings/my/summary',
+    payouts: '/owner-earnings/my/payouts',
   },
 
   admin: {

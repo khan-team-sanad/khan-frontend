@@ -14,7 +14,6 @@ export const qk = {
   techOpen: ['technician', 'open'],
   techVisits: (scope) => ['technician', 'visits', scope],
   techVisit: (id) => ['technician', 'visit', id],
-  ownerUnits: ['owner', 'units'],
   ownerEarnings: ['owner', 'earnings'],
   admin: {
     dashboard: ['admin', 'dashboard'],

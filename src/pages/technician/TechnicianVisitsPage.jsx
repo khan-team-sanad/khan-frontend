@@ -3,7 +3,7 @@ import { CalendarCheck, ChevronLeft, History } from 'lucide-react';
 import { STATUS_DOMAIN } from '@/constants/statusStyles';
 import { paths } from '@/routes/routePaths';
 import { useVisits } from '@/hooks/queries/useRoles';
-import { formatDate } from '@/utils/formatDate';
+import { rentalScheduleText } from '@/utils/rentalSchedule';
 import { cn } from '@/utils/cn';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { StatusBadge } from '@/components/common/StatusBadge';
@@ -79,7 +79,7 @@ export default function TechnicianVisitsPage() {
                   <span className="flex-1">
                     <span className="ltr-nums block font-extrabold">{v.bookingCode}</span>
                     <span className="block text-caption font-normal text-ink-muted">
-                      {formatDate(v.startTime, 'weekdayDateTime')}
+                      {rentalScheduleText(v)}
                     </span>
                   </span>
                   <StatusBadge domain={STATUS_DOMAIN.TECH_REQUEST} value={v.status} />

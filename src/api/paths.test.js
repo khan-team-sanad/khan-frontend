@@ -25,7 +25,7 @@ describe('endpoints', () => {
   });
 
   it('matches the contract paths', () => {
-    expect(endpoints.technician.accept(9)).toBe('/technician/requests/9/accept');
+    expect(endpoints.technician.accept(9)).toBe('/technician-requests/9/accept');
     expect(endpoints.admin.unitAffectedBookings(4)).toBe('/admin/units/4/affected-bookings');
     // The backend's admin paths (khan-api collection, P10).
     expect(endpoints.admin.toolImages(1)).toBe('/admin/tool-images/1');
