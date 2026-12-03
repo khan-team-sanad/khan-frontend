@@ -34,22 +34,24 @@ export function Footer() {
   return (
     <footer className="mt-auto bg-ink text-stone">
       <div className="container-page grid gap-10 pb-10 pt-12 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
-        <div className="space-y-4 sm:col-span-2 lg:col-span-1">
+        <div className="sm:col-span-2 lg:col-span-1">
           <Link
             to={paths.home}
-            className="inline-block no-underline hover:no-underline"
+            className="flex h-10 w-fit items-center no-underline hover:no-underline"
             aria-label="خان: الصفحة الرئيسية"
           >
-            <Logo width={96} className="text-stone" />
+            <Logo variant="horizontal" className="h-10 text-stone" />
           </Link>
-          <p className="text-lg font-bold">{copy.slogan}</p>
-          <p className="max-w-xs text-caption font-normal leading-6 text-stone/80">{copy.about}</p>
+          <p className="mt-5 font-bold leading-7">{copy.slogan}</p>
+          <p className="mt-2 max-w-xs text-caption font-normal leading-7 text-stone/80">
+            {copy.about}
+          </p>
         </div>
 
         {copy.columns.map((column) => (
-          <nav key={column.title} aria-label={column.title} className="space-y-4">
-            <p className="font-bold">{column.title}</p>
-            <ul className="space-y-2 text-caption font-normal">
+          <nav key={column.title} aria-label={column.title}>
+            <p className="flex h-10 items-center font-bold">{column.title}</p>
+            <ul className="mt-5 space-y-2 text-caption font-normal leading-5">
               {column.links.map((entry) => (
                 <li key={entry.label}>
                   <FooterEntry entry={entry} />
