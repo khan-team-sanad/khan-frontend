@@ -2,12 +2,13 @@ import { Check, ShieldCheck, Wrench } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { PriceDisplay } from '@/components/common/PriceDisplay';
 
-function OptionCard({ icon: Icon, title, checked, onChange, children, fee }) {
+function OptionCard({ icon: Icon, title, checked, onChange, children, fee, disabled = false }) {
   return (
     <label
       className={cn(
-        'relative flex cursor-pointer gap-4 rounded-card border-2 bg-white p-5 transition',
+        'relative flex gap-4 rounded-card border-2 bg-white p-5 transition',
         'has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-teal-700',
+        disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
         checked ? 'border-teal-700 shadow-soft' : 'border-stone-line hover:border-teal-300',
       )}
     >
@@ -15,6 +16,7 @@ function OptionCard({ icon: Icon, title, checked, onChange, children, fee }) {
         type="checkbox"
         role="switch"
         checked={checked}
+        disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
         className="sr-only"
         aria-label={title}
@@ -56,24 +58,29 @@ function OptionCard({ icon: Icon, title, checked, onChange, children, fee }) {
 }
 
 /**
- * Step 3 (P4.4 ③): protection for the whole booking (OQ-09) and «أضف فنّي» (C16).
- * Wording follows C23 and C63: protection covers minor damage only and is not refundable.
- * Fees are shown from the quote once selected (R3).
+ * Protection for the whole booking (OQ-09) and «أضف فنّي» (C16), from the server cart's
+ * summary (khan-api Full): protection is a percentage of the rent, the technician's fee is
+ * the server's, and the technician cannot be asked for when a tool does not support it
+ * (technicianFee 0). Wording follows C23 and C63. Nothing is computed here (R3).
  *
- * @param {{ draft: import('@/store/cartStore').BookingDraft, setDraft: (patch: object) => void, quote?: { totals: { protection: number }, technicianFee?: number | null } | null }} props
+ * @param {{ draft: import('@/store/cartStore').BookingDraft, setDraft: (patch: object) => void, summary?: import('@/api/mappers/cart').Cart['summary'] | null }} props
  */
-export function OptionsStep({ draft, setDraft, quote }) {
-  const protectionFee =
-    draft.protectionSelected && quote ? (
-      <PriceDisplay amount={quote.totals.protection} size="sm" className="text-teal-700" />
-    ) : (
-      <span className="text-caption font-normal text-ink-muted">نسبة من الإيجار</span>
-    );
+export function OptionsStep({ draft, setDraft, summary }) {
+  const protectionFee = (
+    <span className="text-caption text-teal-700">
+      {typeof summary?.protectionPercent === 'number'
+        ? `${summary.protectionPercent}٪ من الإيجار`
+        : 'نسبة من الإيجار'}
+    </span>
+  );
+  const technicianAvailable = summary ? summary.technicianAvailable : true;
   const techFee =
-    draft.technicianRequested && typeof quote?.technicianFee === 'number' ? (
-      <PriceDisplay amount={quote.technicianFee} size="sm" className="text-teal-700" />
+    typeof summary?.technicianFee === 'number' && technicianAvailable ? (
+      <PriceDisplay amount={summary.technicianFee} size="sm" className="text-teal-700" />
     ) : (
-      <span className="text-caption font-normal text-ink-muted">أجر حسب الأدوات</span>
+      <span className="text-caption font-normal text-ink-muted">
+        {technicianAvailable ? 'أجر حسب الأدوات' : 'غير متاح لهذه الأدوات'}
+      </span>
     );
 
   return (
@@ -94,6 +101,7 @@ export function OptionsStep({ draft, setDraft, quote }) {
         checked={draft.technicianRequested}
         onChange={(technicianRequested) => setDraft({ technicianRequested })}
         fee={techFee}
+        disabled={!technicianAvailable && !draft.technicianRequested}
       >
         نرسل طلبك إلى فنيّي الشركة مع الحجز، وأول فنّي يقبله يتواصل معك ويأتي في موعدك. تتابع حالة
         الطلب من «حجوزاتي».

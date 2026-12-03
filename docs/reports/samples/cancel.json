@@ -1,0 +1,48 @@
+{
+  "success": true,
+  "data": {
+    "id": 2,
+    "code": "KH-000002",
+    "status": "CANCELLED",
+    "rentalType": "DAILY",
+    "duration": 1,
+    "rentalTotal": 300,
+    "startTime": null,
+    "endTime": null,
+    "confirmedAt": "2026-12-03T13:04:22.217Z",
+    "createdAt": "2026-12-03T13:04:21.164Z",
+    "_count": {
+      "bookingItems": 1
+    },
+    "deliveryMethod": "PICKUP",
+    "returnMethod": "SELF",
+    "cancelReason": "CUSTOMER_REQUEST",
+    "cancelledAt": "2026-12-03T13:04:31.611Z",
+    "delivery": null,
+    "bookingPackages": [],
+    "bookingItems": [
+      {
+        "id": 2,
+        "packageId": null,
+        "priceAtBooking": 300,
+        "depositAmountAtBooking": 1000,
+        "protectionFeeAtBooking": 0,
+        "lateFee": 0,
+        "damageLevel": null,
+        "actualReturnTime": null,
+        "tool": {
+          "id": 1,
+          "name": "منشار كهربائي",
+          "images": [
+            {
+              "id": 1,
+              "imageUrl": "uploads/tools/images/7cf9ca08-eba7-4502-abe7-bc9afc44e1cd.png"
+            }
+          ]
+        }
+      }
+    ],
+    "technicianAssignment": null,
+    "selfCancelDeadline": null
+  }
+}

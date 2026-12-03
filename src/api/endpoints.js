@@ -27,10 +27,15 @@ export const endpoints = Object.freeze({
   packages: '/packages',
   package: (packageId) => `/packages/${id(packageId)}`,
 
+  // The customer's cart and bookings on the backend («Khan API — Full», 2026-12-03).
   bookings: {
-    quote: '/bookings/quote',
-    list: '/bookings',
-    create: '/bookings',
+    cart: '/bookings/cart',
+    cartItems: '/bookings/cart/items',
+    cartItem: (itemId) => `/bookings/cart/items/${id(itemId)}`,
+    cartPackage: (packageId) => `/bookings/cart/packages/${id(packageId)}`,
+    cartDelivery: '/bookings/cart/delivery',
+    confirm: '/bookings/confirm',
+    my: '/bookings/my',
     detail: (bookingId) => `/bookings/${id(bookingId)}`,
     cancel: (bookingId) => `/bookings/${id(bookingId)}/cancel`,
   },

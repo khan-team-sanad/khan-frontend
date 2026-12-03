@@ -1,13 +1,30 @@
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Check, ShoppingBag, X } from 'lucide-react';
-import { useCartStore, useInCart } from '@/store/cartStore';
-import { toast } from '@/store/uiStore';
 import { CART_ITEM_KIND } from '@/constants/cartItemKind';
+import { CUSTOMER_FEATURE_ROLES } from '@/constants/roles';
+import { loginWithNext } from '@/routes/routePaths';
+import { useAuthStore } from '@/store/authStore';
+import { toast } from '@/store/uiStore';
+import { useCart } from '@/hooks/queries/useBookings';
+import { useAddToCart, useRemoveFromCart } from '@/hooks/mutations/useBookingMutations';
 import { cn } from '@/utils/cn';
 import { Button } from '@/components/ui/Button';
 
+/** The cart entry for this tool or package, or null. */
+function findInCart(cart, kind, id) {
+  if (!cart) return null;
+  if (kind === CART_ITEM_KIND.PACKAGE) {
+    const pkg = cart.packages.find((p) => String(p.id) === String(id));
+    return pkg ? { kind, id: pkg.id } : null;
+  }
+  const line = cart.tools.find((l) => String(l.toolId) === String(id));
+  return line ? { kind, id: line.id } : null;
+}
+
 /**
- * «أضف إلى السلة» for a tool or a package (P3.4, P3.8). Works for visitors: the cart is
- * local, sign-in is asked for at checkout. Stores a reference only, never a price (R3).
+ * «أضف إلى السلة» for a tool or a package, on the server cart (khan-api Full, PM decision
+ * 2026-12-03): signing in comes first, and the server holds the copies for a few minutes.
+ * A package the server cannot complete is added as its available tools, with its notice.
  *
  * - `full`: the page's main action. `primary` makes it the screen's one orange button.
  * - `icon`: compact toggle for cards.
@@ -15,37 +32,62 @@ import { Button } from '@/components/ui/Button';
  * @param {{ kind: 'TOOL' | 'PACKAGE', id: string | number, name: string, variant?: 'full' | 'icon', primary?: boolean, className?: string }} props
  */
 export function AddToCartButton({ kind, id, name, variant = 'full', primary = true, className }) {
-  const inCart = useInCart(kind, id);
-  const add = useCartStore((s) => s.add);
-  const remove = useCartStore((s) => s.remove);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const token = useAuthStore((s) => s.token);
+  const role = useAuthStore((s) => s.user?.role);
+  const cart = useCart();
+  const add = useAddToCart();
+  const remove = useRemoveFromCart();
+  const entry = findInCart(cart.data, kind, id);
+  const busy = add.isPending || remove.isPending;
   const kindLabel = CART_ITEM_KIND.label(kind);
 
+  // Staff accounts have no cart.
+  if (token && !CUSTOMER_FEATURE_ROLES.includes(role)) return null;
+
   const onAdd = () => {
-    add({ kind, id });
-    toast.success('أُضيفت إلى السلة', `${kindLabel}: ${name}`);
+    if (!token) {
+      toast.info('سجّل الدخول أولاً', 'تُحفظ السلة في حسابك، ونعيدك إلى هذه الصفحة.');
+      navigate(loginWithNext(location.pathname + location.search));
+      return;
+    }
+    add.mutate(
+      { kind, id },
+      {
+        onSuccess: ({ notice }) =>
+          notice
+            ? toast.info('أُضيفت المتاحة فقط', notice)
+            : toast.success('أُضيفت إلى السلة', `${kindLabel}: ${name}`),
+        onError: (error) => toast.error('تعذّرت الإضافة', error.message),
+      },
+    );
   };
-  const onRemove = () => {
-    remove({ kind, id });
-    toast.info('أُزيلت من السلة', `${kindLabel}: ${name}`);
-  };
+  const onRemove = () =>
+    entry &&
+    remove.mutate(entry, {
+      onSuccess: () => toast.info('أُزيلت من السلة', `${kindLabel}: ${name}`),
+      onError: (error) => toast.error('تعذّرت الإزالة', error.message),
+    });
 
   if (variant === 'icon') {
     return (
       <button
         type="button"
-        onClick={inCart ? onRemove : onAdd}
-        aria-pressed={inCart}
-        aria-label={inCart ? `إزالة ${name} من السلة` : `أضف ${name} إلى السلة`}
-        title={inCart ? 'في السلة' : 'أضف إلى السلة'}
+        onClick={entry ? onRemove : onAdd}
+        disabled={busy}
+        aria-pressed={Boolean(entry)}
+        aria-label={entry ? `إزالة ${name} من السلة` : `أضف ${name} إلى السلة`}
+        title={entry ? 'في السلة' : 'أضف إلى السلة'}
         className={cn(
-          'relative z-10 inline-flex h-10 w-10 items-center justify-center rounded-full border transition',
-          inCart
+          'relative z-10 inline-flex h-10 w-10 items-center justify-center rounded-full border transition disabled:opacity-60',
+          entry
             ? 'border-teal-700 bg-teal-700 text-white'
             : 'border-stone-line bg-white text-ink hover:border-teal-700 hover:text-teal-700',
           className,
         )}
       >
-        {inCart ? (
+        {entry ? (
           <Check aria-hidden="true" className="h-5 w-5" />
         ) : (
           <ShoppingBag aria-hidden="true" className="h-5 w-5" />
@@ -54,7 +96,7 @@ export function AddToCartButton({ kind, id, name, variant = 'full', primary = tr
     );
   }
 
-  if (inCart) {
+  if (entry) {
     return (
       <div className={cn('flex flex-wrap items-center gap-3', className)}>
         <span className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-control border border-teal-700/30 bg-teal-50 px-5 font-bold text-teal-700">
@@ -65,6 +107,7 @@ export function AddToCartButton({ kind, id, name, variant = 'full', primary = tr
           variant="quiet"
           size="lg"
           onClick={onRemove}
+          loading={remove.isPending}
           startIcon={<X aria-hidden="true" className="h-4 w-4" />}
         >
           إزالة
@@ -79,6 +122,8 @@ export function AddToCartButton({ kind, id, name, variant = 'full', primary = tr
       size="lg"
       fullWidth
       onClick={onAdd}
+      loading={add.isPending}
+      loadingText="جارٍ الإضافة…"
       className={className}
       startIcon={<ShoppingBag aria-hidden="true" className="h-5 w-5" />}
     >

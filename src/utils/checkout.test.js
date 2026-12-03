@@ -1,17 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_DRAFT } from '@/store/cartStore';
-import { buildCheckoutInput, missingForQuote, needsLocation } from './checkout';
+import { deliveryInput, missingForDelivery, missingForRental, needsLocation } from './checkout';
 import { breakdownSections } from './quoteBreakdown';
 
-const items = [{ kind: 'TOOL', id: 1 }];
-const draft = (patch = {}) => ({
-  ...EMPTY_DRAFT,
-  startTime: '2026-12-02T10:00:00+03:00',
-  ...patch,
-});
-const loc = { lat: 33.52, lng: 36.27, addressText: '  المزرعة  ' };
+const draft = (patch = {}) => ({ ...EMPTY_DRAFT, ...patch });
+const loc = { lat: 33.52, lng: 36.27, addressText: 'المزرعة' };
 
-describe('buildCheckoutInput (C50, C51, R3)', () => {
+describe('delivery input for the server cart (C50, C51)', () => {
   it.each([
     ['PICKUP', 'SELF', false],
     ['DELIVERY', 'SELF', true],
@@ -20,27 +15,27 @@ describe('buildCheckoutInput (C50, C51, R3)', () => {
   ])('%s + %s → location %s', (deliveryMethod, returnMethod, withLocation) => {
     const d = draft({ deliveryMethod, returnMethod, location: loc });
     expect(needsLocation(d)).toBe(withLocation);
-    const input = buildCheckoutInput(items, d);
-    expect(input).toMatchObject({ deliveryMethod, returnMethod, rentalType: 'DAY', duration: 1 });
-    if (withLocation)
-      expect(input.location).toEqual({ lat: 33.52, lng: 36.27, addressText: 'المزرعة' });
-    else expect(input).not.toHaveProperty('location');
+    expect(deliveryInput(d)).toEqual({
+      deliveryMethod,
+      returnMethod,
+      location: withLocation ? loc : null,
+    });
   });
 
-  it('returns null and names what is missing', () => {
-    expect(buildCheckoutInput(items, draft({ startTime: null }))).toBeNull();
-    expect(missingForQuote([], draft())).toEqual(['items']);
-    expect(missingForQuote(items, draft({ deliveryMethod: 'DELIVERY' }))).toEqual([
+  it('names what blocks each step', () => {
+    expect(missingForDelivery(draft())).toEqual([]);
+    expect(missingForDelivery(draft({ deliveryMethod: 'DELIVERY' }))).toEqual([
       'location',
       'addressText',
     ]);
-    expect(missingForQuote(items, draft({ duration: 0 }))).toEqual(['duration']);
-  });
-
-  it('strips any extra field from cart items (references only)', () => {
-    expect(buildCheckoutInput([{ kind: 'TOOL', id: 1, price: 5 }], draft()).items).toEqual([
-      { kind: 'TOOL', id: 1 },
-    ]);
+    expect(
+      missingForDelivery(
+        draft({ returnMethod: 'COLLECTION', location: { ...loc, addressText: ' ' } }),
+      ),
+    ).toEqual(['addressText']);
+    expect(missingForRental(draft())).toEqual([]);
+    expect(missingForRental(draft({ duration: 0 }))).toEqual(['duration']);
+    expect(missingForRental(draft({ duration: 1.5 }))).toEqual(['duration']);
   });
 });
 

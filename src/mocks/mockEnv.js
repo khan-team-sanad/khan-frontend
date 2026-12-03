@@ -6,7 +6,8 @@
 export const MOCK_ENV = Object.freeze({
   bufferHours: 2, // C34
   returnGraceMinutes: 15, // C31
-  customerCancelWindowMinutes: 15, // C39
+  customerCancelWindowMinutes: 30, // CANCEL_WINDOW_MINUTES (khan-api Full; C39 said 15)
+  cartHoldMinutes: 5, // CART_HOLD_MINUTES (khan-api Full, 3.2)
   hq: Object.freeze({
     lat: 33.5102,
     lng: 36.2913,

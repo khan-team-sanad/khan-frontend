@@ -151,7 +151,9 @@ export function normalizeError(error) {
       code,
       message: messageFor(code, body.message),
       fields: normaliseFields(body.fields),
-      details: body.details,
+      // The whole body when it has no details: a 409 on confirm carries removedTools,
+      // splitPackages and the current cart at the top level (khan-api Full, 1.5).
+      details: body.details ?? body,
       retryAfterSeconds: retryAfter(body, response.headers),
     });
   }

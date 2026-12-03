@@ -22,7 +22,7 @@ import { useBooking } from '@/hooks/queries/useBookings';
 import { useConfigPublic } from '@/hooks/queries/useCatalog';
 import { formatDate } from '@/utils/formatDate';
 import { telLink } from '@/utils/contactLinks';
-import { breakdownSections } from '@/utils/quoteBreakdown';
+import { formatDuration } from '@/utils/formatDuration';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import { PriceBreakdown } from '@/components/common/PriceBreakdown';
 import { StatusBadge } from '@/components/common/StatusBadge';
@@ -61,6 +61,37 @@ function Row({ label, children }) {
  * lines and, if cancelled, why and when. Only the timestamps stored on the booking are shown
  * (the full history is deferred, §2.4). No «extend» anywhere (C37).
  */
+/** Price sections from the booking's lines, every amount as the server sent it (R3). */
+function bookingSections(b) {
+  const line = (key, label, amount) => ({ id: key, label, amount });
+  const withProtection = b.items.filter((i) => i.protectionFeeAtBooking);
+  return [
+    {
+      id: 'rent',
+      title: 'الإيجار',
+      lines: b.items.map((i) => line(`r-${i.id}`, i.toolName, i.priceAtBooking)),
+    },
+    {
+      id: 'deposits',
+      title: 'الودائع (تُسترد عند الإرجاع السليم)',
+      lines: b.items.map((i) => line(`d-${i.id}`, i.toolName, i.depositAmountAtBooking)),
+    },
+    {
+      id: 'protection',
+      title: 'رسوم الحماية (غير مستردة)',
+      lines: withProtection.map((i) => line(`p-${i.id}`, i.toolName, i.protectionFeeAtBooking)),
+    },
+    {
+      id: 'delivery',
+      title: 'التوصيل والاستلام',
+      lines: [
+        b.delivery?.deliveryAmount ? line('del', 'التوصيل', b.delivery.deliveryAmount) : null,
+        b.delivery?.collectionAmount ? line('col', 'الاستلام', b.delivery.collectionAmount) : null,
+      ].filter(Boolean),
+    },
+  ].filter((section) => section.lines.length);
+}
+
 export default function BookingDetailsPage() {
   const { id } = useParams();
   const query = useBooking(id);
@@ -159,11 +190,18 @@ export default function BookingDetailsPage() {
             </section>
           ) : null}
 
-          <Panel title="الموعد" icon={CalendarDays}>
+          <Panel title="الإيجار" icon={CalendarDays}>
             <dl className="divide-y divide-stone-line/60">
               <Row label="نوع الإيجار">{RENTAL_TYPE.label(b.rentalType)}</Row>
-              <Row label="من">{formatDate(b.startTime, 'weekdayDateTime')}</Row>
-              <Row label="إلى">{formatDate(b.endTime, 'weekdayDateTime')}</Row>
+              <Row label="المدة">{formatDuration(b.duration, b.rentalType)}</Row>
+              {b.startTime ? (
+                <>
+                  <Row label="من">{formatDate(b.startTime, 'weekdayDateTime')}</Row>
+                  <Row label="إلى">{formatDate(b.endTime, 'weekdayDateTime')}</Row>
+                </>
+              ) : (
+                <Row label="البداية">يبدأ الوقت عند التسليم</Row>
+              )}
               {handoverAt ? <Row label="التسليم الفعلي">{formatDate(handoverAt)}</Row> : null}
               {returnedAt ? <Row label="الإرجاع الفعلي">{formatDate(returnedAt)}</Row> : null}
             </dl>
@@ -218,16 +256,8 @@ export default function BookingDetailsPage() {
         <aside className="lg:sticky lg:top-24">
           <PriceBreakdown
             title="تفاصيل السعر"
-            sections={breakdownSections({
-              ...b,
-              technicianFee: b.technicianRequest ? b.totals.technician : null,
-            })}
-            total={{ label: 'الإجمالي', amount: b.totals.grandTotal }}
-            payable={{
-              label: 'المبلغ المطلوب نقداً عند التسليم',
-              amount: b.payableAtHandover,
-              description: 'مقرّباً لأقرب 5 ليرات.',
-            }}
+            sections={bookingSections(b)}
+            total={{ label: 'إجمالي الإيجار', amount: b.rentalTotal }}
             className="shadow-soft"
           />
         </aside>

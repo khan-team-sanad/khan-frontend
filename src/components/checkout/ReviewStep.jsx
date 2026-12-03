@@ -2,11 +2,11 @@ import { CalendarDays, PackageCheck, PenLine, Settings2, Truck } from 'lucide-re
 import { DELIVERY_METHOD } from '@/constants/deliveryMethod';
 import { RENTAL_TYPE } from '@/constants/rentalType';
 import { RETURN_METHOD } from '@/constants/returnMethod';
-import { formatDate } from '@/utils/formatDate';
 import { formatDuration } from '@/utils/formatDuration';
 import { needsLocation } from '@/utils/checkout';
-import { ItemAvailabilityNotice, PackageSplitNotice } from './Notices';
-import { OrderSummary } from './OrderSummary';
+import { CartSummary } from '@/components/cart/CartSummary';
+import { PriceDisplay } from '@/components/common/PriceDisplay';
+import { CartChangedNotice } from './Notices';
 
 function SummaryBlock({ icon: Icon, title, onEdit, children }) {
   return (
@@ -39,47 +39,27 @@ function SummaryBlock({ icon: Icon, title, onEdit, children }) {
 }
 
 /**
- * Step 4 (P4.4 ④): the quote exactly as the server sent it, the unavailable and split
- * notices, and a summary of every choice with a way back to edit it.
+ * Review (khan-api Full): every choice with a way back, the cart's lines, and the server's
+ * figures as sent (R3). The rate and the duration are shown side by side; the total for
+ * them is the server's, shown once the booking is confirmed (`rentalTotal`).
  *
  * @param {{
  *   draft: import('@/store/cartStore').BookingDraft,
- *   quote: object | null,
- *   updating: boolean,
+ *   cart: import('@/api/mappers/cart').Cart,
+ *   conflict?: object | null,
  *   goTo: (step: number) => void,
- *   onRemove: (ref: { kind: string, id: any }) => void,
  * }} props
  */
-export function ReviewStep({ draft, quote, updating, goTo, onRemove }) {
-  const unavailable = quote?.items.filter((i) => !i.available) ?? [];
-  const split = quote?.packages.filter((p) => p.split) ?? [];
-  const packageName = (id) => quote?.packages.find((p) => String(p.id) === String(id))?.name;
-  const available = quote?.items.filter((i) => i.available) ?? [];
+export function ReviewStep({ draft, cart, conflict, goTo }) {
+  const hourly = draft.rentalType === RENTAL_TYPE.HOUR;
+  const names = [...cart.packages.map((p) => `باقة ${p.name}`), ...cart.tools.map((t) => t.name)];
 
   return (
     <div className="space-y-6">
-      <ItemAvailabilityNotice
-        items={unavailable}
-        packageName={packageName}
-        onRemove={onRemove}
-        onChangeSchedule={() => goTo(0)}
-      />
-      <PackageSplitNotice packages={split} />
+      <CartChangedNotice conflict={conflict} />
 
       <div className="grid gap-3 md:grid-cols-2">
-        <SummaryBlock icon={CalendarDays} title="الموعد" onEdit={() => goTo(0)}>
-          <p className="font-bold text-ink">
-            {RENTAL_TYPE.label(draft.rentalType)} ·{' '}
-            {formatDuration(draft.duration, draft.rentalType)}
-          </p>
-          {quote ? (
-            <>
-              <p>من {formatDate(quote.startTime, 'weekdayDateTime')}</p>
-              <p>إلى {formatDate(quote.endTime, 'weekdayDateTime')}</p>
-            </>
-          ) : null}
-        </SummaryBlock>
-        <SummaryBlock icon={Truck} title="التسليم والإرجاع" onEdit={() => goTo(1)}>
+        <SummaryBlock icon={Truck} title="التسليم والإرجاع" onEdit={() => goTo(0)}>
           <p className="font-bold text-ink">
             {DELIVERY_METHOD.label(draft.deliveryMethod)} ·{' '}
             {RETURN_METHOD.label(draft.returnMethod)}
@@ -88,16 +68,42 @@ export function ReviewStep({ draft, quote, updating, goTo, onRemove }) {
             <p>{draft.location.addressText}</p>
           ) : null}
         </SummaryBlock>
-        <SummaryBlock icon={Settings2} title="الخيارات" onEdit={() => goTo(2)}>
+        <SummaryBlock icon={CalendarDays} title="الإيجار" onEdit={() => goTo(1)}>
+          <p className="font-bold text-ink">
+            {RENTAL_TYPE.label(draft.rentalType)} ·{' '}
+            {formatDuration(draft.duration, draft.rentalType)}
+          </p>
+          <p>يبدأ الوقت عند التسليم.</p>
+        </SummaryBlock>
+        <SummaryBlock icon={Settings2} title="الخيارات" onEdit={() => goTo(1)}>
           <p>الحماية: {draft.protectionSelected ? 'مختارة' : 'دون حماية'}</p>
           <p>الفني: {draft.technicianRequested ? 'مطلوب' : 'غير مطلوب'}</p>
         </SummaryBlock>
         <SummaryBlock icon={PackageCheck} title="الأدوات">
-          <p>{available.map((i) => i.name).join('، ') || '—'}</p>
+          <p>{names.join('، ') || '—'}</p>
         </SummaryBlock>
       </div>
 
-      <OrderSummary quote={quote} updating={updating} />
+      <section className="rounded-card border border-stone-line/70 bg-white p-5">
+        <h3 className="mb-2 font-bold">المبالغ</h3>
+        <p className="mb-3 flex flex-wrap items-baseline gap-x-2 rounded-control bg-stone/60 px-3 py-2 text-caption text-ink">
+          سعر الإيجار
+          <PriceDisplay
+            amount={hourly ? cart.summary.perHour : cart.summary.perDay}
+            unit={hourly ? '/ الساعة' : '/ اليوم'}
+            className="text-ink"
+          />
+          · المدة {formatDuration(draft.duration, draft.rentalType)}
+        </p>
+        <CartSummary
+          summary={cart.summary}
+          protectionSelected={draft.protectionSelected}
+          technicianRequested={draft.technicianRequested}
+        />
+        <p className="mt-3 text-caption font-normal text-ink-muted">
+          نحسب الإجمالي على الخادم عند التأكيد ونعرضه لك مباشرة. تدفعه نقداً عند التسليم.
+        </p>
+      </section>
     </div>
   );
 }

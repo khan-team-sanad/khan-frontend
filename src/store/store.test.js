@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { authSession, useAuthStore } from './authStore';
 import { TOAST_TONE, toast, useUiStore } from './uiStore';
-import { useCartStore } from './cartStore';
+import { EMPTY_DRAFT, useCartStore } from './cartStore';
 
 const user = { id: 2, phone: '0911111111', fullName: 'سامر', role: 'CUSTOMER' };
 
@@ -66,28 +66,24 @@ describe('uiStore', () => {
   });
 });
 
-describe('cartStore (§5.3, P3.8)', () => {
-  it('adds once, removes, and answers "has"', () => {
-    const cart = useCartStore.getState();
-    cart.add({ kind: 'TOOL', id: 1 });
-    cart.add({ kind: 'TOOL', id: 1 });
-    cart.add({ kind: 'PACKAGE', id: 1 });
-    expect(useCartStore.getState().items).toEqual([
-      { kind: 'TOOL', id: 1 },
-      { kind: 'PACKAGE', id: 1 },
-    ]);
-    expect(useCartStore.getState().has({ kind: 'TOOL', id: '1' })).toBe(true);
-    useCartStore.getState().remove({ kind: 'TOOL', id: 1 });
-    expect(useCartStore.getState().has({ kind: 'TOOL', id: 1 })).toBe(false);
-    useCartStore.getState().clear();
-    expect(useCartStore.getState().items).toEqual([]);
+describe('cartStore: checkout draft only (§5.3, khan-api Full)', () => {
+  it('patches the draft and moves between steps', () => {
+    useCartStore.getState().setDraft({ rentalType: 'HOUR', duration: 3 });
+    useCartStore.getState().setStep(2);
+    expect(useCartStore.getState().draft).toMatchObject({
+      rentalType: 'HOUR',
+      duration: 3,
+      currentStep: 2,
+    });
+    useCartStore.getState().completeBooking();
+    expect(useCartStore.getState().draft).toEqual({ ...EMPTY_DRAFT });
   });
 
-  it('never stores a price: extra fields are dropped, and it survives reloads', () => {
-    useCartStore.getState().add({ kind: 'TOOL', id: 3, dailyPrice: 150 });
-    expect(useCartStore.getState().items).toEqual([{ kind: 'TOOL', id: 3 }]);
+  it('persists only the draft, never cart lines, a start time or an amount (R3)', () => {
+    useCartStore.getState().setDraft({ duration: 2 });
     const saved = JSON.parse(localStorage.getItem('khan:cart'));
-    expect(saved.state.items).toEqual([{ kind: 'TOOL', id: 3 }]);
-    expect(saved.state.draft).toMatchObject({ rentalType: 'DAY', duration: 1 });
+    expect(Object.keys(saved.state)).toEqual(['draft']);
+    expect(saved.state.draft).toMatchObject({ rentalType: 'DAY', duration: 2 });
+    expect(saved.state.draft).not.toHaveProperty('startTime');
   });
 });

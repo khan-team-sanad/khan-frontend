@@ -46,7 +46,7 @@ describe('query keys', () => {
       expect(Array.isArray(key)).toBe(true);
       expect(key.length).toBeGreaterThan(0);
     }
-    expect(qk.quote({ a: 1 })).toEqual(['quote', { a: 1 }]);
+    expect(qk.cart).toEqual(['cart']);
     expect(qk.admin.settings).toEqual(['admin', 'settings']);
   });
 });

@@ -2,10 +2,14 @@ import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import cartSample from '../../../docs/reports/samples/cart-sample.json';
+import { mapCart } from '@/api/mappers/cart';
 import { EMPTY_DRAFT } from '@/store/cartStore';
 import { OptionsStep } from './OptionsStep';
+import { RentalStep } from './RentalStep';
 import { ReviewStep } from './ReviewStep';
-import { ScheduleStep } from './ScheduleStep';
+
+const cart = mapCart(cartSample.data);
 
 /** Renders a step against a local draft, recording every patch it sends. */
 function renderStep(Step, { draft: initial = {}, ...props } = {}) {
@@ -23,62 +27,34 @@ function renderStep(Step, { draft: initial = {}, ...props } = {}) {
   return { user, patches };
 }
 
-describe('ScheduleStep (P4.4 ①)', () => {
-  it('steps the duration up and down, never below 1', async () => {
-    const { user } = renderStep(ScheduleStep, { draft: { rentalType: 'HOUR', duration: 1 } });
-    const input = screen.getByLabelText(/المدة بعدد الساعات/);
-    expect(screen.getByRole('button', { name: 'إنقاص المدة' }).disabled).toBe(true);
-    await user.click(screen.getByRole('button', { name: 'زيادة المدة' }));
-    await user.click(screen.getByRole('button', { name: 'زيادة المدة' }));
-    expect(input.value).toBe('3');
-    await user.click(screen.getByRole('button', { name: 'إنقاص المدة' }));
-    expect(input.value).toBe('2');
+describe('RentalStep (khan-api Full: type and duration, no start time)', () => {
+  it('switches the type and shows the server rates as sent (R3)', async () => {
+    const { user, patches } = renderStep(RentalStep, { summary: cart.summary });
+    expect(screen.getByText('300 ل.س')).toBeTruthy();
+    expect(screen.getByText('100 ل.س')).toBeTruthy();
+    expect(screen.getByLabelText(/عدد الأيام/)).toBeTruthy();
+    await user.click(screen.getByRole('radio', { name: /بالساعة/ }));
+    expect(patches.at(-1)).toEqual({ rentalType: 'HOUR' });
+    expect(screen.getByLabelText(/عدد الساعات/)).toBeTruthy();
   });
 
-  it('ignores a non-integer or zero typed duration', async () => {
-    const { user, patches } = renderStep(ScheduleStep, { draft: { duration: 2 } });
-    const input = screen.getByLabelText(/المدة بعدد/);
-    await user.clear(input);
-    await user.type(input, '0');
-    expect(patches.some((p) => p.duration === 0 || Number.isNaN(p.duration))).toBe(false);
-  });
-
-  it('caps the duration at the server maximum and clamps it when the type changes', async () => {
-    const config = { maxDuration: { HOUR: 12, DAY: 3 } };
-    const { user, patches } = renderStep(ScheduleStep, {
-      draft: { rentalType: 'HOUR', duration: 12 },
-      config,
-    });
-    expect(screen.getByRole('button', { name: 'زيادة المدة' }).disabled).toBe(true);
-    await user.click(screen.getByRole('radio', { name: /يوم/ }));
-    expect(patches.at(-1)).toEqual({ rentalType: 'DAY', duration: 3 });
-    expect(screen.getByLabelText(/المدة بعدد الأيام/).value).toBe('3');
-  });
-
-  it('shows the minimum lead from config and the end time from the quote, not a local one', () => {
-    renderStep(ScheduleStep, {
-      draft: { startTime: '2026-12-05T10:00:00+03:00', duration: 1, rentalType: 'DAY' },
-      config: { minLeadMinutes: 60 },
-      quote: { startTime: '2026-12-05T10:00:00+03:00', endTime: '2026-12-07T18:30:00+03:00' },
-    });
-    expect(screen.getByText(/من الآن على الأقل/)).toBeTruthy();
-    // 18:30 comes from the server; a local "start + 1 day" would read 10:00.
-    expect(screen.getByText(/^إلى /).textContent).toMatch(/6:30/);
-  });
-
-  it('asks for a start before showing any end, and surfaces server field errors', () => {
-    renderStep(ScheduleStep, {
+  it('takes a typed duration, says the clock starts at handover, and shows server errors', async () => {
+    const { user, patches } = renderStep(RentalStep, {
       fieldErrors: { duration: 'المدة أطول من المسموح.' },
     });
-    expect(screen.getByText('اختر موعد البداية لنحسب موعد النهاية والسعر.')).toBeTruthy();
+    const input = screen.getByLabelText(/عدد الأيام/);
+    await user.clear(input);
+    await user.type(input, '3');
+    expect(patches.at(-1)).toEqual({ duration: 3 });
+    expect(screen.getByText(/يبدأ الوقت حين تستلم الأدوات/)).toBeTruthy();
     expect(screen.getByText('المدة أطول من المسموح.')).toBeTruthy();
-    expect(screen.getByLabelText(/المدة بعدد/).getAttribute('aria-invalid')).toBe('true');
+    expect(screen.queryByLabelText(/موعد البداية/)).toBeNull();
   });
 });
 
-describe('OptionsStep (P4.4 ③, C23, C63)', () => {
+describe('OptionsStep (C23, C63, khan-api Full summary)', () => {
   it('toggles protection and the technician as switches', async () => {
-    const { user, patches } = renderStep(OptionsStep);
+    const { user, patches } = renderStep(OptionsStep, { summary: cart.summary });
     await user.click(screen.getByRole('switch', { name: 'الحماية' }));
     await user.click(screen.getByRole('switch', { name: 'أضف فنّياً' }));
     expect(patches).toEqual([{ protectionSelected: true }, { technicianRequested: true }]);
@@ -90,18 +66,20 @@ describe('OptionsStep (P4.4 ③, C23, C63)', () => {
     expect(screen.getByText(/تغطي الضرر البسيط فقط/).textContent).toMatch(/لا يُسترد/);
   });
 
-  it('shows the fees from the quote only once selected (R3)', () => {
-    const quote = { totals: { protection: 150 }, technicianFee: 300 };
-    renderStep(OptionsStep, {
-      draft: { protectionSelected: true, technicianRequested: true },
-      quote,
-    });
-    expect(screen.getByText('150 ل.س')).toBeTruthy();
-    expect(screen.getByText('300 ل.س')).toBeTruthy();
+  it('shows the protection percentage and the technician fee from the server (R3)', () => {
+    renderStep(OptionsStep, { summary: cart.summary });
+    expect(screen.getByText('10٪ من الإيجار')).toBeTruthy();
+    expect(screen.getByText('500 ل.س')).toBeTruthy();
   });
 
-  it('without a quote, a neutral hint replaces any figure', () => {
-    renderStep(OptionsStep, { draft: { protectionSelected: true }, quote: null });
+  it('disables the technician when the tools do not support it', () => {
+    renderStep(OptionsStep, { summary: { ...cart.summary, technicianAvailable: false } });
+    expect(screen.getByRole('switch', { name: 'أضف فنّياً' }).disabled).toBe(true);
+    expect(screen.getByText('غير متاح لهذه الأدوات')).toBeTruthy();
+  });
+
+  it('without a summary, neutral hints replace any figure', () => {
+    renderStep(OptionsStep, { summary: null });
     expect(screen.getByText('نسبة من الإيجار')).toBeTruthy();
     expect(screen.getByText('أجر حسب الأدوات')).toBeTruthy();
     expect(screen.queryByText(/ل\.س/)).toBeNull();
@@ -116,7 +94,7 @@ describe('OptionsStep (P4.4 ③, C23, C63)', () => {
   });
 });
 
-describe('ReviewStep (P4.4 ④)', () => {
+describe('ReviewStep (khan-api Full)', () => {
   const draft = {
     ...EMPTY_DRAFT,
     rentalType: 'DAY',
@@ -131,34 +109,50 @@ describe('ReviewStep (P4.4 ④)', () => {
   it('summarises every choice, and each «تعديل» returns to its step', async () => {
     const goTo = [];
     const user = userEvent.setup();
-    render(
-      <ReviewStep
-        draft={draft}
-        quote={null}
-        updating={false}
-        goTo={(i) => goTo.push(i)}
-        onRemove={() => {}}
-      />,
-    );
+    render(<ReviewStep draft={draft} cart={cart} goTo={(i) => goTo.push(i)} />);
     expect(screen.getByText('المزرعة، بناء 12')).toBeTruthy();
     expect(screen.getByText('الحماية: مختارة')).toBeTruthy();
     expect(screen.getByText('الفني: غير مطلوب')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: /تعديل\s*الموعد/ }));
+    expect(screen.getByText('منشار كهربائي')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: /تعديل\s*التسليم والإرجاع/ }));
+    await user.click(screen.getByRole('button', { name: /تعديل\s*الإيجار/ }));
     await user.click(screen.getByRole('button', { name: /تعديل\s*الخيارات/ }));
-    expect(goTo).toEqual([0, 1, 2]);
+    expect(goTo).toEqual([0, 1, 1]);
+  });
+
+  it('shows the rate and the duration, never a total computed here (R3)', () => {
+    render(<ReviewStep draft={draft} cart={cart} goTo={() => {}} />);
+    expect(screen.getByText(/سعر الإيجار/).textContent).toMatch(/300/);
+    expect(screen.getByText(/سعر الإيجار/).textContent).toMatch(/يومان|2/);
+    // 2 days × 300 would be 600: it must not appear.
+    expect(screen.queryByText(/600/)).toBeNull();
   });
 
   it('PICKUP + SELF shows no address even if one is left in the draft (C51)', () => {
     render(
       <ReviewStep
         draft={{ ...draft, deliveryMethod: 'PICKUP', returnMethod: 'SELF' }}
-        quote={null}
-        updating={false}
+        cart={cart}
         goTo={() => {}}
-        onRemove={() => {}}
       />,
     );
     expect(screen.queryByText('المزرعة، بناء 12')).toBeNull();
+  });
+
+  it('explains a 409 cart change from the server', () => {
+    render(
+      <ReviewStep
+        draft={draft}
+        cart={cart}
+        conflict={{
+          removedTools: [{ toolId: 1, name: 'مثقب', unavailableCount: 1 }],
+          splitPackages: [{ packageId: 2, name: 'تركيب رفوف' }],
+          cart,
+        }}
+        goTo={() => {}}
+      />,
+    );
+    expect(screen.getByRole('alert').textContent).toMatch(/مثقب/);
+    expect(screen.getByRole('alert').textContent).toMatch(/تركيب رفوف/);
   });
 });

@@ -7,7 +7,8 @@ export const qk = {
   tool: (id) => ['tool', id],
   packages: (filters) => ['packages', filters],
   package: (id) => ['package', id],
-  quote: (input) => ['quote', input],
+  /** The server cart (khan-api Full). */
+  cart: ['cart'],
   bookings: (filters) => ['bookings', filters],
   booking: (id) => ['booking', id],
   techOpen: ['technician', 'open'],

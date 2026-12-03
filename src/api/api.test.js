@@ -122,11 +122,11 @@ describe('api client', () => {
 
   it('rejects with ApiError and keeps field errors', async () => {
     server.use(
-      mswHttp.post(`${API}/bookings/quote`, () =>
+      mswHttp.post(`${API}/bookings/confirm`, () =>
         HttpResponse.json({ code: 'LOCATION_REQUIRED', message: 'حدّد الموقع' }, { status: 422 }),
       ),
     );
-    await expect(http.post(endpoints.bookings.quote, {})).rejects.toMatchObject({
+    await expect(http.post(endpoints.bookings.confirm, {})).rejects.toMatchObject({
       status: 422,
       code: 'LOCATION_REQUIRED',
       message: 'حدّد الموقع',
@@ -138,11 +138,11 @@ describe('api client', () => {
     const onSessionEnded = vi.fn();
     setSessionHandlers({ onSessionEnded });
     server.use(
-      mswHttp.get(`${API}/bookings`, () =>
+      mswHttp.get(`${API}/bookings/my`, () =>
         HttpResponse.json({ code: 'UNAUTHORIZED' }, { status: 401 }),
       ),
     );
-    await expect(http.get(endpoints.bookings.list)).rejects.toMatchObject({ status: 401 });
+    await expect(http.get(endpoints.bookings.my)).rejects.toMatchObject({ status: 401 });
     expect(useAuthStore.getState().token).toBeNull();
     expect(onSessionEnded).toHaveBeenCalledWith({ reason: 'expired' });
   });
@@ -168,11 +168,11 @@ describe('api client', () => {
     const onSessionEnded = vi.fn();
     setSessionHandlers({ onSessionEnded });
     server.use(
-      mswHttp.post(`${API}/bookings`, () =>
+      mswHttp.post(`${API}/bookings/confirm`, () =>
         HttpResponse.json({ code: 'USER_BANNED' }, { status: 403 }),
       ),
     );
-    await expect(http.post(endpoints.bookings.create, {})).rejects.toMatchObject({
+    await expect(http.post(endpoints.bookings.confirm, {})).rejects.toMatchObject({
       code: 'USER_BANNED',
     });
     expect(useAuthStore.getState().token).toBeNull();

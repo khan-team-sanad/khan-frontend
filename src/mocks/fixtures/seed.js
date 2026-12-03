@@ -583,6 +583,8 @@ export function createSeed(nowMs) {
     packages,
     packageTools,
     settings,
+    // Server carts (khan-api Full): one live cart per customer, with held units.
+    carts: [],
     bookings,
     bookingItems,
     bookingPackages: [],

@@ -5,9 +5,8 @@ import { db } from '@/mocks/db';
 import { devState } from '@/mocks/devState';
 import { MOCK_ENV } from '@/mocks/mockEnv';
 import { API, json } from '@/mocks/handlers/respond';
-import { useCartStore } from '@/store/cartStore';
 import { server } from './msw-server';
-import { currentPath, renderApp } from './renderApp';
+import { currentPath, renderApp, signInAs } from './renderApp';
 
 /**
  * P3 acceptance criteria (CLAUDE.md §7, P3) on the real screens and the mock server.
@@ -214,13 +213,21 @@ describe('Packages and the cart (P3.7, P3.8)', () => {
     expect(screen.getByText('350 ل.س')).toBeTruthy();
   });
 
-  it('a visitor can add a tool to the cart; it stores a reference only', async () => {
+  it('a visitor adding to the cart signs in first and comes back (khan-api Full)', async () => {
+    const { user, router } = renderApp('/tools/1');
+    await user.click(await screen.findByRole('button', { name: 'أضف إلى السلة' }));
+    await waitFor(() => expect(currentPath(router)).toBe('/login?next=%2Ftools%2F1'));
+  });
+
+  it('a customer adds a tool to the server cart and removes it', async () => {
+    signInAs('0911111111');
     const { user } = renderApp('/tools/1');
     await user.click(await screen.findByRole('button', { name: 'أضف إلى السلة' }));
-    expect(useCartStore.getState().items).toEqual([{ kind: 'TOOL', id: 1 }]);
-    expect(screen.getByText('في السلة')).toBeTruthy();
+    expect(await screen.findByText('في السلة')).toBeTruthy();
+    expect(db.table('carts')[0].items).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: 'إزالة' }));
-    expect(useCartStore.getState().items).toEqual([]);
+    expect(await screen.findByRole('button', { name: 'أضف إلى السلة' })).toBeTruthy();
+    expect(db.table('carts')).toHaveLength(0);
   });
 
   it('the home page renders the hero, categories, tools and packages', async () => {

@@ -1,91 +1,64 @@
 import { describe, expect, it } from 'vitest';
-import { mapBooking, mapBookingList, mapQuote } from './booking';
+import confirmSample from '../../../docs/reports/samples/confirm.json';
+import detailSample from '../../../docs/reports/samples/detail.json';
+import cancelSample from '../../../docs/reports/samples/cancel.json';
+import mySample from '../../../docs/reports/samples/my.json';
+import { mapBooking, mapBookingList } from './booking';
 
-const totals = {
-  rent: 240,
-  deposits: 1000,
-  protection: 0,
-  delivery: 0,
-  technician: 0,
-  grandTotal: 1240,
-};
-const booking = {
-  id: 1,
-  code: 'KH-1001',
-  status: 'CANCELLED',
-  rentalType: 'DAY',
-  startTime: '2026-12-02T10:00:00+03:00',
-  endTime: '2026-12-03T10:00:00+03:00',
-  deliveryMethod: 'PICKUP',
-  returnMethod: 'SELF',
-  items: [
-    {
-      id: 1,
-      toolId: 1,
-      toolName: 'مثقب',
-      priceAtBooking: 240,
-      depositAmountAtBooking: 1000,
-      protectionFeeAtBooking: 0,
-    },
-  ],
-  packages: [],
-  totals,
-  payableAtHandover: 1240,
-  canCancel: false,
-  cancelReason: 'NO_SHOW',
-  createdAt: '2026-12-01T10:00:00+03:00',
-};
+// Real responses of the test server (khan-api Full, 2026-12-03), envelope removed.
+const confirm = confirmSample.data;
+const detail = detailSample.data;
 
-describe('booking mappers (R2, OQ-05)', () => {
-  it('normalises CANCELLED + NO_SHOW to the NO_SHOW state', () => {
-    expect(mapBooking(booking).status).toBe('NO_SHOW');
-    expect(mapBooking({ ...booking, cancelReason: 'CUSTOMER_REQUEST' }).status).toBe('CANCELLED');
-  });
-
-  it('fills optional fields with null', () => {
-    const b = mapBooking({ ...booking, status: 'CONFIRMED', cancelReason: null });
-    expect(b).toMatchObject({ delivery: null, technicianRequest: null, cancelledAt: null });
-    expect(b.items[0]).toMatchObject({ lateFee: null, depositRefund: null, handoverAt: null });
-  });
-
-  it('rejects a cash amount that is not a multiple of 5 (C32)', () => {
-    expect(() => mapBooking({ ...booking, payableAtHandover: 1243 })).toThrow();
-  });
-
-  it('maps a quote and counts unavailable lines', () => {
-    const q = mapQuote({
-      startTime: booking.startTime,
-      endTime: booking.endTime,
-      items: [
-        {
-          kind: 'TOOL',
-          refId: 1,
-          name: 'مثقب',
-          available: true,
-          rent: 240,
-          deposit: 1000,
-          protectionFee: 0,
-        },
-        {
-          kind: 'TOOL',
-          refId: 5,
-          name: 'مفك',
-          available: false,
-          rent: 160,
-          deposit: 600,
-          protectionFee: 0,
-        },
-      ],
-      packages: [],
-      totals,
-      payableAtHandover: 1240,
+describe('booking mappers on the real server samples (R2, khan-api Full)', () => {
+  it('maps a confirmed booking: no start time, the server rent total, HOUR/DAY types', () => {
+    const b = mapBooking(confirm);
+    expect(b).toMatchObject({
+      code: 'KH-000002',
+      status: 'CONFIRMED',
+      rentalType: 'DAY',
+      duration: 1,
+      rentalTotal: 300,
+      startTime: null,
+      endTime: null,
+      delivery: null,
+      technicianRequest: null,
+      itemCount: 1,
     });
-    expect(q.unavailableCount).toBe(1);
-    expect(q).toMatchObject({ delivery: null, technicianFee: null });
+    expect(b.items[0]).toMatchObject({
+      toolName: 'منشار كهربائي',
+      priceAtBooking: 300,
+      depositAmountAtBooking: 1000,
+      handoverAt: null,
+      depositRefund: null,
+    });
+    expect(b.items[0].imageUrl).toMatch(/uploads\/tools\/images\//);
   });
 
-  it('maps a list with its page count', () => {
-    const list = mapBookingList({ items: [], page: 1, pageSize: 12, total: 13 });
-    expect(list.pageCount).toBe(2);
+  it('takes the cancel deadline from the server (R12)', () => {
+    const b = mapBooking(detail);
+    expect(b.cancellableUntil).toBe('2026-12-03T13:34:22.217Z');
+    expect(b.canCancel).toBe(true);
+    // No deadline in the confirm response → no cancel button from it.
+    expect(mapBooking(confirm).canCancel).toBe(false);
+  });
+
+  it('maps a cancelled booking, and CANCELLED + NO_SHOW as the NO_SHOW state (OQ-05)', () => {
+    const b = mapBooking(cancelSample.data);
+    expect(b).toMatchObject({
+      status: 'CANCELLED',
+      cancelReason: 'CUSTOMER_REQUEST',
+      canCancel: false,
+    });
+    expect(mapBooking({ ...cancelSample.data, cancelReason: 'NO_SHOW' }).status).toBe('NO_SHOW');
+  });
+
+  it('maps HOURLY to HOUR', () => {
+    expect(mapBooking({ ...confirm, rentalType: 'HOURLY' }).rentalType).toBe('HOUR');
+  });
+
+  it('maps the list rows (no items in them) with the page count', () => {
+    const list = mapBookingList(mySample.data, { page: 1, pageSize: 10 });
+    expect(list).toMatchObject({ page: 1, pageSize: 10, total: 1, pageCount: 1 });
+    expect(list.items[0]).toMatchObject({ code: 'KH-000002', items: [], itemCount: 1 });
   });
 });

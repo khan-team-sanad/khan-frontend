@@ -34,9 +34,36 @@ import {
 import { mediaUrl } from '../media';
 import { toLocalPhone } from './user';
 import { parseResponse } from './parse';
-import { mapBooking } from './booking';
+import { bookingSchema } from '@/schemas/api/booking';
 
 /** Admin mappers (R2). Amounts pass through untouched (R3). */
+
+/**
+ * The admin operations still run on our first contract (dated bookings) until the backend
+ * publishes /admin/bookings: this keeps the booking shape they were built on. The customer
+ * side moved to the backend's shape (mappers/booking.js).
+ */
+function mapLegacyBooking(data) {
+  const b = parseResponse(bookingSchema, data, 'booking');
+  return {
+    ...b,
+    status: b.status === 'CANCELLED' && b.cancelReason === 'NO_SHOW' ? 'NO_SHOW' : b.status,
+    delivery: b.delivery ?? null,
+    technicianRequest: b.technicianRequest ?? null,
+    cancellableUntil: b.cancellableUntil ?? null,
+    cancelReason: b.cancelReason ?? null,
+    cancelledAt: b.cancelledAt ?? null,
+    items: b.items.map((i) => ({
+      ...i,
+      fromPackageId: i.fromPackageId ?? null,
+      handoverAt: i.handoverAt ?? null,
+      actualReturnTime: i.actualReturnTime ?? null,
+      damageLevel: i.damageLevel ?? null,
+      lateFee: i.lateFee ?? null,
+      depositRefund: i.depositRefund ?? null,
+    })),
+  };
+}
 
 function withPageCount(list) {
   const itemCount = list.total;
@@ -57,7 +84,7 @@ export function mapAdminBookingList(data) {
 /** Admin booking: the customer booking shape (shared mapper) plus customer and inspection data. */
 export function mapAdminBooking(data) {
   const parsed = parseResponse(adminBookingSchema, data, 'adminBooking');
-  const base = mapBooking(data);
+  const base = mapLegacyBooking(data);
   return {
     ...base,
     status: normaliseStatus(parsed.status, parsed.cancelReason),
