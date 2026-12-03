@@ -37,7 +37,7 @@ export function ToolCard({ tool, categoryName, eagerImage = false, className }) 
   return (
     <article
       className={cn(
-        'group relative flex flex-col rounded-card border border-stone-line bg-white p-4 transition duration-200',
+        'group relative flex flex-col items-stretch gap-3 rounded-[20px] border border-stone-line bg-white p-5 transition duration-200',
         'hover:-translate-y-1 hover:shadow-lift motion-reduce:hover:translate-y-0',
         className,
       )}
@@ -61,16 +61,16 @@ export function ToolCard({ tool, categoryName, eagerImage = false, className }) 
         />
       </div>
 
-      <h3 className="mt-5 text-xl font-bold leading-8">
+      <h3 className="text-xl font-bold leading-8">
         <Link
           to={paths.tool(tool.id)}
-          className="text-ink no-underline after:absolute after:inset-0 after:rounded-card after:content-[''] hover:no-underline group-hover:text-teal-700"
+          className="text-ink no-underline after:absolute after:inset-0 after:rounded-[20px] after:content-[''] hover:no-underline group-hover:text-teal-700"
         >
           {tool.name}
         </Link>
       </h3>
 
-      <dl className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-control bg-stone px-4 py-3.5">
+      <dl className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-control bg-stone px-4 py-3.5">
         <div>
           <dt className="sr-only">سعر الساعة</dt>
           <dd>
@@ -86,7 +86,7 @@ export function ToolCard({ tool, categoryName, eagerImage = false, className }) 
       </dl>
 
       {typeof tool.depositAmount === 'number' ? (
-        <p className="mt-4 flex items-baseline gap-1.5 text-caption font-normal text-ink-muted">
+        <p className="flex items-baseline gap-1.5 text-caption font-normal text-ink-muted">
           تأمين مسترد:
           <bdi className="whitespace-nowrap font-bold text-ink">
             {formatPrice(tool.depositAmount)}
@@ -94,7 +94,7 @@ export function ToolCard({ tool, categoryName, eagerImage = false, className }) 
         </p>
       ) : null}
 
-      <div className="mt-auto flex items-center gap-3 pt-6">
+      <div className="mt-auto flex items-center gap-3">
         <AddToCartButton kind={CART_ITEM_KIND.TOOL} id={tool.id} name={tool.name} variant="book" />
         <AddToCartButton kind={CART_ITEM_KIND.TOOL} id={tool.id} name={tool.name} variant="icon" />
       </div>
@@ -105,12 +105,12 @@ export function ToolCard({ tool, categoryName, eagerImage = false, className }) 
 /** Loading placeholder with the card's exact shape (R8). */
 export function ToolCardSkeleton() {
   return (
-    <div className="rounded-card border border-stone-line bg-white p-4">
+    <div className="flex flex-col gap-3 rounded-[20px] border border-stone-line bg-white p-5">
       <Skeleton className="aspect-[5/3] rounded-control" />
-      <Skeleton className="mt-5 h-7 w-2/3" />
-      <Skeleton className="mt-4 h-14 w-full" />
-      <Skeleton className="mt-4 h-4 w-1/3" />
-      <Skeleton className="mt-6 h-12 w-full" />
+      <Skeleton className="h-7 w-2/3" />
+      <Skeleton className="h-14 w-full" />
+      <Skeleton className="h-4 w-1/3" />
+      <Skeleton className="h-12 w-full" />
     </div>
   );
 }
