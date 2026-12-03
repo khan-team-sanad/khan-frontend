@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { HOME_COPY } from '@/content/home';
 import { paths } from '@/routes/routePaths';
 import { useCategories, useCategoryNames, usePackages, useTools } from '@/hooks/queries/useCatalog';
@@ -21,6 +23,12 @@ export default function HomePage() {
   const categoryNames = useCategoryNames();
   const packages = usePackages({ pageSize: HOME_PACKAGES_MAX });
   const copy = HOME_COPY.featured;
+
+  // «كيف تعمل؟» in the footer links here with a hash: scroll to that section.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+  }, [hash]);
 
   const heroImages = [0, 1, 2].map((i) => tools.data?.items[i]?.imageUrl ?? null);
 
