@@ -13,7 +13,3 @@ export const CASH_STEP = 5;
 export function roundTo5(amount) {
   return Math.round(amount / CASH_STEP) * CASH_STEP;
 }
-
-export function isMultipleOf5(amount) {
-  return Number.isInteger(amount) && amount % CASH_STEP === 0;
-}

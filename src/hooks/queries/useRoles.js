@@ -81,7 +81,3 @@ export const useOwnerEarnings = () =>
       return { ...summary, items: list.items };
     },
   });
-
-/** The technician's totals (khan-api Full: /technician-requests/my/summary). */
-export const useTechnicianSummary = () =>
-  useQuery({ queryKey: ['technician', 'summary'], queryFn: technicianService.summary });

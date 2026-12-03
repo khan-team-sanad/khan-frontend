@@ -46,7 +46,6 @@ export const endpoints = Object.freeze({
     complete: (requestId) => `/technician-requests/${id(requestId)}/complete`,
     visits: '/technician-requests/my',
     visit: (requestId) => `/technician-requests/my/${id(requestId)}`,
-    summary: '/technician-requests/my/summary',
     payouts: '/technician-requests/my/payouts',
   },
 
@@ -80,7 +79,6 @@ export const endpoints = Object.freeze({
     // Management: the backend's paths (khan-api collection «4. Admin Dashboard», P10).
     tools: '/admin/tools',
     tool: (toolId) => `/admin/tools/${id(toolId)}`,
-    toolToggle: (toolId) => `/admin/tools/${id(toolId)}/toggle-active`,
     toolSafetyVideo: (toolId) => `/admin/tools/${id(toolId)}/safety-video`,
     toolSafetyQr: (toolId) => `/admin/tools/${id(toolId)}/safety-video-qr`,
     toolImages: (toolId) => `/admin/tool-images/${id(toolId)}`,

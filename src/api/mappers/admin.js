@@ -11,7 +11,6 @@ import {
   beToolListSchema,
   beToolSchema,
   beToolToggleSchema,
-  beUnitListSchema,
   beUnitSchema,
 } from '@/schemas/api/adminBackend';
 import { mediaUrl } from '../media';
@@ -112,7 +111,6 @@ export const mapToolImages = (d) =>
     .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary));
 
 export const mapUnit = (d, toolId) => unitView(parseResponse(beUnitSchema, d, 'unit'), toolId);
-export const mapUnits = (d) => parseResponse(beUnitListSchema, d, 'units').map((u) => unitView(u));
 
 function packageView(p) {
   const tools = (p.packageTools ?? [])

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createDb } from './db';
-import { roundTo5, isMultipleOf5 } from './rules/money';
+import { roundTo5 } from './rules/money';
 import { mockClock } from './devState';
 
 describe('mock money rules (C32, C33)', () => {
@@ -13,12 +13,6 @@ describe('mock money rules (C32, C33)', () => {
     [0, 0],
   ])('roundTo5(%d) = %d', (input, expected) => {
     expect(roundTo5(input)).toBe(expected);
-  });
-
-  it('validates multiples of 5', () => {
-    expect(isMultipleOf5(25)).toBe(true);
-    expect(isMultipleOf5(27)).toBe(false);
-    expect(isMultipleOf5(25.5)).toBe(false);
   });
 });
 

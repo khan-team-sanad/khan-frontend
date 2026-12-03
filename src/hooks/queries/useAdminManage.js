@@ -105,8 +105,6 @@ export const useSaveTool = (id) =>
     (body) => (id ? adminService.updateTool(id, body) : adminService.createTool(body)),
     TOOLS,
   );
-/** No delete on the backend: a tool is hidden or shown instead. */
-export const useToggleTool = () => useInvalidating((id) => adminService.toggleTool(id), TOOLS);
 export const useUploadSafetyVideo = (toolId) =>
   useInvalidating((file) => adminService.uploadSafetyVideo(toolId, file), TOOLS);
 export const useToolImages = () => ({

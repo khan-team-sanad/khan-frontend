@@ -109,17 +109,6 @@ function pick(obj, names) {
   return null;
 }
 
-/** GET /technician-requests/my/summary: what the screen shows, null when not sent. */
-export function mapTechnicianSummary(data) {
-  const s = parseResponse(beSummarySchema, data ?? {}, 'technicianSummary');
-  return {
-    pendingTotal: pick(s, ['pendingTotal', 'unpaidTotal', 'pendingAmount', 'balance', 'due']),
-    paidTotal: pick(s, ['paidTotal', 'paidAmount', 'totalPaid']),
-    completedCount: pick(s, ['completedCount', 'completed', 'completedJobs']),
-    acceptedCount: pick(s, ['acceptedCount', 'accepted', 'activeJobs']),
-  };
-}
-
 function earningView(e) {
   const item = e.bookingItem ?? {};
   return {

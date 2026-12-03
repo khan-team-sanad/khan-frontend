@@ -171,23 +171,3 @@ export const beCartConflictSchema = z
     cart: beCartSchema.nullish(),
   })
   .passthrough();
-
-// ── Request bodies ──────────────────────────────────────────────────────────────────────
-export const beAddToolBodySchema = z.object({
-  toolId: idSchema,
-  quantity: z.number().int().min(1),
-});
-export const beAddPackageBodySchema = z.object({ packageId: idSchema });
-export const beCartDeliveryBodySchema = z.object({
-  deliveryMethod: z.enum(['PICKUP', 'DELIVERY']),
-  returnMethod: z.enum(['SELF', 'COLLECTION']),
-  addressText: z.string().min(1).optional(),
-  latitude: z.number().optional(),
-  longitude: z.number().optional(),
-});
-export const beConfirmBodySchema = z.object({
-  rentalType: z.enum(['HOURLY', 'DAILY']),
-  duration: z.number().int().min(1),
-  withProtection: z.boolean(),
-  withTechnician: z.boolean(),
-});

@@ -14,6 +14,3 @@ export const CUSTOMER_FEATURE_ROLES = Object.freeze([
   ROLES.OWNER,
   ROLES.TECHNICIAN,
 ]);
-
-/** All signed-in roles. */
-export const ALL_ROLES = ROLES.values;

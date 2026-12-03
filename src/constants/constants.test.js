@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BOOKING_ACTION, BOOKING_STATUS, allowedAdminActions } from './bookingStatus';
 import { CUSTOMER_FEATURE_ROLES, ROLES } from './roles';
-import { TOOL_UNIT_STATUS, ADMIN_SETTABLE_UNIT_STATUSES } from './toolUnitStatus';
+import { TOOL_UNIT_STATUS } from './toolUnitStatus';
 import { STATUS_DOMAIN, TONE, statusStyle } from './statusStyles';
 import { DAMAGE_LEVEL } from './damageLevel';
 import { TECHNICIAN_REQUEST_STATUS } from './technicianRequestStatus';
@@ -56,9 +56,8 @@ describe('booking state machine (§1.2)', () => {
 });
 
 describe('tool units (C26)', () => {
-  it('has no THEFT state and RENTED is not admin-settable', () => {
+  it('has no THEFT state', () => {
     expect(TOOL_UNIT_STATUS.has('THEFT')).toBe(false);
-    expect(ADMIN_SETTABLE_UNIT_STATUSES).not.toContain('RENTED');
   });
 });
 

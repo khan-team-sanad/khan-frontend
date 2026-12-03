@@ -4,7 +4,6 @@ import {
   mapEarningList,
   mapOpenRequests,
   mapOwnerSummary,
-  mapTechnicianSummary,
   mapVisit,
   mapVisits,
 } from '@/api/mappers/roles';
@@ -32,7 +31,6 @@ export const technicianService = {
       .then((d) => mapVisits(d, { page, pageSize })),
   visit: (id) => http.get(endpoints.technician.visit(id)).then(mapVisit),
   complete: (id) => http.patch(endpoints.technician.complete(id), {}).then(mapVisit),
-  summary: () => http.get(endpoints.technician.summary).then(mapTechnicianSummary),
 };
 
 /** Owner (khan-api Full, 2026-12-03): earnings and their summary (C59–C62). */
