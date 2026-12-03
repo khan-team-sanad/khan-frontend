@@ -48,6 +48,19 @@ function formData(fields) {
   return form;
 }
 
+/**
+ * Date filters: the backend reads `to=YYYY-MM-DD` as that day's first instant (live check,
+ * 2026-12-03), so a picked «to» day would be left out. A date-only `to` becomes the end of
+ * that day in Damascus (UTC+3 all year); `from` stays the day's start.
+ * @param {{ from?: string, to?: string }} filters
+ */
+export function withDayRange(filters) {
+  const { to } = filters;
+  return /^\d{4}-\d{2}-\d{2}$/.test(to ?? '')
+    ? { ...filters, to: `${to}T23:59:59.999+03:00` }
+    : filters;
+}
+
 /** Minutes ahead that count as «ending soon» on the board (C29: call the customer). */
 const ENDING_SOON_MINUTES = 120;
 const BOARD_LIMIT = 50;
@@ -82,7 +95,12 @@ export const adminService = {
   bookings: ({ page = 1, pageSize = 10, overdue, ...filters } = {}) =>
     http
       .get(endpoints.admin.bookings, {
-        params: clean({ ...filters, overdue: overdue ? true : undefined, page, limit: pageSize }),
+        params: clean({
+          ...withDayRange(filters),
+          overdue: overdue ? true : undefined,
+          page,
+          limit: pageSize,
+        }),
       })
       .then((d) => mapAdminBookingList(d, { page, pageSize })),
 
@@ -297,10 +315,14 @@ export const adminService = {
   /** @param {{ type?: string, from?: string, to?: string, page?: number, pageSize?: number }} f */
   payments: ({ page = 1, pageSize = 20, ...filters } = {}) =>
     http
-      .get(endpoints.admin.payments, { params: clean({ ...filters, page, limit: pageSize }) })
+      .get(endpoints.admin.payments, {
+        params: clean({ ...withDayRange(filters), page, limit: pageSize }),
+      })
       .then((d) => mapPayments(d, { page, pageSize })),
   paymentSummary: (filters = {}) =>
-    http.get(endpoints.admin.paymentSummary, { params: clean(filters) }).then(mapPaymentSummary),
+    http
+      .get(endpoints.admin.paymentSummary, { params: clean(withDayRange(filters)) })
+      .then(mapPaymentSummary),
 
   settings: () => http.get(endpoints.admin.settings).then(mapSettings),
   /**

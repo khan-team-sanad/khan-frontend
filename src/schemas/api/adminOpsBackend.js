@@ -56,8 +56,21 @@ export const bePaymentSchema = z
   })
   .passthrough();
 
+/** The line's single Inspection row (live sample 2026-12-03: `inspection`, null before handover). */
+export const beItemInspectionSchema = z
+  .object({
+    handoverImageUrl: text,
+    handoverNotes: text,
+    handoverAt: when,
+    returnImageUrl: text,
+    returnNotes: text,
+    returnAt: when,
+  })
+  .passthrough();
+
 const adminItemSchema = beBookingItemSchema.extend({
   toolUnit: z.object({ id: idSchema, code: z.string(), status: text }).passthrough().nullish(),
+  inspection: beItemInspectionSchema.nullish(),
   inspections: z.array(beInspectionSchema).nullish(),
 });
 

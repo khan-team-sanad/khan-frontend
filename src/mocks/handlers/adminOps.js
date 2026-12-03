@@ -128,7 +128,8 @@ const dayBounds = (url) => {
   const to = url.searchParams.get('to');
   return {
     fromMs: from ? Date.parse(`${from}T00:00:00+03:00`) : null,
-    toMs: to ? Date.parse(`${to}T00:00:00+03:00`) + DAY_MS : null,
+    // Like the backend: a date-only `to` is that day's first instant; a full time is exact.
+    toMs: to ? Date.parse(to.includes('T') ? to : `${to}T00:00:00+03:00`) : null,
   };
 };
 const inRange = ({ fromMs, toMs }, at) =>

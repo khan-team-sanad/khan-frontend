@@ -54,8 +54,18 @@ function stageOf(inspection) {
   return null;
 }
 
-/** The handover and return inspections of a line, nested or top-level (C69). */
+/**
+ * The handover and return photos and notes of a line (C69). The backend sends one
+ * `inspection` row per line (live, 2026-12-03); a list form is still read if it appears.
+ */
 function inspectionsOf(b, item) {
+  if (item.inspection) {
+    const i = item.inspection;
+    return {
+      handover: { imageUrl: i.handoverImageUrl, notes: i.handoverNotes },
+      ret: { imageUrl: i.returnImageUrl, notes: i.returnNotes },
+    };
+  }
   const nested = item.inspections ?? [];
   const top = (b.inspections ?? []).filter((x) => String(x.bookingItemId) === String(item.id));
   const all = [...nested, ...top];

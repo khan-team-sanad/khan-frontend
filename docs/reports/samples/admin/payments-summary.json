@@ -1,0 +1,9 @@
+{
+  "success": true,
+  "data": {
+    "cashIn": 0,
+    "cashOut": 0,
+    "net": 0,
+    "byType": []
+  }
+}
