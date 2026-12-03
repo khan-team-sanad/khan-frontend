@@ -56,10 +56,13 @@ export const HOME_COPY = Object.freeze({
     ],
   },
   packages: {
-    eyebrow: 'الباقات',
-    title: 'باقات لمهام كاملة',
-    lead: 'أدوات تُستعمل معاً، بسعر واحد للباقة.',
-    seeAll: 'كل الباقات',
+    // Figma «Project bundle» (2026-12-03). The featured package is the first the server lists.
+    eyebrow: 'باقات المشاريع الجاهزة',
+    title: 'شغل متكامل؟ خدها باقة.',
+    lead: 'كل الأدوات اللي تحتاجها للمهمة، في اختيار واحد.',
+    featured: (name) => `تعرّف على باقة «${name}» وجهّز مشروعك بسهولة.`,
+    seeAll: 'استعرض الباقات',
+    note: 'تخضع كل باقة لحالة التوفر والفحص الفني',
   },
   consult: {
     eyebrow: 'قبل أن تحجز',

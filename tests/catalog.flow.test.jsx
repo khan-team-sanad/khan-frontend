@@ -227,7 +227,8 @@ describe('Packages and the cart (P3.7, P3.8)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: /لا تشتري أداة/ })).toBeTruthy();
     expect(await screen.findByRole('link', { name: /أدوات كهربائية/ })).toBeTruthy();
     expect(await screen.findByRole('link', { name: 'مثقب' })).toBeTruthy();
-    expect(await screen.findByRole('link', { name: 'تركيب رفوف' })).toBeTruthy();
+    expect(await screen.findByText(/باقة «تركيب رفوف»/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'استعرض الباقات' }).getAttribute('href')).toBe('/packages');
   });
 
   it('the home search opens the catalog with the query', async () => {
