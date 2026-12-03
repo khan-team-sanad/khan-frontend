@@ -33,7 +33,7 @@ describe('P3-1: search and category live in the URL', () => {
     expect(searchBox().value).toBe('مثقب');
     expect(chip('أدوات كهربائية').getAttribute('aria-pressed')).toBe('true');
     expect(toolLink('سلم')).toBeNull();
-    expect(screen.getByRole('heading', { level: 1, name: 'أدوات كهربائية' })).toBeTruthy();
+    expect(await screen.findByText('لـ «مثقب» في قسم أدوات كهربائية')).toBeTruthy();
   });
 
   it('typing and picking a category update the URL; Back restores the previous view', async () => {
