@@ -90,7 +90,7 @@ export function AddToCartButton({ kind, id, name, variant = 'full', primary = tr
     return (
       <Button
         variant="secondary"
-        size="md"
+        size="lg"
         fullWidth
         onClick={onBook}
         loading={add.isPending}
@@ -114,10 +114,10 @@ export function AddToCartButton({ kind, id, name, variant = 'full', primary = tr
         aria-label={entry ? `إزالة ${name} من السلة` : `أضف ${name} إلى السلة`}
         title={entry ? 'في السلة' : 'أضف إلى السلة'}
         className={cn(
-          'relative z-10 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control border transition disabled:opacity-60',
+          'relative z-10 inline-flex h-12 w-14 shrink-0 items-center justify-center rounded-control border transition disabled:opacity-60',
           entry
             ? 'border-teal-700 bg-teal-700 text-white'
-            : 'border-teal-50 bg-teal-50 text-teal-700 hover:border-teal-700',
+            : 'border-teal-300/60 bg-teal-50/60 text-ink hover:border-teal-700 hover:text-teal-700',
           className,
         )}
       >
