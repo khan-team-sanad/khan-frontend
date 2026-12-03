@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Check, CircleCheck, ShoppingBag, ShoppingCart, X } from 'lucide-react';
+import { CalendarCheck, Check, CircleCheck, ShoppingBag, ShoppingCart, X } from 'lucide-react';
 import { CART_ITEM_KIND } from '@/constants/cartItemKind';
 import { CUSTOMER_FEATURE_ROLES } from '@/constants/roles';
 import { loginWithNext, paths } from '@/routes/routePaths';
@@ -102,13 +102,27 @@ export function AddToCartButton({
       <Button
         variant={primary ? 'primary' : 'secondary'}
         size="lg"
-        fullWidth
+        fullWidth={!primary}
         onClick={onBook}
         loading={add.isPending}
         loadingText="جارٍ الإضافة…"
         aria-label={`${bookLabel}: ${name}`}
-        className={cn('relative z-10 h-10 !min-h-10 !gap-2 !px-4 !text-sm !leading-6', className)}
-        startIcon={<CircleCheck aria-hidden="true" className="h-4 w-4" />}
+        className={cn(
+          'relative z-10 !gap-2 !leading-6',
+          // Figma: cards 40px / 14px bold with circle-check; the package page's orange
+          // button 48px, 24×12 padding, 16px semibold with calendar-check, no shadow.
+          primary
+            ? '!h-12 !min-h-12 !px-6 !py-3 !text-base !font-semibold !shadow-none'
+            : 'h-10 !min-h-10 !px-4 !text-sm',
+          className,
+        )}
+        startIcon={
+          primary ? (
+            <CalendarCheck aria-hidden="true" className="h-4 w-4" />
+          ) : (
+            <CircleCheck aria-hidden="true" className="h-4 w-4" />
+          )
+        }
       >
         {bookLabel}
       </Button>

@@ -123,14 +123,13 @@ export default function PackagePage() {
                 variant="book"
                 primary
                 bookLabel="احجز الباقة الآن"
-                className="!h-12 !min-h-12 !w-auto !px-6 !text-base"
               />
               <AddToCartButton
                 kind={CART_ITEM_KIND.PACKAGE}
                 id={pkg.id}
                 name={pkg.name}
                 variant="toggle"
-                className="h-12 rounded-control border border-white/40 px-5 text-sm font-bold text-teal-50 hover:border-teal-300 hover:text-teal-300 aria-pressed:border-teal-300"
+                className="h-[46px] rounded-control border border-white/25 px-5 py-3 text-sm font-bold text-teal-50 hover:border-teal-300 hover:text-teal-300 aria-pressed:border-teal-300"
               />
             </div>
           </div>
