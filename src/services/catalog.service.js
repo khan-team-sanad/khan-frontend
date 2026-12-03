@@ -22,15 +22,26 @@ export const catalogService = {
 
   getCategories: () => http.get(endpoints.categories).then(mapCategories),
 
-  /** @param {{ q?: string, categoryId?: string|number, page?: number, pageSize?: number }} filters */
-  getTools: (filters = {}, { signal } = {}) =>
-    http.get(endpoints.tools, { params: cleanParams(filters), signal }).then(mapToolList),
+  /**
+   * The backend names the filters `search` and `limit` (khan-api, P10).
+   * @param {{ q?: string, categoryId?: string|number, page?: number, pageSize?: number }} filters
+   */
+  getTools: ({ q, categoryId, page, pageSize } = {}, { signal } = {}) =>
+    http
+      .get(endpoints.tools, {
+        params: cleanParams({ search: q, categoryId, page, limit: pageSize }),
+        signal,
+      })
+      .then((data) => mapToolList(data, { page, pageSize })),
 
   getTool: (id) => http.get(endpoints.tool(id)).then(mapToolDetails),
 
-  /** @param {{ page?: number, pageSize?: number }} filters */
-  getPackages: (filters = {}) =>
-    http.get(endpoints.packages, { params: cleanParams(filters) }).then(mapPackageList),
+  /**
+   * The backend sends every package at once; the mapper cuts the requested page.
+   * @param {{ page?: number, pageSize?: number }} filters
+   */
+  getPackages: ({ page, pageSize } = {}) =>
+    http.get(endpoints.packages).then((data) => mapPackageList(data, { page, pageSize })),
 
   getPackage: (id) => http.get(endpoints.package(id)).then(mapPackage),
 };

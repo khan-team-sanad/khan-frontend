@@ -67,7 +67,7 @@ export function OptionsStep({ draft, setDraft, quote }) {
     draft.protectionSelected && quote ? (
       <PriceDisplay amount={quote.totals.protection} size="sm" className="text-teal-700" />
     ) : (
-      <span className="text-caption font-normal text-ink-muted">رسم لكل أداة</span>
+      <span className="text-caption font-normal text-ink-muted">نسبة من الإيجار</span>
     );
   const techFee =
     draft.technicianRequested && typeof quote?.technicianFee === 'number' ? (

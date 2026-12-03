@@ -90,9 +90,11 @@ describe('P3-3: the tool page shows every G4 field exactly as the server sends i
     expect(screen.getByText('15 ل.س')).toBeTruthy();
     expect(screen.getByText('240 ل.س')).toBeTruthy();
     expect(screen.getByText('1,000 ل.س')).toBeTruthy();
-    expect(screen.getByText('50 ل.س')).toBeTruthy();
     expect(screen.getByText('تُسترد عند الإرجاع السليم.')).toBeTruthy();
+    // OQ-46: protection is a share of the rent, priced in the quote; no per-tool amount.
     expect(screen.getByText(/يغطي الضرر البسيط فقط/)).toBeTruthy();
+    expect(screen.getByText(/يُحسب نسبةً من الإيجار/)).toBeTruthy();
+    expect(screen.queryByText('50 ل.س')).toBeNull();
     expect(screen.getByLabelText('فيديو الاستخدام الآمن: مثقب')).toBeTruthy();
     // The consult number comes with /config/public, a moment later.
     expect(await screen.findByRole('link', { name: /اسأل فنّي/ })).toBeTruthy();

@@ -1,6 +1,6 @@
 # عقد الـ API المؤقت لمنصة Khan
 
-> **الإصدار:** 0.5 · 2026-12-02 · **الحالة:** مقترح من فريق الواجهة، بانتظار مراجعة فريق الخلفية.
+> **الإصدار:** 0.6 · 2026-12-03 · **الحالة:** مقترح من فريق الواجهة، بانتظار مراجعة فريق الخلفية.
 > **المرجع:** `docs/requirements.md` (القرارات C1 إلى C70) و`docs/erd.md`.
 > **المخططات المقابلة:** `src/schemas/api/` (Zod). كل مثال JSON في هذا الملف يُفحص آلياً مقابل مخططه في الاختبارات، فلا يختلف المثال عن المخطط.
 
@@ -151,10 +151,12 @@
 | --- | --- | --- | --- |
 | GET | `/config/public` | — | الإعدادات العامة (أدناه) |
 | GET | `/categories` | — | مصفوفة أقسام |
-| GET | `/tools` | `q`، `categoryId`، `page`، `pageSize` | قائمة مرقّمة من `ToolCard`، للأدوات `isActive = true` فقط |
+| GET | `/tools` | `search`، `categoryId`، `page`، `limit` | `{ items, total, totalPages }` من `ToolCard`، للأدوات `isActive = true` فقط |
 | GET | `/tools/:id` | — | `ToolDetails`، أو `404 NOT_FOUND` لأداة غير مفعّلة |
-| GET | `/packages` | `page` | قائمة مرقّمة من الباقات |
+| GET | `/packages` | — | مصفوفة باقات (بلا ترقيم) |
 | GET | `/packages/:id` | — | باقة |
+
+- **منذ 0.6 (2026-12-03، P10):** الأقسام والأدوات والباقات بشكل الخلفية المنشور (`khan-api`)، والأمثلة أدناه ردودها الفعلية بعد نزع غلاف `{ success, data }`. روابط الصور والفيديو نسبية (`uploads/...`). لا `protectionFee` لكل أداة: الحماية نسبة من الإيجار (`PROTECTION_FEE_PERCENT`، OQ-46). ولا `availability` بعد (OQ-37)، فلا تظهر شارة الحالة حتى ترسلها الخلفية.
 
 - **مقترح جديد (0.4، OQ-37):** `ToolCard` و`ToolDetails` يحملان حقلاً اختيارياً `availability` بحالة الأداة **الآن**، يحسبها الخادم:
   - `AVAILABLE`: قطعة يمكن تسليمها الآن (حرة لإيجار يبدأ الآن، مع الفاصل C34).
@@ -178,8 +180,7 @@
 <!-- schema: categoryListSchema -->
 ```json
 [
-  { "id": 1, "name": "أدوات كهربائية", "description": "مثاقب ومناشير ومفكات كهربائية" },
-  { "id": 2, "name": "سلالم", "description": null }
+  { "id": 1, "name": "أدوات كهربائية", "description": null, "updatedAt": "2026-12-02T13:45:17.487Z", "createdAt": "2026-12-02T13:45:17.487Z" }
 ]
 ```
 
@@ -187,12 +188,10 @@
 ```json
 {
   "items": [
-    { "id": 1, "name": "مثقب", "categoryId": 1, "primaryImageUrl": "https://cdn.khan.example/tools/1.jpg", "hourlyPrice": 15, "dailyPrice": 240, "availability": { "status": "AVAILABLE", "availableAt": null } },
-    { "id": 2, "name": "منشار دائري", "categoryId": 1, "primaryImageUrl": null, "hourlyPrice": 20, "dailyPrice": 300, "availability": { "status": "RENTED", "availableAt": "2026-12-01T16:00:00+03:00" } }
+    { "id": 1, "name": "منشار كهربائي", "hourlyPrice": 100, "dailyPrice": 300, "depositAmount": 1000, "technicianFee": 500, "category": { "id": 1, "name": "أدوات كهربائية" }, "images": [ { "id": 1, "imageUrl": "uploads/tools/images/7cf9ca08.png" } ] }
   ],
-  "page": 1,
-  "pageSize": 12,
-  "total": 2
+  "total": 1,
+  "totalPages": 1
 }
 ```
 
@@ -200,21 +199,16 @@
 ```json
 {
   "id": 1,
-  "name": "مثقب",
-  "categoryId": 1,
-  "primaryImageUrl": "https://cdn.khan.example/tools/1.jpg",
-  "hourlyPrice": 15,
-  "dailyPrice": 240,
-  "availability": { "status": "UNAVAILABLE", "availableAt": null },
-  "description": "مثقب كهربائي للخرسانة والخشب والمعدن.",
-  "images": [
-    { "id": 1, "url": "https://cdn.khan.example/tools/1.jpg", "isPrimary": true },
-    { "id": 2, "url": "https://cdn.khan.example/tools/1-b.jpg", "isPrimary": false }
-  ],
+  "name": "منشار كهربائي",
+  "hourlyPrice": 100,
+  "dailyPrice": 300,
   "depositAmount": 1000,
-  "protectionFee": 50,
-  "safetyVideoUrl": "https://videos.khan.example/drill-safety.mp4",
-  "consultPhone": null
+  "technicianFee": 500,
+  "description": null,
+  "safetyVideoUrl": null,
+  "category": { "id": 1, "name": "أدوات كهربائية" },
+  "images": [ { "id": 1, "imageUrl": "uploads/tools/images/7cf9ca08.png", "isPrimary": true } ],
+  "packageTools": [ { "quantity": 1, "package": { "id": 1, "name": "تنظيف شامل" } } ]
 }
 ```
 
@@ -222,12 +216,14 @@
 ```json
 {
   "id": 1,
-  "name": "تركيب رفوف",
-  "description": "مثقب ومفك كهربائي: كل ما تحتاجه لتركيب الرفوف.",
-  "imageUrl": null,
-  "hourlyPrice": 22,
-  "dailyPrice": 350,
-  "tools": [ { "id": 1, "name": "مثقب", "imageUrl": "https://cdn.khan.example/tools/1.jpg" }, { "id": 5, "name": "مفك كهربائي", "imageUrl": null } ]
+  "name": "تنظيف شامل",
+  "description": "مكنسة ضغط، وآلة تلميع لتنظيف المنزل أو المحل.",
+  "imageUrl": "uploads/packages/5d3b15a5.png",
+  "hourlyPrice": 100,
+  "dailyPrice": 500,
+  "packageTools": [
+    { "quantity": 1, "tool": { "id": 1, "name": "منشار كهربائي", "images": [ { "id": 1, "imageUrl": "uploads/tools/images/7cf9ca08.png" } ] } }
+  ]
 }
 ```
 

@@ -102,7 +102,7 @@ describe('OptionsStep (P4.4 ③, C23, C63)', () => {
 
   it('without a quote, a neutral hint replaces any figure', () => {
     renderStep(OptionsStep, { draft: { protectionSelected: true }, quote: null });
-    expect(screen.getByText('رسم لكل أداة')).toBeTruthy();
+    expect(screen.getByText('نسبة من الإيجار')).toBeTruthy();
     expect(screen.getByText('أجر حسب الأدوات')).toBeTruthy();
     expect(screen.queryByText(/ل\.س/)).toBeNull();
   });

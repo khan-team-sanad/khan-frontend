@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ERROR_CODE } from '@/api/errors';
+import { mediaUrl } from '@/api/media';
 import {
   mapCategories,
   mapConfigPublic,
@@ -9,23 +10,36 @@ import {
   mapToolList,
 } from './catalog';
 
-const card = {
+/** A tool row as the backend sends it (khan-api, P10). */
+const row = {
   id: 1,
   name: 'مثقب',
-  categoryId: 1,
-  primaryImageUrl: null,
   hourlyPrice: 15,
   dailyPrice: 240,
+  depositAmount: 1000,
+  technicianFee: 500,
+  category: { id: 3, name: 'أدوات كهربائية' },
+  images: [{ id: 7, imageUrl: 'uploads/tools/images/a.png' }],
 };
 
-describe('catalog mappers (R2)', () => {
-  it('maps a tool list, renames the image and adds the page count', () => {
-    const list = mapToolList({ items: [card], page: 2, pageSize: 12, total: 25 });
+const pkg = {
+  id: 1,
+  name: 'تركيب رفوف',
+  description: null,
+  imageUrl: 'uploads/packages/p.png',
+  hourlyPrice: 22,
+  dailyPrice: 350,
+  packageTools: [{ quantity: 2, tool: { id: 1, name: 'مثقب', images: [] } }],
+};
+
+describe('catalog mappers (R2, P10)', () => {
+  it('maps a tool list: category id from the nested category, image URL prefixed', () => {
+    const list = mapToolList({ items: [row], total: 25, totalPages: 3 }, { page: 2, pageSize: 12 });
     expect(list.items[0]).toEqual({
       id: 1,
       name: 'مثقب',
-      categoryId: 1,
-      imageUrl: null,
+      categoryId: 3,
+      imageUrl: mediaUrl('uploads/tools/images/a.png'),
       hourlyPrice: 15,
       dailyPrice: 240,
       availability: null,
@@ -33,15 +47,18 @@ describe('catalog mappers (R2)', () => {
     expect(list).toMatchObject({ page: 2, pageSize: 12, total: 25, pageCount: 3 });
   });
 
+  it('keeps one page when the list is empty', () => {
+    expect(mapToolList({ items: [], total: 0, totalPages: 0 }).pageCount).toBe(1);
+  });
+
   it('passes the server status now through, null when absent (OQ-37)', () => {
     const list = mapToolList({
       items: [
-        { ...card, availability: { status: 'RENTED', availableAt: '2026-12-01T13:00:00Z' } },
-        { ...card, id: 2, availability: { status: 'AVAILABLE' } },
+        { ...row, availability: { status: 'RENTED', availableAt: '2026-12-01T13:00:00Z' } },
+        { ...row, id: 2, availability: { status: 'AVAILABLE' } },
       ],
-      page: 1,
-      pageSize: 12,
       total: 2,
+      totalPages: 1,
     });
     expect(list.items[0].availability).toEqual({
       status: 'RENTED',
@@ -53,66 +70,95 @@ describe('catalog mappers (R2)', () => {
   it('rejects an unknown status (R2)', () => {
     expect(() =>
       mapToolList({
-        items: [{ ...card, availability: { status: 'BUSY' } }],
-        page: 1,
-        pageSize: 12,
+        items: [{ ...row, availability: { status: 'BUSY' } }],
         total: 1,
+        totalPages: 1,
       }),
     ).toThrow();
   });
 
   it('keeps amounts exactly as sent (R3)', () => {
     const list = mapToolList({
-      items: [{ ...card, hourlyPrice: 12.75, dailyPrice: 237.5 }],
-      page: 1,
-      pageSize: 12,
+      items: [{ ...row, hourlyPrice: 12.75, dailyPrice: 237.5 }],
       total: 1,
+      totalPages: 1,
     });
     expect(list.items[0]).toMatchObject({ hourlyPrice: 12.75, dailyPrice: 237.5 });
   });
 
-  it('orders tool images primary first (P3.4)', () => {
+  it('orders tool images primary first and has no per-tool protection fee (P3.4, OQ-46)', () => {
     const tool = mapToolDetails({
-      ...card,
+      ...row,
       description: null,
+      safetyVideoUrl: 'uploads/tools/videos/v.mp4',
       images: [
-        { id: 1, url: 'a', isPrimary: false },
-        { id: 2, url: 'b', isPrimary: true },
+        { id: 1, imageUrl: 'uploads/a.png', isPrimary: false },
+        { id: 2, imageUrl: 'uploads/b.png', isPrimary: true },
       ],
-      depositAmount: 1000,
-      protectionFee: 50,
-      safetyVideoUrl: null,
     });
-    expect(tool.images.map((i) => i.url)).toEqual(['b', 'a']);
-    expect(tool.consultPhone).toBeNull();
+    expect(tool.images.map((i) => i.url)).toEqual([
+      mediaUrl('uploads/b.png'),
+      mediaUrl('uploads/a.png'),
+    ]);
+    expect(tool.imageUrl).toBe(mediaUrl('uploads/b.png'));
+    expect(tool).toMatchObject({ depositAmount: 1000, protectionFee: null, consultPhone: null });
+    expect(tool.safetyVideoUrl).toBe(mediaUrl('uploads/tools/videos/v.mp4'));
   });
 
   it('rejects a response that breaks the contract', () => {
-    expect(() => mapToolList({ items: [{ id: 1 }], page: 1, pageSize: 12, total: 1 })).toThrow(
+    expect(() => mapToolList({ items: [{ id: 1 }], total: 1, totalPages: 1 })).toThrow(
       expect.objectContaining({ code: ERROR_CODE.INVALID_RESPONSE }),
     );
   });
 
-  it('maps config, categories and packages', () => {
+  it('maps config and categories', () => {
     const config = mapConfigPublic({
       customerCancelWindowMinutes: 15,
       hq: { lat: 33.5, lng: 36.3, addressText: 'دمشق' },
     });
     expect(config).toMatchObject({ consultPhone: null, maxAdvanceDays: null });
 
-    expect(mapCategories([{ id: 1, name: 'سلالم', description: null }])).toHaveLength(1);
+    expect(mapCategories([{ id: 1, name: 'سلالم', createdAt: '2026-12-02T00:00:00Z' }])).toEqual([
+      { id: 1, name: 'سلالم', description: null },
+    ]);
+  });
 
-    const pkg = {
+  it('maps a package: tools from packageTools with their quantity (OQ-40)', () => {
+    expect(mapPackage(pkg)).toEqual({
       id: 1,
       name: 'تركيب رفوف',
       description: null,
-      imageUrl: null,
+      imageUrl: mediaUrl('uploads/packages/p.png'),
       hourlyPrice: 22,
       dailyPrice: 350,
-      tools: [{ id: 1, name: 'مثقب' }],
+      tools: [{ id: 1, name: 'مثقب', quantity: 2, imageUrl: null }],
+    });
+    expect(() => mapPackage({ ...pkg, packageTools: [] })).toThrow();
+  });
+
+  it('gives each package tool its primary image (home toolboxes, P3.2)', () => {
+    const withImages = {
+      ...pkg,
+      packageTools: [
+        {
+          quantity: 1,
+          tool: {
+            id: 1,
+            name: 'مثقب',
+            images: [{ id: 3, imageUrl: 'uploads/tools/images/d.png' }],
+          },
+        },
+      ],
     };
-    expect(mapPackage(pkg)).toEqual(pkg);
-    expect(mapPackageList({ items: [pkg], page: 1, pageSize: 12, total: 1 }).pageCount).toBe(1);
-    expect(() => mapPackage({ ...pkg, tools: [] })).toThrow();
+    expect(mapPackage(withImages).tools[0].imageUrl).toBe(mediaUrl('uploads/tools/images/d.png'));
+  });
+
+  it('cuts the requested page from the unpaged package list', () => {
+    const all = [1, 2, 3, 4, 5].map((id) => ({ ...pkg, id }));
+    const second = mapPackageList(all, { page: 2, pageSize: 2 });
+    expect(second.items.map((p) => p.id)).toEqual([3, 4]);
+    expect(second).toMatchObject({ page: 2, pageSize: 2, total: 5, pageCount: 3 });
+    expect(mapPackageList(all).items).toHaveLength(5);
+    expect(mapPackageList([]).pageCount).toBe(1);
   });
 });
