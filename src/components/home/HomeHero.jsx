@@ -12,7 +12,8 @@ const TRUST_ICONS = { cash: Banknote, delivery: Truck, deposit: Wallet, rental: 
 /**
  * Home hero (P3.2, Figma 2026-12-03): one centred column over the mint background: the
  * headline in two lines, the lead, and the search that opens the catalog. Then the trust facts.
- * The accent line is orange-700: brand orange is not used as text on light grounds (guide).
+ * The accent line is brand orange as in Figma: a deliberate exception to the guide's rule against
+ * orange text on light grounds, approved by the PM on 2026-12-03 at the designer's request.
  */
 export function HomeHero() {
   const navigate = useNavigate();
@@ -45,7 +46,7 @@ export function HomeHero() {
             className="text-[32px] font-bold leading-[48px] text-ink sm:text-[44px] sm:leading-[60px] lg:text-[56px] lg:leading-[72px]"
           >
             <span className="block">{copy.titleLead}</span>
-            <span className="block text-orange-700">{copy.titleAccent}</span>
+            <span className="block text-orange">{copy.titleAccent}</span>
           </h1>
           <p className="mx-auto mt-2 max-w-[790px] text-lg font-normal leading-8 text-ink-muted lg:text-xl">
             {copy.lead}
