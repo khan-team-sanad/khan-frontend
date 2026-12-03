@@ -46,7 +46,7 @@ function itemView(i) {
   };
 }
 
-function bookingView(b) {
+export function bookingView(b) {
   const items = (b.bookingItems ?? []).map(itemView);
   const deadline = b.selfCancelDeadline ?? null;
   return {

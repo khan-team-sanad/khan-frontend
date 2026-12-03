@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, HandCoins, Wrench } from 'lucide-react';
+import { CheckCircle2, HandCoins, RotateCcw, Wallet, Wrench } from 'lucide-react';
 import { TECHNICIAN_REQUEST_STATUS } from '@/constants/technicianRequestStatus';
 import { STATUS_DOMAIN } from '@/constants/statusStyles';
 import { paths } from '@/routes/routePaths';
-import { useAdminTechRequests } from '@/hooks/queries/useAdmin';
-import { useTechPayout } from '@/hooks/mutations/useAdminMutations';
+import { useAdminAssignments, useTechnicianBalances } from '@/hooks/queries/useAdmin';
+import { usePayTechnician, useReopenAssignment } from '@/hooks/mutations/useAdminMutations';
 import { toast } from '@/store/uiStore';
 import { formatDate } from '@/utils/formatDate';
 import { cn } from '@/utils/cn';
@@ -21,36 +21,111 @@ import { Skeleton } from '@/components/ui/Skeleton';
 
 const FILTERS = [
   { value: '', label: 'الكل' },
-  ...TECHNICIAN_REQUEST_STATUS.values.map((v) => ({
-    value: v,
-    label: TECHNICIAN_REQUEST_STATUS.label(v),
-  })),
+  // UNFULFILLED is not a backend state (C97 open): the four stored states only.
+  ...TECHNICIAN_REQUEST_STATUS.values
+    .filter((v) => v !== TECHNICIAN_REQUEST_STATUS.UNFULFILLED)
+    .map((v) => ({ value: v, label: TECHNICIAN_REQUEST_STATUS.label(v) })),
 ];
 
+/** What each technician is owed, as the server sums it, with «صرف الكل» (C64). */
+function BalancesPanel({ onPay }) {
+  const query = useTechnicianBalances();
+  if (query.isPending) return <Skeleton className="mb-6 h-24 rounded-card" />;
+  if (query.isError) {
+    return (
+      <div className="mb-6">
+        <ErrorState
+          title="تعذّر تحميل مستحقات الفنيين"
+          error={query.error}
+          onRetry={() => query.refetch()}
+          retrying={query.isFetching}
+        />
+      </div>
+    );
+  }
+  const owed = query.data.filter((b) => b.pendingTotal);
+  if (!owed.length) return null;
+  return (
+    <section
+      aria-labelledby="balances-title"
+      className="mb-6 rounded-card border border-stone-line/70 bg-white p-4 shadow-soft"
+    >
+      <h2 id="balances-title" className="mb-3 flex items-center gap-2 font-bold">
+        <Wallet aria-hidden="true" className="h-5 w-5 text-teal-700" />
+        مستحقات غير مصروفة
+      </h2>
+      <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
+        {owed.map((b) => (
+          <li
+            key={b.userId}
+            className="flex items-center justify-between gap-3 rounded-control bg-stone/60 px-4 py-3"
+          >
+            <span className="min-w-0">
+              <span className="block truncate font-semibold">{b.fullName ?? '—'}</span>
+              <span className="block text-caption font-normal text-ink-muted">
+                {b.pendingCount ? `${b.pendingCount} زيارة · ` : ''}
+                <PriceDisplay amount={b.pendingTotal} size="sm" className="font-bold text-ink" />
+              </span>
+            </span>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                onPay({ technicianId: b.userId, name: b.fullName, amount: b.pendingTotal })
+              }
+              startIcon={<HandCoins aria-hidden="true" className="h-4 w-4" />}
+            >
+              صرف الكل
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /**
- * Technician requests (P6.10): filter by state, including the computed UNFULFILLED (C17,
- * shown in the danger colour), and record the payout of a COMPLETED visit (C64). The
- * amount is the server's (technicianFee × commission snapshot, rounded to 5).
+ * Technician assignments (P6.10) on /admin/technician-assignments: filter by state, record
+ * a payout for one COMPLETED visit or a technician's whole balance (C64), and reopen an
+ * accepted request the technician did not carry out. Amounts are the server's.
  */
 export default function AdminTechRequestsPage() {
   const [params, setParams] = useSearchParams();
   const status = params.get('status') ?? '';
   const page = Number.parseInt(params.get('page') ?? '1', 10) || 1;
-  const query = useAdminTechRequests({ status, page });
-  const payout = useTechPayout();
+  const query = useAdminAssignments({ status, page });
+  const payout = usePayTechnician();
+  const reopen = useReopenAssignment();
   const [paying, setPaying] = useState(null);
+  const [reopening, setReopening] = useState(null);
 
   const confirmPayout = () =>
-    payout.mutate(paying.id, {
-      onSuccess: (payment) => {
-        toast.success('سُجّل الصرف', `صُرف ${payment.amount} للفني.`);
-        setPaying(null);
+    payout.mutate(
+      { technicianId: paying.technicianId, assignmentIds: paying.assignmentIds },
+      {
+        onSuccess: () => {
+          toast.success('سُجّل الصرف', paying.name ?? undefined);
+          setPaying(null);
+        },
+      },
+    );
+  const confirmReopen = () =>
+    reopen.mutate(reopening.id, {
+      onSuccess: () => {
+        toast.success('أُعيد فتح الطلب', `حجز ${reopening.bookingCode}`);
+        setReopening(null);
       },
     });
+  const openPay = (p) => {
+    payout.reset();
+    setPaying(p);
+  };
 
   return (
     <div>
       <AdminPageHeader title="طلبات الفني" subtitle="لا تعيين يدوي: أول فنّي يقبل الطلب يأخذه." />
+
+      <BalancesPanel onPay={openPay} />
 
       <div role="tablist" aria-label="حالة الطلب" className="mb-5 flex flex-wrap gap-2">
         {FILTERS.map((f) => (
@@ -100,7 +175,7 @@ export default function AdminTechRequestsPage() {
                 <tr>
                   {[
                     'الحجز',
-                    'بداية الحجز',
+                    'تأكيد الحجز',
                     'الحالة',
                     'الفني',
                     'أجر الفني',
@@ -116,22 +191,21 @@ export default function AdminTechRequestsPage() {
               </thead>
               <tbody className="divide-y divide-stone-line/60">
                 {query.data.items.map((r) => (
-                  <tr
-                    key={r.id}
-                    className={cn(
-                      r.status === TECHNICIAN_REQUEST_STATUS.UNFULFILLED && 'bg-status-dangerBg/30',
-                    )}
-                  >
+                  <tr key={r.id}>
                     <td className="px-4 py-3">
-                      <Link
-                        to={paths.adminBooking(r.bookingId)}
-                        className="ltr-nums font-extrabold"
-                      >
-                        {r.bookingCode}
-                      </Link>
+                      {r.bookingId ? (
+                        <Link
+                          to={paths.adminBooking(r.bookingId)}
+                          className="ltr-nums font-extrabold"
+                        >
+                          {r.bookingCode}
+                        </Link>
+                      ) : (
+                        <span className="ltr-nums font-extrabold">{r.bookingCode || '—'}</span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-caption font-normal">
-                      {formatDate(r.startTime)}
+                      {r.confirmedAt ? formatDate(r.confirmedAt) : '—'}
                     </td>
                     <td className="px-4 py-3">
                       <StatusBadge domain={STATUS_DOMAIN.TECH_REQUEST} value={r.status} />
@@ -149,10 +223,16 @@ export default function AdminTechRequestsPage() {
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      <PriceDisplay amount={r.technicianFee} size="sm" />
+                      {typeof r.technicianFee === 'number' ? (
+                        <PriceDisplay amount={r.technicianFee} size="sm" />
+                      ) : (
+                        '—'
+                      )}
                     </td>
                     <td className="ltr-nums px-4 py-3 text-caption">
-                      {r.commissionRateAtBooking}%
+                      {typeof r.commissionRateAtBooking === 'number'
+                        ? `${r.commissionRateAtBooking}%`
+                        : '—'}
                     </td>
                     <td className="px-4 py-3">
                       {r.payoutAmount !== null && r.payoutAmount !== undefined ? (
@@ -176,15 +256,33 @@ export default function AdminTechRequestsPage() {
                           <Button
                             variant="secondary"
                             size="sm"
-                            onClick={() => {
-                              payout.reset();
-                              setPaying(r);
-                            }}
+                            disabled={!r.technician?.id}
+                            onClick={() =>
+                              openPay({
+                                technicianId: r.technician.id,
+                                assignmentIds: [r.id],
+                                name: r.technician.fullName,
+                                amount: r.payoutAmount,
+                                bookingCode: r.bookingCode,
+                              })
+                            }
                             startIcon={<HandCoins aria-hidden="true" className="h-4 w-4" />}
                           >
                             تسجيل الصرف
                           </Button>
                         )
+                      ) : r.status === TECHNICIAN_REQUEST_STATUS.ACCEPTED ? (
+                        <Button
+                          variant="quiet"
+                          size="sm"
+                          onClick={() => {
+                            reopen.reset();
+                            setReopening(r);
+                          }}
+                          startIcon={<RotateCcw aria-hidden="true" className="h-4 w-4" />}
+                        >
+                          إعادة فتح
+                        </Button>
                       ) : null}
                     </td>
                   </tr>
@@ -209,16 +307,37 @@ export default function AdminTechRequestsPage() {
           onClose={() => setPaying(null)}
           onConfirm={confirmPayout}
           title="تسجيل صرف مستحق الفني"
-          description={`حجز ${paying.bookingCode} · ${paying.technician?.fullName ?? ''}`}
+          description={
+            paying.bookingCode
+              ? `حجز ${paying.bookingCode} · ${paying.name ?? ''}`
+              : `كل الزيارات المنفّذة غير المصروفة · ${paying.name ?? ''}`
+          }
           confirmLabel="سلّمت المبلغ للفني"
           loading={payout.isPending}
           error={payout.error}
         >
           <div className="flex items-center justify-between rounded-control bg-teal-50 p-4">
             <span className="font-bold">المبلغ (من الخادم)</span>
-            <PriceDisplay amount={paying.payoutAmount} size="lg" className="text-ink" />
+            {typeof paying.amount === 'number' ? (
+              <PriceDisplay amount={paying.amount} size="lg" className="text-ink" />
+            ) : (
+              <span>يحدده الخادم</span>
+            )}
           </div>
         </ConfirmDialog>
+      ) : null}
+
+      {reopening ? (
+        <ConfirmDialog
+          open
+          onClose={() => setReopening(null)}
+          onConfirm={confirmReopen}
+          title={`إعادة فتح طلب حجز ${reopening.bookingCode}؟`}
+          description="يُسحب الطلب من الفني الحالي ويعود مفتوحاً ليقبله فنّي آخر."
+          confirmLabel="إعادة الفتح"
+          loading={reopen.isPending}
+          error={reopen.error}
+        />
       ) : null}
     </div>
   );

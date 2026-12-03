@@ -1,21 +1,4 @@
 import {
-  adminBookingListSchema,
-  adminBookingSchema,
-  adminDashboardSchema,
-  adminTechRequestListSchema,
-  handoverPreviewSchema,
-  mediaSchema,
-  returnPreviewSchema,
-  returnResponseSchema,
-  techPayoutResponseSchema,
-} from '@/schemas/api/admin';
-import {
-  affectedBookingListSchema,
-  adminEarningListSchema,
-  earningsPayoutResponseSchema,
-  paymentListSchema,
-} from '@/schemas/api/admin';
-import {
   beAdminUserListSchema,
   beAdminUserSchema,
   beCategoryListSchema,
@@ -34,101 +17,8 @@ import {
 import { mediaUrl } from '../media';
 import { toLocalPhone } from './user';
 import { parseResponse } from './parse';
-import { bookingSchema } from '@/schemas/api/booking';
 
-/** Admin mappers (R2). Amounts pass through untouched (R3). */
-
-/**
- * The admin operations still run on our first contract (dated bookings) until the backend
- * publishes /admin/bookings: this keeps the booking shape they were built on. The customer
- * side moved to the backend's shape (mappers/booking.js).
- */
-function mapLegacyBooking(data) {
-  const b = parseResponse(bookingSchema, data, 'booking');
-  return {
-    ...b,
-    status: b.status === 'CANCELLED' && b.cancelReason === 'NO_SHOW' ? 'NO_SHOW' : b.status,
-    delivery: b.delivery ?? null,
-    technicianRequest: b.technicianRequest ?? null,
-    cancellableUntil: b.cancellableUntil ?? null,
-    cancelReason: b.cancelReason ?? null,
-    cancelledAt: b.cancelledAt ?? null,
-    items: b.items.map((i) => ({
-      ...i,
-      fromPackageId: i.fromPackageId ?? null,
-      handoverAt: i.handoverAt ?? null,
-      actualReturnTime: i.actualReturnTime ?? null,
-      damageLevel: i.damageLevel ?? null,
-      lateFee: i.lateFee ?? null,
-      depositRefund: i.depositRefund ?? null,
-    })),
-  };
-}
-
-function withPageCount(list) {
-  const itemCount = list.total;
-  return { ...list, pageCount: Math.max(1, Math.ceil(itemCount / list.pageSize)) };
-}
-
-const normaliseStatus = (status, cancelReason) =>
-  status === 'CANCELLED' && cancelReason === 'NO_SHOW' ? 'NO_SHOW' : status;
-
-export function mapAdminDashboard(data) {
-  return parseResponse(adminDashboardSchema, data, 'adminDashboard');
-}
-
-export function mapAdminBookingList(data) {
-  return withPageCount(parseResponse(adminBookingListSchema, data, 'adminBookingList'));
-}
-
-/** Admin booking: the customer booking shape (shared mapper) plus customer and inspection data. */
-export function mapAdminBooking(data) {
-  const parsed = parseResponse(adminBookingSchema, data, 'adminBooking');
-  const base = mapLegacyBooking(data);
-  return {
-    ...base,
-    status: normaliseStatus(parsed.status, parsed.cancelReason),
-    customer: parsed.customer,
-    items: parsed.items.map((item, i) => ({
-      ...base.items[i],
-      unitId: item.unitId ?? null,
-      unitCode: item.unitCode ?? null,
-      handoverImageUrl: item.handoverImageUrl ?? null,
-      handoverNotes: item.handoverNotes ?? null,
-      returnImageUrl: item.returnImageUrl ?? null,
-      returnNotes: item.returnNotes ?? null,
-    })),
-  };
-}
-
-export function mapHandoverPreview(data) {
-  const p = parseResponse(handoverPreviewSchema, data, 'handoverPreview');
-  return {
-    ...p,
-    items: p.items.map((i) => ({ ...i, unitOptions: i.unitOptions ?? null })),
-  };
-}
-
-export function mapReturnPreview(data) {
-  return parseResponse(returnPreviewSchema, data, 'returnPreview');
-}
-
-export function mapReturnResponse(data) {
-  const r = parseResponse(returnResponseSchema, data, 'returnResponse');
-  return { booking: mapAdminBooking(data.booking), affectedBookings: r.affectedBookings ?? [] };
-}
-
-export function mapAdminTechRequests(data) {
-  return withPageCount(parseResponse(adminTechRequestListSchema, data, 'adminTechRequests'));
-}
-
-export function mapTechPayout(data) {
-  return parseResponse(techPayoutResponseSchema, data, 'techPayout').payment;
-}
-
-export function mapMedia(data) {
-  return parseResponse(mediaSchema, data, 'media');
-}
+/** Admin management mappers (R2). Amounts pass through untouched (R3). Daily operations are in adminOps.js. */
 
 // ── Management (P7) on the backend's contract (khan-api collection, P10) ─────────────────
 // Each mapper turns the backend's shape into the shape the screens already use, so a
@@ -223,8 +113,6 @@ export const mapToolImages = (d) =>
 
 export const mapUnit = (d, toolId) => unitView(parseResponse(beUnitSchema, d, 'unit'), toolId);
 export const mapUnits = (d) => parseResponse(beUnitListSchema, d, 'units').map((u) => unitView(u));
-export const mapAffectedBookings = (d) =>
-  parseResponse(affectedBookingListSchema, d, 'affectedBookings');
 
 function packageView(p) {
   const tools = (p.packageTools ?? [])
@@ -283,12 +171,6 @@ function userView(u) {
 export const mapAdminUserList = (d) =>
   parseResponse(beAdminUserListSchema, d, 'adminUsers').map(userView);
 export const mapAdminUser = (d) => userView(parseResponse(beAdminUserSchema, d, 'adminUser'));
-
-export const mapEarnings = (d) =>
-  withPageCount(parseResponse(adminEarningListSchema, d, 'adminEarnings'));
-export const mapEarningsPayout = (d) =>
-  parseResponse(earningsPayoutResponseSchema, d, 'earningsPayout');
-export const mapPayments = (d) => withPageCount(parseResponse(paymentListSchema, d, 'payments'));
 
 /**
  * Backend setting keys ↔ the fields of the settings form (OQ-42). Each field lists its key

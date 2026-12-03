@@ -131,11 +131,14 @@ describe('P8-3: no cancel button after acceptance (C18)', () => {
 describe('P8-4: the owner sees an earning at handover, not at return (C62)', () => {
   it('handing over the saw creates a PENDING earning visible at once', async () => {
     signInAs('0900000000');
-    db.insert('media', { id: 700, url: 'mock://h' });
     const item = db.find('bookingItems', (i) => i.bookingId === 9);
     await adminService.handover(9, {
-      items: [{ bookingItemId: item.id, imageId: 700 }],
-      confirmCashReceived: true,
+      items: [
+        {
+          bookingItemId: item.id,
+          photo: new File(['img'], 'saw.jpg', { type: 'image/jpeg' }),
+        },
+      ],
     });
     expect(db.findById('bookings', 9).status).toBe('ACTIVE');
 

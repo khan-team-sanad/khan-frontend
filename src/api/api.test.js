@@ -222,7 +222,7 @@ describe('serverClock', () => {
 describe('endpoints and query keys', () => {
   it('builds encoded paths', () => {
     expect(endpoints.bookings.cancel(42)).toBe('/bookings/42/cancel');
-    expect(endpoints.admin.handoverPreview('a b')).toBe('/admin/bookings/a%20b/handover/preview');
+    expect(endpoints.admin.itemReturn('a b', 3)).toBe('/admin/bookings/a%20b/items/3/return');
   });
 
   it('keeps the §5.4 key shapes', () => {

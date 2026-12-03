@@ -33,6 +33,7 @@ import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { bookingSections } from '@/utils/bookingBreakdown';
 
 function Panel({ title, icon: Icon, children }) {
   return (
@@ -61,37 +62,6 @@ function Row({ label, children }) {
  * lines and, if cancelled, why and when. Only the timestamps stored on the booking are shown
  * (the full history is deferred, §2.4). No «extend» anywhere (C37).
  */
-/** Price sections from the booking's lines, every amount as the server sent it (R3). */
-function bookingSections(b) {
-  const line = (key, label, amount) => ({ id: key, label, amount });
-  const withProtection = b.items.filter((i) => i.protectionFeeAtBooking);
-  return [
-    {
-      id: 'rent',
-      title: 'الإيجار',
-      lines: b.items.map((i) => line(`r-${i.id}`, i.toolName, i.priceAtBooking)),
-    },
-    {
-      id: 'deposits',
-      title: 'الودائع (تُسترد عند الإرجاع السليم)',
-      lines: b.items.map((i) => line(`d-${i.id}`, i.toolName, i.depositAmountAtBooking)),
-    },
-    {
-      id: 'protection',
-      title: 'رسوم الحماية (غير مستردة)',
-      lines: withProtection.map((i) => line(`p-${i.id}`, i.toolName, i.protectionFeeAtBooking)),
-    },
-    {
-      id: 'delivery',
-      title: 'التوصيل والاستلام',
-      lines: [
-        b.delivery?.deliveryAmount ? line('del', 'التوصيل', b.delivery.deliveryAmount) : null,
-        b.delivery?.collectionAmount ? line('col', 'الاستلام', b.delivery.collectionAmount) : null,
-      ].filter(Boolean),
-    },
-  ].filter((section) => section.lines.length);
-}
-
 export default function BookingDetailsPage() {
   const { id } = useParams();
   const query = useBooking(id);

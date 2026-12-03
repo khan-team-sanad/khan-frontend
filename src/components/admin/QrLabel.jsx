@@ -1,31 +1,55 @@
-import { QRCodeSVG } from 'qrcode.react';
 import { Printer } from 'lucide-react';
-import { paths } from '@/routes/routePaths';
+import { useSafetyQr } from '@/hooks/queries/useAdminManage';
 import { Logo } from '@/components/layout/Logo';
 import { Button } from '@/components/ui/Button';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 /**
- * Printable tool card (P7.10, G5): the QR opens /tools/:id/safety straight on the video,
- * without signing in (م-20). Printing hides everything but the card (`.print-area`).
+ * Printable tool card (P7.10, G5, C86): the QR image is the backend's
+ * (GET /admin/tools/:id/safety-video-qr) and opens the tool's safety video. Printing hides
+ * everything but the card (`.print-area`).
  *
  * @param {{ toolId: any, toolName: string }} props
  */
 export function QrLabel({ toolId, toolName }) {
-  const url = `${window.location.origin}${paths.toolSafety(toolId)}`;
+  const qr = useSafetyQr(toolId);
+
+  if (qr.isPending) {
+    return (
+      <div role="status" aria-busy="true" className="mx-auto w-[300px]">
+        <span className="sr-only">جارٍ تجهيز رمز QR…</span>
+        <Skeleton className="h-[340px] rounded-card" />
+      </div>
+    );
+  }
+  if (qr.isError) {
+    return (
+      <ErrorState
+        title="تعذّر تحميل رمز QR"
+        error={qr.error}
+        onRetry={() => qr.refetch()}
+        retrying={qr.isFetching}
+      />
+    );
+  }
+
   return (
     <div className="space-y-4">
       <div className="print-area mx-auto flex w-[300px] flex-col items-center gap-3 rounded-card border-2 border-ink bg-white p-5 text-center">
         <Logo variant="mark" className="h-10 text-ink" />
         <p className="text-heading">{toolName}</p>
-        <QRCodeSVG
-          value={url}
-          size={180}
-          level="M"
-          marginSize={1}
-          title={`فيديو الاستخدام الآمن: ${toolName}`}
+        <img
+          src={qr.data.src}
+          alt={`رمز QR لفيديو الاستخدام الآمن: ${toolName}`}
+          width={180}
+          height={180}
+          className="h-[180px] w-[180px]"
         />
         <p className="text-caption">امسح الرمز لمشاهدة فيديو الاستخدام الآمن</p>
-        <p className="ltr-nums break-all text-[10px] text-ink-muted">{url}</p>
+        {qr.data.safetyVideoUrl ? (
+          <p className="ltr-nums break-all text-[10px] text-ink-muted">{qr.data.safetyVideoUrl}</p>
+        ) : null}
       </div>
       <div className="flex justify-center">
         <Button

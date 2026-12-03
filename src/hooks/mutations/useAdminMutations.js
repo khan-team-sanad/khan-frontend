@@ -1,8 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { qk } from '@/api/queryKeys';
 import { adminService } from '@/services/admin.service';
-import { mediaService } from '@/services/media.service';
-import { compressImage } from '@/utils/compressImage';
 
 /**
  * Admin booking actions. Each one caches the returned booking and invalidates what it
@@ -30,34 +28,25 @@ function useBookingAction(id, mutationFn) {
 export const useSetDriver = (id) =>
   useBookingAction(id, (body) => adminService.setDriver(id, body));
 export const useHandover = (id) => useBookingAction(id, (body) => adminService.handover(id, body));
-export const useReturnBooking = (id) =>
-  useBookingAction(id, (body) => adminService.returnBooking(id, body));
+export const useReturnItem = (id) =>
+  useBookingAction(id, (body) => adminService.returnItem(id, body));
+export const useMarkLost = (id) => useBookingAction(id, (body) => adminService.markLost(id, body));
 export const useAdminCancel = (id) =>
   useBookingAction(id, (reason) => adminService.cancel(id, reason));
 export const useNoShow = (id) => useBookingAction(id, () => adminService.noShow(id));
 
-/** Previews are reads with a body: mutations without cache side effects. */
-export const useHandoverPreview = (id) =>
-  useMutation({ mutationFn: (body) => adminService.handoverPreview(id, body) });
-export const useReturnPreview = (id) =>
-  useMutation({ mutationFn: (body) => adminService.returnPreview(id, body) });
-
-/** C64: record a technician payout (the amount is the server's). */
-export function useTechPayout() {
+/** Technician payouts and reopening (C18, C64): amounts are the server's. */
+function useTechAction(mutationFn) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (requestId) => adminService.techPayout(requestId),
+    mutationFn,
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'techRequests'] });
       queryClient.invalidateQueries({ queryKey: ['admin', 'payments'] });
+      queryClient.invalidateQueries({ queryKey: qk.admin.dashboard });
     },
   });
 }
-
-/** Compress then upload a photo (C69). */
-export function useUploadMedia() {
-  return useMutation({
-    mutationFn: async ({ file, onProgress }) =>
-      mediaService.upload(await compressImage(file), { onProgress }),
-  });
-}
+/** @returns mutation of {{ technicianId: any, assignmentIds?: any[] }} */
+export const usePayTechnician = () => useTechAction((input) => adminService.payTechnician(input));
+export const useReopenAssignment = () => useTechAction((id) => adminService.reopenAssignment(id));

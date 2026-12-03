@@ -4,10 +4,15 @@ import { HandCoins, Wallet } from 'lucide-react';
 import { ROLES } from '@/constants/roles';
 import { EARNING_STATUS } from '@/constants/earningStatus';
 import { STATUS_DOMAIN } from '@/constants/statusStyles';
-import { useAdminUsers, useEarnings, usePayoutEarnings } from '@/hooks/queries/useAdminManage';
+import {
+  useAdminUsers,
+  useEarnings,
+  useOwnerBalances,
+  usePayOwner,
+} from '@/hooks/queries/useAdminManage';
 import { toast } from '@/store/uiStore';
 import { formatDate } from '@/utils/formatDate';
-import { formatNumber, formatPrice } from '@/utils/formatPrice';
+import { formatNumber } from '@/utils/formatPrice';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { DataTable, FilterBar, filterControl } from '@/components/admin/DataTable';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
@@ -16,10 +21,49 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 import { Button } from '@/components/ui/Button';
 import { Pagination } from '@/components/ui/Pagination';
 
+/** Each owner's unpaid balance (GET /admin/owner-earnings/balances), with «صرف الكل». */
+function OwnerBalances({ onPayAll }) {
+  const query = useOwnerBalances();
+  const owed = (query.data ?? []).filter((b) => b.pendingTotal);
+  if (!owed.length) return null;
+  return (
+    <section
+      aria-labelledby="owner-balances-title"
+      className="mb-5 rounded-card border border-stone-line/70 bg-white p-4 shadow-soft"
+    >
+      <h2 id="owner-balances-title" className="mb-3 flex items-center gap-2 font-bold">
+        <Wallet aria-hidden="true" className="h-5 w-5 text-teal-700" />
+        مستحقات غير مصروفة
+      </h2>
+      <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
+        {owed.map((b) => (
+          <li
+            key={b.userId}
+            className="flex items-center justify-between gap-3 rounded-control bg-stone/60 px-4 py-3"
+          >
+            <span className="min-w-0">
+              <span className="block truncate font-semibold">{b.fullName ?? '—'}</span>
+              <PriceDisplay amount={b.pendingTotal} size="sm" className="font-bold text-ink" />
+            </span>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => onPayAll(b)}
+              startIcon={<HandCoins aria-hidden="true" className="h-4 w-4" />}
+            >
+              صرف الكل
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /**
  * Owner earnings (P7.7, C59, C60, C62): filter by owner and status, select PENDING rows of
- * one owner, and pay them out in one atomic step. The payout amount is the server's: the
- * screen never adds up earnings (R3); the result names the paid amount.
+ * one owner, and pay them out in one atomic step (POST /admin/owner-earnings/pay), or an owner's
+ * whole balance. The amounts are the server's: the screen never adds up earnings (R3).
  */
 export default function AdminEarningsPage() {
   const [params, setParams] = useSearchParams();
@@ -28,9 +72,10 @@ export default function AdminEarningsPage() {
   const page = Number.parseInt(params.get('page') ?? '1', 10) || 1;
   const query = useEarnings({ ownerId, status, page });
   const owners = useAdminUsers({ role: ROLES.OWNER, pageSize: 100 });
-  const payout = usePayoutEarnings();
+  const payout = usePayOwner();
   const [selected, setSelected] = useState([]);
-  const [confirming, setConfirming] = useState(false);
+  // { ownerId, ownerName, earningIds?, amount? }: the selection, or one owner's whole balance.
+  const [confirming, setConfirming] = useState(null);
 
   const rows = query.data?.items ?? [];
   const selectedRows = rows.filter((r) => selected.includes(r.id));
@@ -53,6 +98,12 @@ export default function AdminEarningsPage() {
       <AdminPageHeader
         title="أرباح المالكين"
         subtitle="الربح يُستحق عند تسليم الأداة، بنسبة المالك من إيجار السطر."
+      />
+      <OwnerBalances
+        onPayAll={(b) => {
+          payout.reset();
+          setConfirming({ ownerId: b.userId, ownerName: b.fullName, amount: b.pendingTotal });
+        }}
       />
       <FilterBar>
         <label className="space-y-1">
@@ -97,7 +148,11 @@ export default function AdminEarningsPage() {
             variant="secondary"
             onClick={() => {
               payout.reset();
-              setConfirming(true);
+              setConfirming({
+                ownerId: selectedOwner,
+                ownerName: selectedRows[0]?.ownerName,
+                earningIds: selected,
+              });
             }}
             disabled={payout.isPending}
             startIcon={<HandCoins aria-hidden="true" className="h-4 w-4" />}
@@ -139,7 +194,13 @@ export default function AdminEarningsPage() {
             header: 'الأداة والقطعة',
             cell: (r) => (
               <span className="text-caption">
-                {r.toolName} · <bdi className="ltr-nums">{r.unitCode}</bdi>
+                {r.toolName}
+                {r.unitCode && r.unitCode !== '—' ? (
+                  <>
+                    {' · '}
+                    <bdi className="ltr-nums">{r.unitCode}</bdi>
+                  </>
+                ) : null}
               </span>
             ),
           },
@@ -152,7 +213,11 @@ export default function AdminEarningsPage() {
             key: 'rate',
             header: 'النسبة',
             cell: (r) => (
-              <span className="ltr-nums text-caption">{r.commissionRateAtBooking}%</span>
+              <span className="ltr-nums text-caption">
+                {typeof r.commissionRateAtBooking === 'number'
+                  ? `${r.commissionRateAtBooking}%`
+                  : '—'}
+              </span>
             ),
           },
           {
@@ -197,25 +262,36 @@ export default function AdminEarningsPage() {
       {confirming ? (
         <ConfirmDialog
           open
-          onClose={() => setConfirming(false)}
+          onClose={() => setConfirming(null)}
           onConfirm={() =>
-            payout.mutate(selected, {
-              onSuccess: (r) => {
-                toast.success(
-                  'سُجّل الصرف',
-                  `${formatNumber(r.paidCount)} أرباح · ${formatPrice(r.payment.amount)}`,
-                );
-                setSelected([]);
-                setConfirming(false);
+            payout.mutate(
+              { ownerId: confirming.ownerId, earningIds: confirming.earningIds },
+              {
+                onSuccess: () => {
+                  toast.success('سُجّل الصرف', confirming.ownerName ?? undefined);
+                  setSelected([]);
+                  setConfirming(null);
+                },
               },
-            })
+            )
           }
-          title="صرف الأرباح المحددة؟"
-          description={`تتحول ${formatNumber(selected.length)} أرباح لـ ${selectedRows[0]?.ownerName ?? ''} إلى «مدفوع»، وتُسجَّل حركة «صرف للمالك» بالمبلغ الذي يحسبه الخادم.`}
+          title={confirming.earningIds ? 'صرف الأرباح المحددة؟' : 'صرف كل المستحق؟'}
+          description={
+            confirming.earningIds
+              ? `تتحول ${formatNumber(confirming.earningIds.length)} أرباح لـ ${confirming.ownerName ?? ''} إلى «مدفوع»، وتُسجَّل حركة «صرف للمالك» بالمبلغ الذي يحسبه الخادم.`
+              : `تتحول كل أرباح ${confirming.ownerName ?? ''} المستحقة إلى «مدفوع»، وتُسجَّل حركة «صرف للمالك».`
+          }
           confirmLabel="سلّمت المبلغ للمالك"
           loading={payout.isPending}
           error={payout.error}
-        />
+        >
+          {typeof confirming.amount === 'number' ? (
+            <div className="flex items-center justify-between rounded-control bg-teal-50 p-4">
+              <span className="font-bold">المبلغ (من الخادم)</span>
+              <PriceDisplay amount={confirming.amount} size="lg" className="text-ink" />
+            </div>
+          ) : null}
+        </ConfirmDialog>
       ) : null}
     </div>
   );

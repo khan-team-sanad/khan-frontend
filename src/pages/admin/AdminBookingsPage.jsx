@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom';
-import { Building2, CalendarSearch, Search, Truck, X } from 'lucide-react';
+import { AlarmClock, Building2, CalendarSearch, Search, Truck, X } from 'lucide-react';
 import { BOOKING_STATUS } from '@/constants/bookingStatus';
 import { DELIVERY_METHOD } from '@/constants/deliveryMethod';
 import { RETURN_METHOD } from '@/constants/returnMethod';
@@ -8,6 +8,7 @@ import { paths } from '@/routes/routePaths';
 import { useAdminBookings } from '@/hooks/queries/useAdmin';
 import { useDebounce } from '@/hooks/ui/useDebounce';
 import { formatDate } from '@/utils/formatDate';
+import { rentalScheduleText } from '@/utils/rentalSchedule';
 import { formatNumber } from '@/utils/formatPrice';
 import { cn } from '@/utils/cn';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
@@ -18,7 +19,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { Pagination } from '@/components/ui/Pagination';
 import { Skeleton } from '@/components/ui/Skeleton';
 
-const FILTERS = ['status', 'from', 'to', 'code', 'phone'];
+const FILTERS = ['status', 'deliveryMethod', 'overdue', 'from', 'to', 'search'];
 const control =
   'min-h-10 rounded-control border border-stone-line bg-white px-3 text-body outline-none transition focus:border-teal-700';
 
@@ -27,14 +28,21 @@ function pageFrom(value) {
   return Number.isInteger(n) && n > 0 ? n : 1;
 }
 
-/** Bookings table (P6.2): status, date range, code and phone filters live in the URL. */
+/**
+ * Bookings table (P6.2) on GET /admin/bookings: status, delivery method, overdue, date range
+ * and one search box (code or phone, the backend's `search`) live in the URL.
+ */
 export default function AdminBookingsPage() {
   const [params, setParams] = useSearchParams();
   const values = Object.fromEntries(FILTERS.map((k) => [k, params.get(k) ?? '']));
   const page = pageFrom(params.get('page'));
-  const code = useDebounce(values.code, 300);
-  const phone = useDebounce(values.phone, 300);
-  const query = useAdminBookings({ ...values, code, phone, page });
+  const search = useDebounce(values.search, 300);
+  const query = useAdminBookings({
+    ...values,
+    overdue: values.overdue === '1',
+    search: search.trim(),
+    page,
+  });
 
   const set = (key, value) =>
     setParams(
@@ -45,7 +53,7 @@ export default function AdminBookingsPage() {
         next.delete('page');
         return next;
       },
-      { replace: key === 'code' || key === 'phone' },
+      { replace: key === 'search' },
     );
   const anyFilter = FILTERS.some((k) => values[k]);
 
@@ -73,6 +81,21 @@ export default function AdminBookingsPage() {
           </select>
         </label>
         <label className="space-y-1">
+          <span className="block text-caption text-ink-muted">التسليم</span>
+          <select
+            value={values.deliveryMethod}
+            onChange={(e) => set('deliveryMethod', e.target.value)}
+            className={control}
+          >
+            <option value="">الكل</option>
+            {DELIVERY_METHOD.values.map((m) => (
+              <option key={m} value={m}>
+                {DELIVERY_METHOD.label(m)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="space-y-1">
           <span className="block text-caption text-ink-muted">من تاريخ</span>
           <input
             type="date"
@@ -93,31 +116,31 @@ export default function AdminBookingsPage() {
           />
         </label>
         <label className="space-y-1">
-          <span className="block text-caption text-ink-muted">رمز الحجز</span>
+          <span className="block text-caption text-ink-muted">رمز الحجز أو هاتف الزبون</span>
           <span className="relative block">
             <Search
               aria-hidden="true"
               className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
             />
             <input
-              value={values.code}
-              onChange={(e) => set('code', e.target.value)}
-              placeholder="KH-1004"
+              type="search"
+              value={values.search}
+              onChange={(e) => set('search', e.target.value)}
+              placeholder="KH-1004 أو 09…"
               dir="ltr"
-              className={cn(control, 'w-40 ps-9')}
+              className={cn(control, 'w-56 ps-9')}
             />
           </span>
         </label>
-        <label className="space-y-1">
-          <span className="block text-caption text-ink-muted">هاتف الزبون</span>
+        <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-control border border-stone-line bg-white px-3">
           <input
-            value={values.phone}
-            onChange={(e) => set('phone', e.target.value)}
-            placeholder="09…"
-            dir="ltr"
-            inputMode="tel"
-            className={cn(control, 'w-40')}
+            type="checkbox"
+            checked={values.overdue === '1'}
+            onChange={(e) => set('overdue', e.target.checked ? '1' : '')}
+            className="h-4 w-4 accent-teal-700"
           />
+          <AlarmClock aria-hidden="true" className="h-4 w-4 text-status-danger" />
+          المتأخرة فقط
         </label>
         {anyFilter ? (
           <button
@@ -162,19 +185,13 @@ export default function AdminBookingsPage() {
             <table className="w-full min-w-[960px] text-start">
               <thead className="bg-stone/70 text-caption text-ink-muted">
                 <tr>
-                  {[
-                    'الرمز',
-                    'الزبون',
-                    'البداية',
-                    'النهاية',
-                    'التسليم',
-                    'الحالة',
-                    'نقداً عند التسليم',
-                  ].map((h) => (
-                    <th key={h} scope="col" className="px-4 py-3 text-start font-semibold">
-                      {h}
-                    </th>
-                  ))}
+                  {['الرمز', 'الزبون', 'الإيجار', 'النهاية', 'التسليم', 'الحالة', 'المبلغ'].map(
+                    (h) => (
+                      <th key={h} scope="col" className="px-4 py-3 text-start font-semibold">
+                        {h}
+                      </th>
+                    ),
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-line/60">
@@ -182,6 +199,8 @@ export default function AdminBookingsPage() {
                   const driver =
                     b.deliveryMethod === DELIVERY_METHOD.DELIVERY ||
                     b.returnMethod === RETURN_METHOD.COLLECTION;
+                  const amount =
+                    b.status === BOOKING_STATUS.CONFIRMED ? b.amountDueAtHandover : b.rentalTotal;
                   return (
                     <tr key={b.id} className="transition hover:bg-teal-50/40">
                       <td className="px-4 py-3">
@@ -194,15 +213,22 @@ export default function AdminBookingsPage() {
                       </td>
                       <td className="px-4 py-3">
                         <span className="block font-semibold">{b.customer.fullName ?? '—'}</span>
-                        <span className="ltr-nums block text-caption font-normal text-ink-muted">
-                          {b.customer.phone}
-                        </span>
+                        {b.customer.phone ? (
+                          <span className="ltr-nums block text-caption font-normal text-ink-muted">
+                            {b.customer.phone}
+                          </span>
+                        ) : null}
                       </td>
                       <td className="px-4 py-3 text-caption font-normal">
-                        {formatDate(b.startTime)}
+                        {rentalScheduleText(b)}
                       </td>
                       <td className="px-4 py-3 text-caption font-normal">
-                        {formatDate(b.endTime)}
+                        {b.endTime ? formatDate(b.endTime) : '—'}
+                        {b.isOverdue ? (
+                          <span className="ms-2 rounded-full bg-status-dangerBg px-2 py-0.5 text-status-danger">
+                            متأخر
+                          </span>
+                        ) : null}
                       </td>
                       <td className="px-4 py-3">
                         <span
@@ -221,11 +247,12 @@ export default function AdminBookingsPage() {
                         <StatusBadge domain={STATUS_DOMAIN.BOOKING} value={b.status} />
                       </td>
                       <td className="px-4 py-3">
-                        <PriceDisplay
-                          amount={b.payableAtHandover}
-                          size="sm"
-                          className="font-bold text-ink"
-                        />
+                        {/* Before handover: what is due in cash; afterwards: the rental total. */}
+                        {typeof amount === 'number' ? (
+                          <PriceDisplay amount={amount} size="sm" className="font-bold text-ink" />
+                        ) : (
+                          '—'
+                        )}
                       </td>
                     </tr>
                   );

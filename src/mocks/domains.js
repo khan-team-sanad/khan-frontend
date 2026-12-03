@@ -21,15 +21,12 @@ export const MOCK_DOMAINS = Object.freeze({
     '/admin/packages',
     '/admin/settings',
   ],
-  /** Daily operations and money: not on the backend yet (no bookings there). */
+  /** Daily operations and money (khan-api Full §5, §7, §9, §10). */
   operations: [
-    '/admin/dashboard',
     '/admin/bookings',
-    '/admin/technician-requests',
+    '/admin/technician-assignments',
     '/admin/owner-earnings',
-    '/admin/payments',
-    '/admin/units',
-    '/media',
+    '/payments',
   ],
   technician: ['/technician-requests'],
   owner: ['/owner-earnings'],

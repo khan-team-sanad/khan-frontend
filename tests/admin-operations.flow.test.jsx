@@ -7,26 +7,27 @@ import { adminService } from '@/services/admin.service';
 import { renderApp, signInAs } from './renderApp';
 
 /**
- * P6 acceptance criteria (CLAUDE.md §7, P6) on the admin screens and the mock server.
- * Seed scenario (رنا): B4 CONFIRMED today (grinder), B5 ACTIVE with delivery + collection,
- * B6 ACTIVE overdue, B7 RETURNED with a COMPLETED unpaid technician visit, B8 CONFIRMED with an
- * OPEN technician request, B9 CONFIRMED started 1 h ago with an UNFULFILLED request.
+ * P6 acceptance criteria on the backend's contract (khan-api Full §5, §7, 2026-12-03), run
+ * on the mock server. Seed scenario (رنا): B4 CONFIRMED (grinder), B5 ACTIVE with delivery +
+ * collection ending soon, B6 ACTIVE overdue with protection, B7 RETURNED with a COMPLETED
+ * unpaid technician visit, B8 and B9 CONFIRMED with OPEN technician requests.
  */
 const ADMIN = '0900000000';
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const photo = () => new File(['fake-image'], 'photo.jpg', { type: 'image/jpeg' });
+const LOCATION = { lat: 33.52, lng: 36.276, addressText: 'المزرعة' };
 
 /**
- * An ACTIVE booking of the drill (daily 240) that ended `lateMs` ago, handed over at its start.
- * @param {{ lateMs?: number, protection?: boolean, items?: object[], returnMethod?: string, location?: object }} options
+ * An ACTIVE booking of the drill (daily 240) that ended `lateMs` ago. COLLECTION by default,
+ * so a test can send the driver's exact pickup time (C56) and stay clear of hour boundaries.
+ * @param {{ lateMs?: number, protection?: boolean, items?: object[], returnMethod?: string }} options
  */
 function activeBooking({
   lateMs = 0,
   protection = false,
   items = [{ kind: 'TOOL', id: 1 }],
-  returnMethod = 'SELF',
-  location,
+  returnMethod = 'COLLECTION',
 } = {}) {
   const tomorrow = new Date(mockClock.nowMs() + 24 * HOUR);
   tomorrow.setUTCHours(7, 0, 0, 0);
@@ -37,45 +38,39 @@ function activeBooking({
     duration: 1,
     deliveryMethod: 'PICKUP',
     returnMethod,
-    ...(location ? { location } : {}),
+    ...(returnMethod === 'COLLECTION' ? { location: LOCATION } : {}),
     protectionSelected: protection,
     technicianRequested: false,
   });
   if (error) throw new Error(error.message);
   const end = mockClock.nowMs() - lateMs;
-  const start = end - 24 * HOUR;
   db.update('bookings', booking.id, {
     status: 'ACTIVE',
-    startTime: new Date(start).toISOString(),
+    startTime: new Date(end - 24 * HOUR).toISOString(),
     endTime: new Date(end).toISOString(),
   });
-  db.filter('bookingItems', (i) => i.bookingId === booking.id).forEach((i) =>
-    db.insert('inspections', {
-      bookingItemId: i.id,
-      handoverImageUrl: 'x',
-      handoverAt: new Date(start).toISOString(),
-    }),
-  );
   return db.findById('bookings', booking.id);
 }
 
-function returnBody(booking, damage, at = new Date(mockClock.nowMs()).toISOString()) {
-  const items = db.filter('bookingItems', (i) => i.bookingId === booking.id);
-  return {
-    items: items.map((i, idx) => ({
-      bookingItemId: i.id,
-      actualReturnTime: at,
-      damageLevel: Array.isArray(damage) ? damage[idx] : damage,
-    })),
-  };
-}
+const linesOf = (booking) => db.filter('bookingItems', (i) => i.bookingId === booking.id);
 
-describe('P6-1: handover needs a photo per tool; then ACTIVE and units RENTED (C5, C69)', () => {
+/** Records the return of one line through the service, as the screen does. */
+const returnLine = (booking, item, damageLevel, actualReturnTime) =>
+  adminService.returnItem(booking.id, {
+    itemId: item.id,
+    damageLevel,
+    actualReturnTime,
+    photo: photo(),
+  });
+
+describe('P6-1: handover needs a photo per tool; then ACTIVE and units RENTED (C5, C69, C93)', () => {
   it('blocks without a photo, then hands over and records the cash movements', async () => {
     signInAs(ADMIN);
     const { user } = renderApp('/admin/bookings/4');
     await user.click(await screen.findByRole('button', { name: 'بدء التسليم' }));
-    expect(await screen.findByText('حركة «إيجار»')).toBeTruthy();
+    // The amount due is the server's (amountDueAtHandover): rent 60 + deposit 800.
+    const due = await screen.findByRole('region', { name: 'المطلوب عند التسليم' });
+    expect(within(due).getByText('860 ل.س')).toBeTruthy();
     const confirm = screen.getByRole('button', { name: 'تأكيد التسليم' });
 
     await user.click(confirm);
@@ -83,12 +78,14 @@ describe('P6-1: handover needs a photo per tool; then ACTIVE and units RENTED (C
     expect(db.findById('bookings', 4).status).toBe('CONFIRMED');
 
     await user.upload(screen.getByLabelText('صورة تسليم جلاخة زاوية'), photo());
-    expect(await screen.findByText('رُفعت الصورة')).toBeTruthy();
+    expect(await screen.findByText('الصورة جاهزة')).toBeTruthy();
     await user.click(screen.getByRole('checkbox', { name: /استلمت المبلغ نقداً/ }));
     await user.click(confirm);
 
     await waitFor(() => expect(db.findById('bookings', 4).status).toBe('ACTIVE'));
     expect(db.findById('toolUnits', 8).status).toBe('RENTED');
+    // The rental clock starts at handover (C93).
+    expect(Date.parse(db.findById('bookings', 4).startTime)).toBeGreaterThan(Date.now() - HOUR);
     const types = db.filter('payments', (p) => p.bookingId === 4).map((p) => [p.type, p.amount]);
     expect(types).toEqual([
       ['RENT', 60],
@@ -100,26 +97,44 @@ describe('P6-1: handover needs a photo per tool; then ACTIVE and units RENTED (C
   it('the server refuses a handover without photos (R10)', async () => {
     signInAs(ADMIN);
     await expect(
-      adminService.handover(4, {
-        items: [{ bookingItemId: 4, imageId: 999 }],
-        confirmCashReceived: true,
-      }),
-    ).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+      adminService.handover(4, { items: [{ bookingItemId: 4, photo: undefined }] }),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(db.findById('bookings', 4).status).toBe('CONFIRMED');
   });
 });
 
-describe('P6-2: settlement figures are the server’s; no field to type a refund (§2.4)', () => {
-  it('shows the previewed late fee and refund and has no amount input', async () => {
+describe('P6-2: return one copy at a time; the figures are the server’s (§2.4, C72)', () => {
+  it('records a line, shows the server’s late fee and refund, and has no amount input', async () => {
     signInAs(ADMIN);
     const { user } = renderApp('/admin/bookings/6');
     await user.click(await screen.findByRole('button', { name: 'تسجيل الإرجاع' }));
-    await user.click(await screen.findByRole('radio', { name: 'سليمة' }));
-    const panel = await screen.findByRole('region', { name: 'التسوية كما حسبها الخادم' });
-    // B6: daily 450, a little over 3 h late → every started hour counts (C35): 4 × 450 / 24 = 75.
-    expect(within(panel).getAllByText('75 ل.س').length).toBeGreaterThan(0);
-    expect(within(panel).getAllByText('2,500 ل.س').length).toBeGreaterThan(0);
     expect(screen.queryByRole('spinbutton')).toBeNull();
     expect(screen.queryByLabelText(/مبلغ|استرداد/)).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'تسجيل إرجاع هذه الأداة' }));
+    expect(await screen.findByText('اختر مستوى الضرر.')).toBeTruthy();
+    expect(screen.getByText('صورة الإرجاع مطلوبة.')).toBeTruthy();
+
+    await user.click(screen.getByRole('radio', { name: 'ضرر بسيط' }));
+    await user.upload(screen.getByLabelText('صورة إرجاع آلة تلميع أرضيات'), photo());
+    await screen.findByText('الصورة جاهزة');
+    await user.click(screen.getByRole('button', { name: 'تسجيل إرجاع هذه الأداة' }));
+
+    await waitFor(() => expect(db.findById('bookings', 6).status).toBe('RETURNED'));
+    expect(db.findById('toolUnits', 11).status).toBe('AVAILABLE');
+    // B6: daily 450, a little over 3 h late → every started hour counts (C35): 4 × 450 / 24 = 75.
+    // MINOR with protection (B6 has it): full refund.
+    const moves = db.filter(
+      'payments',
+      (p) => p.bookingId === 6 && ['LATE_FEE', 'DEPOSIT_REFUND'].includes(p.type),
+    );
+    expect(moves.map((p) => [p.type, p.amount])).toEqual([
+      ['LATE_FEE', 75],
+      ['DEPOSIT_REFUND', 2500],
+    ]);
+    expect(await screen.findByText('أُغلقت كل أدوات الحجز.')).toBeTruthy();
+    expect(screen.getAllByText('75 ل.س').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('2,500 ل.س').length).toBeGreaterThan(0);
   });
 });
 
@@ -134,8 +149,8 @@ describe('P6-3: late fee on requirements §2.5 data (daily 240)', () => {
     const b = activeBooking({ lateMs });
     // Exactly end + lateness, so elapsed test time cannot cross an hour boundary.
     const at = new Date(Date.parse(b.endTime) + lateMs).toISOString();
-    const preview = await adminService.returnPreview(b.id, returnBody(b, 'NONE', at));
-    expect(preview.items[0].lateFee).toBe(fee);
+    const view = await returnLine(b, linesOf(b)[0], 'NONE', at);
+    expect(view.items[0].lateFee).toBe(fee);
   });
 });
 
@@ -148,8 +163,8 @@ describe('P6-4 and P6-5: deposit refund by damage and protection (C13, C23)', ()
   ])('protection %s + %s → refund %i', async (protection, damage, refund) => {
     signInAs(ADMIN);
     const b = activeBooking({ protection });
-    const preview = await adminService.returnPreview(b.id, returnBody(b, damage));
-    expect(preview.items[0].depositRefund).toBe(refund);
+    const view = await returnLine(b, linesOf(b)[0], damage);
+    expect(view.items[0].depositRefund).toBe(refund);
   });
 
   it('a three-tool package with one tool damaged keeps only that deposit', async () => {
@@ -164,28 +179,38 @@ describe('P6-4 and P6-5: deposit refund by damage and protection (C13, C23)', ()
     [1, 5, 7].forEach((toolId) => db.insert('packageTools', { packageId: 50, toolId }));
     signInAs(ADMIN);
     const b = activeBooking({ items: [{ kind: 'PACKAGE', id: 50 }] });
-    const preview = await adminService.returnPreview(
-      b.id,
-      returnBody(b, ['NONE', 'MAJOR', 'NONE']),
-    );
-    expect(preview.items.map((i) => i.depositRefund)).toEqual([1000, 0, 800]);
-    expect(preview.depositToRefund).toBe(1800);
+    const lines = linesOf(b);
+    await returnLine(b, lines[0], 'NONE');
+    await returnLine(b, lines[1], 'MAJOR');
+    const view = await returnLine(b, lines[2], 'NONE');
+    expect(view.items.map((i) => i.depositRefund)).toEqual([1000, 0, 800]);
+    expect(view.status).toBe('RETURNED');
+  });
+
+  it('the booking stays ACTIVE until its last copy is closed (C72)', async () => {
+    signInAs(ADMIN);
+    const b = activeBooking({
+      items: [
+        { kind: 'TOOL', id: 1 },
+        { kind: 'TOOL', id: 1 },
+      ],
+    });
+    const view = await returnLine(b, linesOf(b)[0], 'NONE');
+    expect(view.status).toBe('ACTIVE');
+    expect(view.items.map((i) => i.closed)).toEqual([true, false]);
   });
 });
 
 describe('P6-6: COLLECTION accepts an earlier return time (C56)', () => {
   it('the form offers the time for COLLECTION and the server accepts an earlier one', async () => {
     signInAs(ADMIN);
-    const b = activeBooking({
-      lateMs: 2 * HOUR,
-      returnMethod: 'COLLECTION',
-      location: { lat: 33.52, lng: 36.276, addressText: 'المزرعة' },
-    });
+    const b = activeBooking({ lateMs: 2 * HOUR });
     const earlier = new Date(Date.parse(b.endTime) - 30 * MINUTE).toISOString();
-    const preview = await adminService.returnPreview(b.id, returnBody(b, 'NONE', earlier));
-    expect(preview.items[0]).toMatchObject({ lateMinutes: 0, lateFee: 0 });
+    const view = await returnLine(b, linesOf(b)[0], 'NONE', earlier);
+    expect(view.items[0]).toMatchObject({ lateFee: 0, actualReturnTime: earlier });
 
-    const { user } = renderApp(`/admin/bookings/${b.id}`);
+    const other = activeBooking();
+    const { user } = renderApp(`/admin/bookings/${other.id}`);
     await user.click(await screen.findByRole('button', { name: 'تسجيل الإرجاع' }));
     expect(await screen.findByText('وقت الاستلام الفعلي')).toBeTruthy();
     expect(screen.getByText(/يمكن أن يكون أبكر من الآن/)).toBeTruthy();
@@ -198,60 +223,18 @@ describe('P6-6: COLLECTION accepts an earlier return time (C56)', () => {
     expect(await screen.findByText(/^الآن ·/)).toBeTruthy();
   });
 
-  it('a full return: photo, damage, settlement → RETURNED, unit back AVAILABLE', async () => {
-    signInAs(ADMIN);
-    const { user } = renderApp('/admin/bookings/6');
-    await user.click(await screen.findByRole('button', { name: 'تسجيل الإرجاع' }));
-    await user.click(await screen.findByRole('radio', { name: 'ضرر بسيط' }));
-    await user.upload(screen.getByLabelText('صورة إرجاع آلة تلميع أرضيات'), photo());
-    await screen.findByText('رُفعت الصورة');
-    await screen.findByRole('region', { name: 'التسوية كما حسبها الخادم' });
-    await user.click(screen.getByRole('checkbox', { name: /قبضت الغرامة وأعدت الوديعة/ }));
-    await user.click(screen.getByRole('button', { name: 'تأكيد الإرجاع' }));
-    await waitFor(() => expect(db.findById('bookings', 6).status).toBe('RETURNED'));
-    expect(db.findById('toolUnits', 11).status).toBe('AVAILABLE');
-    // MINOR with protection (B6 has it): full refund, recorded with the late fee.
-    const types = db.filter(
-      'payments',
-      (p) => p.bookingId === 6 && ['LATE_FEE', 'DEPOSIT_REFUND'].includes(p.type),
-    );
-    expect(types.map((p) => [p.type, p.amount])).toEqual([
-      ['LATE_FEE', 75],
-      ['DEPOSIT_REFUND', 2500],
-    ]);
-  });
-
-  it('MAJOR sends the unit to maintenance and lists its future bookings (OQ-23, C38)', async () => {
+  it('a lost copy keeps its deposit, the unit becomes LOST and the line closes', async () => {
     signInAs(ADMIN);
     const b = activeBooking();
-    const unitId = db.find('bookingItems', (i) => i.bookingId === b.id).toolUnitId;
-    // A future booking already on the same unit.
-    const later = createBooking(db.findById('users', 3), {
-      items: [
-        { kind: 'TOOL', id: 1 },
-        { kind: 'TOOL', id: 1 },
-      ],
-      rentalType: 'DAY',
-      startTime: new Date(mockClock.nowMs() + 3 * 24 * HOUR).toISOString(),
-      duration: 1,
-      deliveryMethod: 'PICKUP',
-      returnMethod: 'SELF',
-      protectionSelected: false,
-      technicianRequested: false,
-    }).booking;
-    db.insert('media', { id: 900, url: 'mock://x' });
-    const items = db.filter('bookingItems', (i) => i.bookingId === b.id);
-    const result = await adminService.returnBooking(b.id, {
-      items: items.map((i) => ({
-        bookingItemId: i.id,
-        actualReturnTime: new Date(mockClock.nowMs()).toISOString(),
-        damageLevel: 'MAJOR',
-        imageId: 900,
-      })),
-      confirmSettlement: true,
-    });
-    expect(db.findById('toolUnits', unitId).status).toBe('MAINTENANCE');
-    expect(result.affectedBookings.map((a) => a.code)).toContain(later.code);
+    const line = linesOf(b)[0];
+    const { user } = renderApp(`/admin/bookings/${b.id}`);
+    await user.click(await screen.findByRole('button', { name: 'تسجيل الإرجاع' }));
+    await user.click(await screen.findByRole('button', { name: 'مفقودة أو مسروقة' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'تسجيلها مفقودة' }));
+    await waitFor(() => expect(db.findById('bookings', b.id).status).toBe('RETURNED'));
+    expect(db.findById('toolUnits', line.toolUnitId).status).toBe('LOST');
+    expect(db.findById('bookingItems', line.id).depositRefund).toBe(0);
   });
 });
 
@@ -270,41 +253,39 @@ describe('P6-7: cancel cancels the technician request (C42); no-show frees the t
     expect(db.find('technicianAssignments', (t) => t.bookingId === 8).status).toBe('CANCELLED');
   });
 
-  it('no-show: NO_SHOW state, tools free again, counted for the customer', async () => {
+  it('no-show: cancelled as NO_SHOW, counted for the customer', async () => {
     signInAs(ADMIN);
-    const before = db.filter(
-      'bookings',
-      (b) => b.customerId === 8 && b.status === 'NO_SHOW',
-    ).length;
+    const before = db.findById('users', 8).noShowCount ?? 0;
     const { user } = renderApp('/admin/bookings/4');
     await user.click(await screen.findByRole('button', { name: 'لم يحضر الزبون' }));
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'تسجيل عدم الحضور' }));
-    await waitFor(() => expect(db.findById('bookings', 4).status).toBe('NO_SHOW'));
-    expect(db.filter('bookings', (b) => b.customerId === 8 && b.status === 'NO_SHOW')).toHaveLength(
-      before + 1,
-    );
+    await waitFor(() => expect(db.findById('bookings', 4).cancelReason).toBe('NO_SHOW'));
+    expect(db.findById('bookings', 4).status).toBe('CANCELLED');
+    expect(db.findById('users', 8).noShowCount).toBe(before + 1);
     expect(await screen.findByText('لا إجراءات متاحة لهذا الحجز في حالته الحالية.')).toBeTruthy();
   });
 
-  it('the server refuses a transition the state does not allow (INVALID_STATE)', async () => {
+  it('the server refuses an action the state does not allow (R10)', async () => {
     signInAs(ADMIN);
     await expect(adminService.cancel(5, 'CUSTOMER_REQUEST')).rejects.toMatchObject({
-      code: 'INVALID_STATE',
+      status: 400,
+      message: 'الإلغاء قبل التسليم فقط.',
     });
-    await expect(adminService.noShow(7)).rejects.toMatchObject({ code: 'INVALID_STATE' });
+    await expect(adminService.noShow(7)).rejects.toMatchObject({ status: 400 });
   });
 });
 
-describe('P6-8: UNFULFILLED for an OPEN request past the booking start (C17)', () => {
-  it('appears on the board and in the requests list', async () => {
+describe('P6-8: open technician requests on the board', () => {
+  it('appear on the board and link to the filtered list', async () => {
     signInAs(ADMIN);
     const { user } = renderApp('/admin');
-    const section = await screen.findByRole('region', { name: /طلبات فني لم تُنفّذ/ });
+    const section = await screen.findByRole('region', { name: /طلبات فني مفتوحة/ });
+    expect(within(section).getByText('KH-1008')).toBeTruthy();
     expect(within(section).getByText('KH-1009')).toBeTruthy();
     await user.click(within(section).getByRole('link', { name: 'كل الطلبات' }));
-    expect(await screen.findByText('لم يُنفّذ', { selector: 'span' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'KH-1009' })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: 'KH-1009' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'مفتوح' }).getAttribute('aria-selected')).toBe('true');
   });
 });
 
@@ -318,19 +299,17 @@ describe('P6-9: no extend, no manual technician assignment, no reject', () => {
 });
 
 describe('Board, driver and technician payout', () => {
-  it('the board groups today, overdue, ending soon and affected (C28, C29)', async () => {
+  it('the board groups waiting, overdue and ending soon (C28, C29; OQ-53)', async () => {
     signInAs(ADMIN);
     renderApp('/admin');
     const region = (name) => screen.findByRole('region', { name: new RegExp(name) });
-    expect(within(await region('تسليمات اليوم')).getByText('KH-1004')).toBeTruthy();
+    expect(within(await region('بانتظار التسليم')).getByText('KH-1004')).toBeTruthy();
     expect(within(await region('متأخرة عن موعد الإرجاع')).getByText('KH-1006')).toBeTruthy();
     expect(within(await region('تنتهي قريباً')).getByText('KH-1005')).toBeTruthy();
-    const affected = await region('حجوزات متأثرة');
-    expect(within(affected).getByText('KH-1001')).toBeTruthy();
-    expect(within(affected).getByText('القطعة LAD-01 في الصيانة')).toBeTruthy();
+    expect(within(await region('جارية الآن')).getByText('KH-1005')).toBeTruthy();
   });
 
-  it('sets the driver (C58) and validates the phone', async () => {
+  it('sets the driver (C58); the server validates the phone', async () => {
     signInAs(ADMIN);
     const { user } = renderApp('/admin/bookings/5');
     await user.click(await screen.findByRole('button', { name: 'بيانات السائق' }));
@@ -339,7 +318,7 @@ describe('Board, driver and technician payout', () => {
     await user.clear(phone);
     await user.type(phone, '123');
     await user.click(within(dialog).getByRole('button', { name: 'حفظ' }));
-    expect(await within(dialog).findByText('رقم سوري يبدأ بـ 09 من 10 أرقام.')).toBeTruthy();
+    expect(await within(dialog).findByText(/رقم سوري يبدأ بـ 09/)).toBeTruthy();
     await user.clear(phone);
     await user.type(phone, '0933555666');
     await user.click(within(dialog).getByRole('button', { name: 'حفظ' }));
@@ -351,14 +330,28 @@ describe('Board, driver and technician payout', () => {
   it('records a technician payout once (C64), with the server amount', async () => {
     signInAs(ADMIN);
     const { user } = renderApp('/admin/technician-requests?status=COMPLETED');
+    // The balance panel shows what the server says is owed: 2000 × 60 % = 1200.
+    const balances = await screen.findByRole('region', { name: 'مستحقات غير مصروفة' });
+    expect(within(balances).getByText('1,200 ل.س')).toBeTruthy();
     await user.click(await screen.findByRole('button', { name: 'تسجيل الصرف' }));
     const dialog = await screen.findByRole('dialog');
-    // 2000 × 60 % = 1200.
     expect(within(dialog).getByText('1,200 ل.س')).toBeTruthy();
     await user.click(within(dialog).getByRole('button', { name: 'سلّمت المبلغ للفني' }));
     expect(await screen.findByText('صُرف')).toBeTruthy();
     expect(db.filter('payments', (p) => p.type === 'TECHNICIAN_PAYOUT')).toHaveLength(1);
-    await expect(adminService.techPayout(2)).rejects.toMatchObject({ code: 'ALREADY_PAID' });
+    await expect(
+      adminService.payTechnician({ technicianId: 5, assignmentIds: [2] }),
+    ).rejects.toMatchObject({ status: 409 });
+  });
+
+  it('reopens an accepted request (OQ-19)', async () => {
+    signInAs(ADMIN);
+    const { user } = renderApp('/admin/technician-requests?status=ACCEPTED');
+    await user.click(await screen.findByRole('button', { name: 'إعادة فتح' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'إعادة الفتح' }));
+    await waitFor(() => expect(db.findById('technicianAssignments', 1).status).toBe('OPEN'));
+    expect(db.findById('technicianAssignments', 1).technicianId).toBeNull();
   });
 
   it('a customer cannot open the admin board (403)', async () => {

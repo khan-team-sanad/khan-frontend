@@ -59,7 +59,7 @@ function parseMultipart(text, contentType) {
 }
 
 /** Multipart body as { fields, files }; files keep every value of a repeated key. */
-async function readForm(request) {
+export async function readForm(request) {
   const fields = {};
   const files = {};
   let entries;
@@ -75,7 +75,7 @@ async function readForm(request) {
   return { fields, files };
 }
 
-const fileUrl = (file, folder) =>
+export const fileUrl = (file, folder) =>
   typeof URL.createObjectURL === 'function' && file instanceof Blob
     ? URL.createObjectURL(file)
     : `mock://${folder}/${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
