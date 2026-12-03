@@ -46,7 +46,7 @@ export function HomeHero() {
             className="text-[32px] font-bold leading-[48px] text-ink sm:text-[44px] sm:leading-[60px] lg:text-[56px] lg:leading-[72px]"
           >
             <span className="block">{copy.titleLead}</span>
-            <span className="block text-orange">{copy.titleAccent}</span>
+            <span className="mt-3 block text-orange">{copy.titleAccent}</span>
           </h1>
           <p className="mx-auto mt-6 max-w-[790px] text-lg font-normal leading-8 text-ink-muted lg:text-xl">
             {copy.lead}
