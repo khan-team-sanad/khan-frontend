@@ -11,8 +11,12 @@ import { Reveal } from '@/components/ui/Reveal';
 /** Most packages shown in the carousel; «كل الباقات» opens the full list. */
 export const HOME_PACKAGES_MAX = 8;
 
-/** Slide width: most of the screen on phones (the next one peeks), then 2 and 3 per view. */
-const SLIDE = 'w-[85%] shrink-0 snap-start sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]';
+/**
+ * Slide width: the next package always peeks at the edge, so the row reads as a carousel:
+ * one and a bit on phones, one and a half on tablets, two and a half on wide screens.
+ */
+const SLIDE =
+  'w-[82%] shrink-0 snap-start sm:w-[calc((100%-1.5rem)/1.6)] lg:w-[calc((100%-3rem)/2.5)]';
 
 /**
  * Packages on the home page as a carousel of toolboxes: a scroll-snap track that also works
@@ -77,7 +81,7 @@ export function PackagesBand({ query }) {
           </ul>
         </Reveal>
 
-        {carousel.scrollable && !query.isPending ? (
+        {items.length > 1 ? (
           <div className="mt-5 flex items-center justify-center gap-4">
             <IconButton
               label="الباقة السابقة"
