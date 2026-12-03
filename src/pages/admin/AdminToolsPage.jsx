@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ClipboardList, Plus, Search, UserRound } from 'lucide-react';
+import { ClipboardList, Plus, Search } from 'lucide-react';
 import { paths } from '@/routes/routePaths';
 import { useAdminCategories, useAdminTools, useSaveTool } from '@/hooks/queries/useAdminManage';
 import { useDebounce } from '@/hooks/ui/useDebounce';
@@ -123,7 +123,9 @@ export default function AdminToolsPage() {
             key: 'cat',
             header: 'القسم',
             cell: (t) => (
-              <span className="text-caption font-normal">{names[String(t.categoryId)] ?? '—'}</span>
+              <span className="text-caption font-normal">
+                {t.categoryName ?? names[String(t.categoryId)] ?? '—'}
+              </span>
             ),
           },
           {
@@ -147,18 +149,6 @@ export default function AdminToolsPage() {
             cell: (t) => (
               <span className="ltr-nums font-semibold">{formatNumber(t.unitCount)}</span>
             ),
-          },
-          {
-            key: 'owner',
-            header: 'الملكية',
-            cell: (t) =>
-              t.ownerId ? (
-                <Badge tone="rented" icon={<UserRound className="h-3.5 w-3.5" />}>
-                  أداة مالك
-                </Badge>
-              ) : (
-                <span className="text-caption text-ink-muted">الشركة</span>
-              ),
           },
           {
             key: 'active',
@@ -190,6 +180,7 @@ export default function AdminToolsPage() {
 
       <Modal open={creating} onClose={() => setCreating(false)} title="أداة جديدة" size="xl">
         <ToolForm
+          isNew
           submitLabel="إنشاء الأداة"
           saving={save.isPending}
           error={save.error}
@@ -197,7 +188,7 @@ export default function AdminToolsPage() {
           onSubmit={(body) =>
             save.mutate(body, {
               onSuccess: (tool) => {
-                toast.success('أُنشئت الأداة', 'أضف صورها وقطعها الآن.');
+                toast.success('أُنشئت الأداة', 'أضف صوراً أخرى وفيديو الاستخدام الآمن إن أردت.');
                 setCreating(false);
                 navigate(paths.adminTool(tool.id));
               },

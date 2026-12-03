@@ -102,7 +102,11 @@ function hasArabic(text) {
  * our fallback for the code (the backend may send English developer messages).
  */
 export function messageFor(code, serverMessage) {
-  if (hasArabic(serverMessage)) return serverMessage;
+  // NestJS validation sends an array of messages, some Arabic, some English (P10.1).
+  const text = Array.isArray(serverMessage)
+    ? serverMessage.filter(hasArabic).join('، ')
+    : serverMessage;
+  if (hasArabic(text)) return text;
   return ERROR_MESSAGES[code] ?? ERROR_MESSAGES.UNKNOWN;
 }
 

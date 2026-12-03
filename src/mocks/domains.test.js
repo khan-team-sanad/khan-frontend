@@ -11,13 +11,15 @@ describe('mock domains (P10.3)', () => {
   });
 
   it('maps paths to their domain', () => {
-    expect(domainOf('/api/v1/me')).toBe('auth');
+    expect(domainOf('/api/v1/users/me')).toBe('auth');
     expect(domainOf('/api/v1/auth/login')).toBe('auth');
     expect(domainOf('/api/v1/tools/:id')).toBe('catalog');
-    expect(domainOf('/api/v1/config/public')).toBe('catalog');
+    expect(domainOf('/api/v1/config/public')).toBe('config');
     expect(domainOf('/api/v1/bookings/:id/cancel')).toBe('bookings');
-    expect(domainOf('/api/v1/admin/bookings/:id')).toBe('admin');
-    expect(domainOf('/api/v1/media')).toBe('admin');
+    expect(domainOf('/api/v1/admin/bookings/:id')).toBe('operations');
+    expect(domainOf('/api/v1/admin/tools/:id')).toBe('admin');
+    expect(domainOf('/api/v1/admin/tool-units/:id')).toBe('admin');
+    expect(domainOf('/api/v1/media')).toBe('operations');
     expect(domainOf('/api/v1/technician/requests/open')).toBe('technician');
     expect(domainOf('/api/v1/owner/units')).toBe('owner');
     expect(domainOf('/api/v1/toolsets')).toBeNull();

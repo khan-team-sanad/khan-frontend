@@ -26,7 +26,7 @@ describe('authStore (§5.3)', () => {
   it('persists only the token and user to localStorage', () => {
     useAuthStore.getState().setSession({ token: 't2', user });
     const saved = JSON.parse(localStorage.getItem('khan:auth'));
-    expect(saved.state).toEqual({ token: 't2', user });
+    expect(saved.state).toEqual({ token: 't2', refreshToken: null, user });
   });
 });
 

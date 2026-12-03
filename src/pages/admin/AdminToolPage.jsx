@@ -8,13 +8,20 @@ import {
   SearchX,
   Star,
   Trash2,
+  Upload,
+  Video,
   Wrench,
   UserRound,
 } from 'lucide-react';
 import { ERROR_CODE } from '@/api/errors';
 import { STATUS_DOMAIN } from '@/constants/statusStyles';
 import { paths } from '@/routes/routePaths';
-import { useAdminTool, useSaveTool, useToolImages, useUnits } from '@/hooks/queries/useAdminManage';
+import {
+  useAdminTool,
+  useSaveTool,
+  useToolImages,
+  useUploadSafetyVideo,
+} from '@/hooks/queries/useAdminManage';
 import { toast } from '@/store/uiStore';
 import { compressImage } from '@/utils/compressImage';
 import { cn } from '@/utils/cn';
@@ -45,18 +52,25 @@ function Section({ title, icon: Icon, action, children }) {
   );
 }
 
+const MAX_IMAGES_PER_UPLOAD = 5;
+
 function ImagesManager({ tool }) {
   const input = useRef(null);
-  const { upload, setPrimary, remove } = useToolImages(tool.id);
+  const { upload, setPrimary, remove } = useToolImages();
   const busy = upload.isPending || setPrimary.isPending || remove.isPending;
   const error = upload.error ?? setPrimary.error ?? remove.error;
 
-  const onFile = async (file) => {
-    if (!file) return;
+  const onFiles = async (list) => {
+    const picked = Array.from(list ?? []).slice(0, MAX_IMAGES_PER_UPLOAD);
+    if (!picked.length) return;
     try {
-      upload.mutate(await compressImage(file), { onSuccess: () => toast.success('أُضيفت الصورة') });
+      const files = await Promise.all(picked.map((f) => compressImage(f)));
+      upload.mutate(
+        { toolId: tool.id, files },
+        { onSuccess: () => toast.success(files.length > 1 ? 'أُضيفت الصور' : 'أُضيفت الصورة') },
+      );
     } catch {
-      toast.error('اختر صورة JPG أو PNG أو WebP.');
+      toast.error('اختر صور JPG أو PNG أو WebP.');
     }
   };
 
@@ -69,11 +83,12 @@ function ImagesManager({ tool }) {
           <input
             ref={input}
             type="file"
+            multiple
             accept="image/jpeg,image/png,image/webp"
             className="sr-only"
-            aria-label="إضافة صورة للأداة"
+            aria-label="إضافة صور للأداة"
             onChange={(e) => {
-              onFile(e.target.files?.[0]);
+              onFiles(e.target.files);
               e.target.value = '';
             }}
           />
@@ -84,7 +99,7 @@ function ImagesManager({ tool }) {
             onClick={() => input.current?.click()}
             startIcon={<ImagePlus aria-hidden="true" className="h-4 w-4" />}
           >
-            إضافة صورة
+            إضافة صور
           </Button>
         </>
       }
@@ -119,15 +134,17 @@ function ImagesManager({ tool }) {
                 ) : (
                   <span />
                 )}
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => remove.mutate(img.id)}
-                  aria-label="حذف الصورة"
-                  className="rounded p-1 text-status-danger hover:bg-status-dangerBg"
-                >
-                  <Trash2 aria-hidden="true" className="h-4 w-4" />
-                </button>
+                {!img.isPrimary ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => remove.mutate(img.id)}
+                    aria-label="حذف الصورة"
+                    className="rounded p-1 text-status-danger hover:bg-status-dangerBg"
+                  >
+                    <Trash2 aria-hidden="true" className="h-4 w-4" />
+                  </button>
+                ) : null}
               </div>
             </li>
           ))}
@@ -137,13 +154,86 @@ function ImagesManager({ tool }) {
           لا صور بعد. الصورة الأساسية تظهر في الكتالوج.
         </p>
       )}
+      <p className="mt-3 text-caption font-normal text-ink-muted">
+        حتى 5 صور في كل مرة. لحذف الصورة الأساسية اجعل صورة أخرى أساسية أولاً.
+      </p>
       {error ? <FormAlert className="mt-3">{error.message}</FormAlert> : null}
     </Section>
   );
 }
 
+const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
+const VIDEO_MAX_BYTES = 50 * 1024 * 1024;
+
+/** Safety video (G4, G5): an uploaded file on the backend, replacing the previous one. */
+function SafetyVideoManager({ tool }) {
+  const input = useRef(null);
+  const upload = useUploadSafetyVideo(tool.id);
+
+  const onFile = (file) => {
+    if (!file) return;
+    if (!VIDEO_TYPES.includes(file.type)) {
+      toast.error('اختر فيديو MP4 أو WebM أو MOV.');
+      return;
+    }
+    if (file.size > VIDEO_MAX_BYTES) {
+      toast.error('الفيديو 50 ميغابايت على الأكثر.');
+      return;
+    }
+    upload.mutate(file, { onSuccess: () => toast.success('رُفع فيديو الاستخدام الآمن') });
+  };
+
+  return (
+    <Section
+      title="فيديو الاستخدام الآمن"
+      icon={Video}
+      action={
+        <>
+          <input
+            ref={input}
+            type="file"
+            accept={VIDEO_TYPES.join(',')}
+            className="sr-only"
+            aria-label="رفع فيديو الاستخدام الآمن"
+            onChange={(e) => {
+              onFile(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+          <Button
+            variant="quiet"
+            size="sm"
+            loading={upload.isPending}
+            loadingText="جارٍ الرفع…"
+            onClick={() => input.current?.click()}
+            startIcon={<Upload aria-hidden="true" className="h-4 w-4" />}
+          >
+            {tool.safetyVideoUrl ? 'استبدال الفيديو' : 'رفع فيديو'}
+          </Button>
+        </>
+      }
+    >
+      {tool.safetyVideoUrl ? (
+        <video
+          src={tool.safetyVideoUrl}
+          controls
+          preload="metadata"
+          className="aspect-video w-full rounded-control bg-ink"
+        >
+          <track kind="captions" />
+        </video>
+      ) : (
+        <p className="rounded-control border border-dashed border-stone-line p-6 text-center text-caption font-normal text-ink-muted">
+          لا فيديو بعد. MP4 أو WebM أو MOV، حتى 50 ميغابايت.
+        </p>
+      )}
+      {upload.error ? <FormAlert className="mt-3">{upload.error.message}</FormAlert> : null}
+    </Section>
+  );
+}
+
 function UnitsSection({ tool }) {
-  const units = useUnits(tool.id);
+  const units = { data: tool.units };
   const [editing, setEditing] = useState(null);
   return (
     <Section
@@ -160,11 +250,7 @@ function UnitsSection({ tool }) {
         </Button>
       }
     >
-      {units.isPending ? (
-        <Skeleton className="h-24 rounded-control" />
-      ) : units.isError ? (
-        <ErrorState error={units.error} onRetry={() => units.refetch()} />
-      ) : !units.data.length ? (
+      {!units.data.length ? (
         <p className="rounded-control border border-dashed border-stone-line p-6 text-center text-caption font-normal text-ink-muted">
           لا قطع بعد: الأداة لا تُحجز دون قطعة.
         </p>
@@ -175,7 +261,9 @@ function UnitsSection({ tool }) {
               <span className="ltr-nums min-w-20 font-extrabold">{u.code}</span>
               <StatusBadge domain={STATUS_DOMAIN.UNIT} value={u.status} />
               <span className="flex-1 text-caption font-normal text-ink-muted">
-                {u.ownerId ? `${u.ownerName ?? 'مالك'} · ${u.ownerCommissionRate}%` : 'الشركة'}
+                {u.ownerId
+                  ? `${u.ownerName ?? 'مالك'} · ${u.ownerCommissionRate ?? '—'}%`
+                  : 'الشركة'}
               </span>
               <Button variant="quiet" size="sm" onClick={() => setEditing(u)}>
                 تعديل
@@ -188,7 +276,6 @@ function UnitsSection({ tool }) {
         <UnitDialog
           key={editing.id ?? 'new'}
           toolId={tool.id}
-          toolOwnerId={tool.ownerId}
           unit={editing.id ? editing : null}
           open
           onClose={() => setEditing(null)}
@@ -270,6 +357,7 @@ export default function AdminToolPage() {
             />
           </section>
           <ImagesManager tool={tool} />
+          <SafetyVideoManager tool={tool} />
           <UnitsSection tool={tool} />
         </div>
         <aside className="xl:sticky xl:top-24">

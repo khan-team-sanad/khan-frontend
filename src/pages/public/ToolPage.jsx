@@ -18,6 +18,14 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Reveal } from '@/components/ui/Reveal';
+import { ToolAvailabilityBadge } from '@/components/common/ToolAvailabilityBadge';
+import { TOOL_AVAILABILITY } from '@/constants/toolAvailability';
+
+/** What the status now means for booking (OQ-37). The chosen slot is checked at checkout. */
+const AVAILABILITY_NOTE = Object.freeze({
+  [TOOL_AVAILABILITY.RENTED]: 'الأداة مؤجَّرة الآن، ويمكنك حجزها لموعد لاحق.',
+  [TOOL_AVAILABILITY.UNAVAILABLE]: 'الأداة غير متاحة للحجز حالياً.',
+});
 
 function ToolPageSkeleton() {
   return (
@@ -134,14 +142,17 @@ export default function ToolPage() {
 
           <div className="space-y-6 lg:sticky lg:top-24">
             <div className="space-y-3">
-              {categoryName ? (
-                <Link
-                  to={categoryLink(tool.categoryId)}
-                  className="inline-flex rounded-full bg-teal-50 px-3 py-1 text-caption text-teal-700 no-underline hover:no-underline"
-                >
-                  {categoryName}
-                </Link>
-              ) : null}
+              <div className="flex flex-wrap items-center gap-2">
+                {categoryName ? (
+                  <Link
+                    to={categoryLink(tool.categoryId)}
+                    className="inline-flex rounded-full bg-teal-50 px-3 py-1 text-caption text-teal-700 no-underline hover:no-underline"
+                  >
+                    {categoryName}
+                  </Link>
+                ) : null}
+                <ToolAvailabilityBadge availability={tool.availability} />
+              </div>
               <h1 className="text-display">{tool.name}</h1>
               {tool.description ? (
                 <p className="text-[17px] leading-8 text-ink-muted">{tool.description}</p>
@@ -156,6 +167,11 @@ export default function ToolPage() {
                 protectionFee={tool.protectionFee}
               />
               <div className="mt-6 space-y-4 border-t border-stone-line/70 pt-6">
+                {AVAILABILITY_NOTE[tool.availability?.status] ? (
+                  <p className="rounded-control bg-stone px-3 py-2 text-caption font-normal text-ink">
+                    {AVAILABILITY_NOTE[tool.availability.status]}
+                  </p>
+                ) : null}
                 <AddToCartButton kind={CART_ITEM_KIND.TOOL} id={tool.id} name={tool.name} />
                 <p className="flex items-start gap-2 text-caption font-normal text-ink-muted">
                   <CalendarClock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />

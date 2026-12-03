@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Layers, Pencil, Plus, Trash2, UserRound } from 'lucide-react';
+import { Eye, EyeOff, Layers, Pencil, Plus, UserRound } from 'lucide-react';
 import { ERROR_CODE } from '@/api/errors';
 import {
   useAdminPackages,
   useAllAdminTools,
-  useDeletePackage,
   useSavePackage,
+  useTogglePackage,
 } from '@/hooks/queries/useAdminManage';
 import { toast } from '@/store/uiStore';
 import { formatDuration } from '@/utils/formatDuration';
@@ -15,6 +15,7 @@ import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { FormAlert } from '@/components/common/FormAlert';
 import { MoneyInput } from '@/components/common/MoneyInput';
 import { PriceDisplay } from '@/components/common/PriceDisplay';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -24,8 +25,9 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { Textarea } from '@/components/ui/Textarea';
 
 /**
- * Package form (P7.4, C11, C12): owners' tools cannot be picked, and the server's
- * PACKAGE_OWNER_TOOL is shown if it comes back anyway.
+ * Package form (P7.4, C11, C12) on the backend's contract: name, description, prices, an
+ * optional image, and the tools. The backend books packages on company units only, and
+ * edits a package's tools one by one (the service sends the differences).
  */
 function PackageDialog({ pkg, tools, onClose }) {
   const save = useSavePackage();
@@ -34,6 +36,7 @@ function PackageDialog({ pkg, tools, onClose }) {
   const [hourlyPrice, setHourly] = useState(pkg?.hourlyPrice ?? null);
   const [dailyPrice, setDaily] = useState(pkg?.dailyPrice ?? null);
   const [toolIds, setToolIds] = useState((pkg?.toolIds ?? []).map(Number));
+  const [image, setImage] = useState(null);
   const fields = save.error?.fields ?? {};
   const toggle = (id) =>
     setToolIds((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
@@ -46,11 +49,12 @@ function PackageDialog({ pkg, tools, onClose }) {
         body: {
           name: name.trim(),
           description: description.trim() || null,
-          imageUrl: pkg?.imageUrl ?? null,
           hourlyPrice,
           dailyPrice,
           toolIds,
+          image,
         },
+        previousToolIds: (pkg?.toolIds ?? []).map(Number),
       },
       {
         onSuccess: () => {
@@ -93,10 +97,18 @@ function PackageDialog({ pkg, tools, onClose }) {
             error={fields.dailyPrice}
           />
         </div>
+        <Input
+          label={pkg?.imageUrl ? 'استبدال الصورة (اختياري)' : 'صورة الباقة (اختياري)'}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={(e) => setImage(e.target.files?.[0] ?? null)}
+          error={fields.image}
+          hint="JPG أو PNG أو WebP، حتى 5 ميغابايت."
+        />
         <fieldset>
           <legend className="mb-2 font-bold">أدوات الباقة</legend>
           <p className="mb-3 text-caption font-normal text-ink-muted">
-            أدوات الشركة فقط (C12). الوديعة والحماية تُحسبان لكل أداة.
+            تُحجز الباقة على قطع الشركة فقط (C12). الوديعة تُحسب لكل أداة.
           </p>
           <div className="grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2">
             {tools.map((t) => {
@@ -153,14 +165,13 @@ function PackageDialog({ pkg, tools, onClose }) {
   );
 }
 
-/** Packages (P7.4). */
+/** Packages (P7.4). The backend has no delete: a package is hidden or shown. */
 export default function AdminPackagesPage() {
   const packages = useAdminPackages();
   const tools = useAllAdminTools();
-  const remove = useDeletePackage();
+  const toggle = useTogglePackage();
   const [editing, setEditing] = useState(null);
-  const [deleting, setDeleting] = useState(null);
-  const toolName = Object.fromEntries((tools.data?.items ?? []).map((t) => [String(t.id), t.name]));
+  const [toggling, setToggling] = useState(null);
 
   return (
     <div>
@@ -194,8 +205,13 @@ export default function AdminPackagesPage() {
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-caption text-teal-700">
+                  <p className="flex items-center gap-2 text-caption text-teal-700">
                     باقة · {formatDuration(p.toolIds.length, 'TOOL')}
+                    {p.isActive ? (
+                      <Badge tone="available">ظاهرة</Badge>
+                    ) : (
+                      <Badge tone="neutral">مخفية</Badge>
+                    )}
                   </p>
                   <h2 className="text-heading">{p.name}</h2>
                 </div>
@@ -208,29 +224,37 @@ export default function AdminPackagesPage() {
                   >
                     تعديل
                   </Button>
-                  <button
-                    type="button"
+                  <Button
+                    variant="quiet"
+                    size="sm"
                     onClick={() => {
-                      remove.reset();
-                      setDeleting(p);
+                      toggle.reset();
+                      setToggling(p);
                     }}
-                    aria-label={`حذف ${p.name}`}
-                    className="rounded-full p-2 text-status-danger hover:bg-status-dangerBg"
+                    startIcon={
+                      p.isActive ? (
+                        <EyeOff aria-hidden="true" className="h-4 w-4" />
+                      ) : (
+                        <Eye aria-hidden="true" className="h-4 w-4" />
+                      )
+                    }
                   >
-                    <Trash2 aria-hidden="true" className="h-4 w-4" />
-                  </button>
+                    {p.isActive ? 'إخفاء' : 'إظهار'}
+                  </Button>
                 </div>
               </div>
               {p.description ? (
                 <p className="text-caption font-normal text-ink-muted">{p.description}</p>
               ) : null}
               <ul className="flex flex-wrap gap-2">
-                {p.toolIds.map((id) => (
+                {p.tools.map((t) => (
                   <li
-                    key={id}
+                    key={t.id}
                     className="rounded-full border border-stone-line bg-stone px-3 py-0.5 text-caption font-normal"
                   >
-                    {toolName[String(id)] ?? `#${id}`}
+                    {t.name ?? `#${t.id}`}
+                    {t.quantity > 1 ? ` × ${t.quantity}` : ''}
+                    {t.isActive === false ? ' (مخفية)' : ''}
                   </li>
                 ))}
               </ul>
@@ -250,24 +274,29 @@ export default function AdminPackagesPage() {
           onClose={() => setEditing(null)}
         />
       ) : null}
-      {deleting ? (
+      {toggling ? (
         <ConfirmDialog
           open
-          onClose={() => setDeleting(null)}
+          onClose={() => setToggling(null)}
           onConfirm={() =>
-            remove.mutate(deleting.id, {
+            toggle.mutate(toggling.id, {
               onSuccess: () => {
-                toast.success('حُذفت الباقة');
-                setDeleting(null);
+                toast.success(toggling.isActive ? 'أُخفيت الباقة' : 'أُظهرت الباقة');
+                setToggling(null);
               },
             })
           }
-          title={`حذف باقة ${deleting.name}؟`}
-          description="لا يمكن التراجع. الباقة ذات الحجوزات لا تُحذف."
-          confirmLabel="حذف"
-          tone="danger"
-          loading={remove.isPending}
-          error={remove.error}
+          title={
+            toggling.isActive ? `إخفاء باقة ${toggling.name}؟` : `إظهار باقة ${toggling.name}؟`
+          }
+          description={
+            toggling.isActive
+              ? 'تختفي من الكتالوج ولا تُحجز. الحجوزات القائمة تبقى كما هي.'
+              : 'تظهر في الكتالوج ويمكن حجزها.'
+          }
+          confirmLabel={toggling.isActive ? 'إخفاء' : 'إظهار'}
+          loading={toggle.isPending}
+          error={toggle.error}
         />
       ) : null}
     </div>

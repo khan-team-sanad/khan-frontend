@@ -91,12 +91,13 @@ describe('mock seed (§7.12)', () => {
     expect(hadiNoShows).toHaveLength(2);
   });
 
-  it('has the settings of §7.12', () => {
+  it('has the settings of §7.12, under the backend keys', () => {
     const settings = Object.fromEntries(t.settings.map((s) => [s.key, s.value]));
     expect(settings).toEqual({
-      technicianCommissionRate: 60,
-      pricePerKm: 500,
-      minimumDeliveryFee: 3000,
+      PROTECTION_FEE_PERCENT: 10,
+      TECHNICIAN_COMMISSION_RATE: 60,
+      PRICE_PER_KM: 500,
+      MINIMUM_DELIVERY_FEE: 3000,
     });
   });
 

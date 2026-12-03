@@ -2,19 +2,17 @@ import { Banknote, Clock, ShieldCheck, Sun, Wallet } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { PriceDisplay } from '@/components/common/PriceDisplay';
 
-function RateTile({ icon: Icon, label, amount, highlight }) {
+/** One rate in the strip: plain text, no frame or tint, so it never reads as a choice. */
+function Rate({ icon: Icon, label, amount }) {
   return (
-    <div
-      className={cn(
-        'rounded-control border p-4',
-        highlight ? 'border-teal-700/25 bg-teal-50' : 'border-stone-line bg-white',
-      )}
-    >
-      <p className="flex items-center gap-1.5 text-caption text-ink-muted">
+    <div className="flex-1 px-4 py-1 first:ps-0 last:pe-0">
+      <dt className="flex items-center gap-1.5 text-caption text-ink-muted">
         <Icon aria-hidden="true" className="h-4 w-4 text-teal-700" />
         {label}
-      </p>
-      <PriceDisplay amount={amount} size="lg" className="mt-1 text-ink" />
+      </dt>
+      <dd className="mt-1">
+        <PriceDisplay amount={amount} size="lg" className="text-ink" />
+      </dd>
     </div>
   );
 }
@@ -51,9 +49,15 @@ function FactRow({ icon: Icon, title, amount, children }) {
 export function ToolPricing({ hourlyPrice, dailyPrice, depositAmount, protectionFee, className }) {
   return (
     <div className={cn('space-y-5', className)}>
-      <div className="grid grid-cols-2 gap-3">
-        <RateTile icon={Clock} label="سعر الساعة" amount={hourlyPrice} />
-        <RateTile icon={Sun} label="سعر اليوم" amount={dailyPrice} highlight />
+      <div>
+        <p className="font-bold">أسعار الإيجار</p>
+        <dl className="mt-2 flex divide-x divide-stone-line rounded-control bg-stone/60 px-4 py-3 rtl:divide-x-reverse">
+          <Rate icon={Clock} label="بالساعة" amount={hourlyPrice} />
+          <Rate icon={Sun} label="باليوم" amount={dailyPrice} />
+        </dl>
+        <p className="mt-2 text-caption font-normal text-ink-muted">
+          تختار الإيجار بالساعة أو باليوم عند إتمام الحجز.
+        </p>
       </div>
 
       <ul className="space-y-4">

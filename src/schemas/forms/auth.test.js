@@ -11,7 +11,7 @@ import {
 
 const firstError = (result) => result.error?.issues[0]?.message;
 
-describe('phone (P2.3: ^09\\d{8}$)', () => {
+describe('phone (P2.3, P10: the three forms the backend accepts)', () => {
   it.each(['0912345678', '٠٩١٢٣٤٥٦٧٨', '0912 345 678', '091-234-5678'])('accepts %s', (phone) => {
     const result = phoneFormSchema.safeParse({ phone });
     expect(result.success).toBe(true);
@@ -19,11 +19,24 @@ describe('phone (P2.3: ^09\\d{8}$)', () => {
   });
 
   it.each([
+    ['+963912345678', '+963912345678'],
+    ['+963 912 345 678', '+963912345678'],
+    ['00963912345678', '00963912345678'],
+    ['٠٠٩٦٣٩١٢٣٤٥٦٧٨', '00963912345678'],
+  ])('accepts the international form %s, sent as typed', (phone, sent) => {
+    const result = phoneFormSchema.safeParse({ phone });
+    expect(result.success).toBe(true);
+    expect(result.data.phone).toBe(sent);
+  });
+
+  it.each([
     ['', AUTH_MESSAGES.phoneRequired],
     ['912345678', AUTH_MESSAGES.phoneInvalid],
     ['0812345678', AUTH_MESSAGES.phoneInvalid],
     ['09123456789', AUTH_MESSAGES.phoneInvalid],
-    ['+963912345678', AUTH_MESSAGES.phoneInvalid],
+    ['+96391234567', AUTH_MESSAGES.phoneInvalid],
+    ['+963812345678', AUTH_MESSAGES.phoneInvalid],
+    ['963912345678', AUTH_MESSAGES.phoneInvalid],
   ])('rejects "%s"', (phone, message) => {
     expect(firstError(phoneFormSchema.safeParse({ phone }))).toBe(message);
   });

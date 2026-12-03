@@ -8,13 +8,19 @@ import { Select } from '@/components/ui/Select';
 import { Switch } from '@/components/ui/Switch';
 import { Textarea } from '@/components/ui/Textarea';
 
+/**
+ * The amounts a tool carries on the backend (khan-api collection). Protection is no longer
+ * per tool: it is a percentage of the rent in the settings (PROTECTION_FEE_PERCENT, OQ-41).
+ */
 const MONEY = [
   ['hourlyPrice', 'سعر الساعة'],
   ['dailyPrice', 'سعر اليوم'],
   ['depositAmount', 'الوديعة'],
-  ['protectionFee', 'رسم الحماية'],
   ['technicianFee', 'أجر الفني'],
 ];
+
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
 export const EMPTY_TOOL = Object.freeze({
   name: '',
@@ -23,13 +29,18 @@ export const EMPTY_TOOL = Object.freeze({
   hourlyPrice: null,
   dailyPrice: null,
   depositAmount: null,
-  protectionFee: null,
   technicianFee: 0,
-  safetyVideoUrl: '',
   isActive: true,
 });
 
-/** Shape the API expects (AdminToolBody). No arithmetic: values are what the admin typed. */
+/** Unit codes typed one per line or separated by commas. */
+const splitCodes = (text) =>
+  text
+    .split(/[\n,،]+/)
+    .map((c) => c.trim())
+    .filter(Boolean);
+
+/** Shape the API expects. No arithmetic: values are what the admin typed. */
 function toBody(v) {
   return {
     name: v.name.trim(),
@@ -38,21 +49,21 @@ function toBody(v) {
     hourlyPrice: v.hourlyPrice,
     dailyPrice: v.dailyPrice,
     depositAmount: v.depositAmount,
-    protectionFee: v.protectionFee,
     technicianFee: v.technicianFee,
-    safetyVideoUrl: v.safetyVideoUrl.trim() || null,
     isActive: v.isActive,
   };
 }
 
 /**
- * Tool model form (P7.1, C2, C19, C66): name, description, category, the five amounts
- * (multiples of 5 via MoneyInput), safety video link and activation.
+ * Tool model form (P7.1, C2, C19, C66): name, description, category, the four amounts
+ * (multiples of 5 via MoneyInput) and activation. Creating a tool also takes its main image
+ * and its first unit codes, because the backend creates them together.
  *
- * @param {{ initial?: object, onSubmit: (body: object) => void, saving?: boolean, error?: { message?: string, fields?: Record<string,string> } | null, submitLabel?: string, onCancel?: () => void }} props
+ * @param {{ initial?: object, isNew?: boolean, onSubmit: (body: object) => void, saving?: boolean, error?: { message?: string, fields?: Record<string,string> } | null, submitLabel?: string, onCancel?: () => void }} props
  */
 export function ToolForm({
   initial = EMPTY_TOOL,
+  isNew = false,
   onSubmit,
   saving,
   error,
@@ -64,9 +75,11 @@ export function ToolForm({
     ...EMPTY_TOOL,
     ...initial,
     description: initial.description ?? '',
-    safetyVideoUrl: initial.safetyVideoUrl ?? '',
+    technicianFee: initial.technicianFee ?? 0,
     categoryId: initial.categoryId ? String(initial.categoryId) : '',
   }));
+  const [image, setImage] = useState(null);
+  const [codes, setCodes] = useState('');
   const [local, setLocal] = useState({});
   const set = (patch) => setValues((v) => ({ ...v, ...patch }));
   const fields = { ...(error?.fields ?? {}), ...local };
@@ -79,9 +92,15 @@ export function ToolForm({
     MONEY.forEach(([k]) => {
       if (values[k] === null || Number.isNaN(values[k])) missing[k] = 'أدخل المبلغ.';
     });
+    if (isNew) {
+      if (!image) missing.image = 'اختر الصورة الأساسية.';
+      else if (!IMAGE_TYPES.includes(image.type)) missing.image = 'JPG أو PNG أو WebP فقط.';
+      else if (image.size > IMAGE_MAX_BYTES) missing.image = 'الصورة 5 ميغابايت على الأكثر.';
+      if (!splitCodes(codes).length) missing.units = 'اكتب كود قطعة واحدة على الأقل.';
+    }
     setLocal(missing);
     if (Object.keys(missing).length) return;
-    onSubmit(toBody(values));
+    onSubmit(isNew ? { ...toBody(values), image, unitCodes: splitCodes(codes) } : toBody(values));
   };
 
   return (
@@ -111,7 +130,7 @@ export function ToolForm({
         onChange={(e) => set({ description: e.target.value })}
         error={fields.description}
       />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {MONEY.map(([key, label]) => (
           <MoneyInput
             key={key}
@@ -124,18 +143,35 @@ export function ToolForm({
         ))}
       </div>
       <p className="-mt-2 text-caption font-normal text-ink-muted">
-        كل المبالغ بالليرة ومن مضاعفات 5. أجر الفني يُحسب على الأداة إن طلب الزبون فنّياً (C19).
+        كل المبالغ بالليرة ومن مضاعفات 5. أجر الفني 0 يعني أن الزبون لا يستطيع طلب فني لهذه الأداة.
+        رسم الحماية نسبة من الإيجار تُضبط في الإعدادات.
       </p>
-      <Input
-        label="رابط فيديو الاستخدام الآمن"
-        type="url"
-        dir="ltr"
-        placeholder="https://…"
-        value={values.safetyVideoUrl}
-        onChange={(e) => set({ safetyVideoUrl: e.target.value })}
-        error={fields.safetyVideoUrl}
-        hint="ملف فيديو مباشر أو رابط يوتيوب."
-      />
+
+      {isNew ? (
+        <div className="grid gap-4 md:grid-cols-2">
+          <Input
+            label="الصورة الأساسية"
+            type="file"
+            accept={IMAGE_TYPES.join(',')}
+            required
+            onChange={(e) => setImage(e.target.files?.[0] ?? null)}
+            error={fields.image}
+            hint="JPG أو PNG أو WebP، حتى 5 ميغابايت. تظهر في الكتالوج."
+          />
+          <Textarea
+            label="أكواد القطع"
+            rows={3}
+            dir="ltr"
+            required
+            value={codes}
+            onChange={(e) => setCodes(e.target.value)}
+            error={fields.units ?? fields.availableUnits}
+            placeholder={'DRL-01\nDRL-02'}
+            hint="كود لكل سطر (قطع الشركة). أضف قطع المالكين بعد الإنشاء."
+          />
+        </div>
+      ) : null}
+
       <Switch
         checked={values.isActive}
         onChange={(isActive) => set({ isActive })}

@@ -263,9 +263,11 @@ export function createSeed(nowMs) {
   ];
 
   const settings = [
-    { key: 'technicianCommissionRate', value: 60, updatedAt: created, updatedByAdminId: 1 },
-    { key: 'pricePerKm', value: 500, updatedAt: created, updatedByAdminId: 1 },
-    { key: 'minimumDeliveryFee', value: 3000, updatedAt: created, updatedByAdminId: 1 },
+    // The backend's keys (khan-api collection, «Settings»).
+    { key: 'PROTECTION_FEE_PERCENT', value: 10, updatedAt: created, updatedByAdminId: 1 },
+    { key: 'TECHNICIAN_COMMISSION_RATE', value: 60, updatedAt: created, updatedByAdminId: 1 },
+    { key: 'PRICE_PER_KM', value: 500, updatedAt: created, updatedByAdminId: 1 },
+    { key: 'MINIMUM_DELIVERY_FEE', value: 3000, updatedAt: created, updatedByAdminId: 1 },
   ];
 
   const booking = (b) => ({

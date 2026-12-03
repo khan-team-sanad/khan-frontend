@@ -1,5 +1,14 @@
 import { z } from 'zod';
-import { amountSchema, idSchema, locationSchema, pagedSchema, phoneSchema } from './common';
+import { TOOL_AVAILABILITY } from '@/constants/toolAvailability';
+import {
+  amountSchema,
+  enumOf,
+  idSchema,
+  isoDateTime,
+  locationSchema,
+  pagedSchema,
+  phoneSchema,
+} from './common';
 
 /** Public configuration and catalog (C7, C44, G3, G4, OQ-08, OQ-18, OQ-27). */
 
@@ -22,6 +31,12 @@ export const categorySchema = z.object({
 
 export const categoryListSchema = z.array(categorySchema);
 
+/** OQ-37: the tool's status now, computed by the server. Optional until the backend confirms. */
+export const toolAvailabilitySchema = z.object({
+  status: enumOf(TOOL_AVAILABILITY),
+  availableAt: isoDateTime.nullish(),
+});
+
 export const toolCardSchema = z.object({
   id: idSchema,
   name: z.string().min(1),
@@ -29,6 +44,7 @@ export const toolCardSchema = z.object({
   primaryImageUrl: z.string().nullable(),
   hourlyPrice: amountSchema,
   dailyPrice: amountSchema,
+  availability: toolAvailabilitySchema.nullish(),
 });
 
 export const toolListSchema = pagedSchema(toolCardSchema);

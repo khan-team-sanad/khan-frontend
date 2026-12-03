@@ -28,8 +28,37 @@ describe('catalog mappers (R2)', () => {
       imageUrl: null,
       hourlyPrice: 15,
       dailyPrice: 240,
+      availability: null,
     });
     expect(list).toMatchObject({ page: 2, pageSize: 12, total: 25, pageCount: 3 });
+  });
+
+  it('passes the server status now through, null when absent (OQ-37)', () => {
+    const list = mapToolList({
+      items: [
+        { ...card, availability: { status: 'RENTED', availableAt: '2026-12-01T13:00:00Z' } },
+        { ...card, id: 2, availability: { status: 'AVAILABLE' } },
+      ],
+      page: 1,
+      pageSize: 12,
+      total: 2,
+    });
+    expect(list.items[0].availability).toEqual({
+      status: 'RENTED',
+      availableAt: '2026-12-01T13:00:00Z',
+    });
+    expect(list.items[1].availability).toEqual({ status: 'AVAILABLE', availableAt: null });
+  });
+
+  it('rejects an unknown status (R2)', () => {
+    expect(() =>
+      mapToolList({
+        items: [{ ...card, availability: { status: 'BUSY' } }],
+        page: 1,
+        pageSize: 12,
+        total: 1,
+      }),
+    ).toThrow();
   });
 
   it('keeps amounts exactly as sent (R3)', () => {

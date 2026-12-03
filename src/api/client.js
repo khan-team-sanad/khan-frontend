@@ -3,6 +3,8 @@ import { env } from '@/config/env';
 import { authSession } from '@/store/authStore';
 import { ApiError, ERROR_CODE, normalizeError } from './errors';
 import { serverClock } from './serverClock';
+import { endpoints } from './endpoints';
+import { mapAuthTokens } from './mappers/user';
 
 /**
  * The single HTTP client (§5.1, §5.2). Responsibilities:
@@ -59,13 +61,57 @@ function isAuthRequest(config) {
   return url.startsWith(AUTH_ENDPOINT_PREFIX);
 }
 
+/**
+ * One refresh at a time (OQ-39): requests that fail together wait for the same promise.
+ * Uses a bare axios call so a failing refresh never re-enters these interceptors.
+ * @returns {Promise<string | null>} the new access token, or null when it cannot be renewed
+ */
+let refreshing = null;
+function refreshAccessToken() {
+  const refreshToken = authSession.refreshToken();
+  if (!refreshToken) return Promise.resolve(null);
+  refreshing ??= axios
+    .post(
+      `${env.apiBaseUrl}${endpoints.auth.refresh}`,
+      { token: refreshToken },
+      { timeout: 20_000 },
+    )
+    .then((response) => {
+      const tokens = mapAuthTokens(unwrapEnvelope(response.data));
+      authSession.setTokens({ token: tokens.token, refreshToken: tokens.refreshToken });
+      return tokens.token;
+    })
+    .catch(() => null)
+    .finally(() => {
+      refreshing = null;
+    });
+  return refreshing;
+}
+
 apiClient.interceptors.response.use(
   (response) => {
     sampleServerTime(response);
     return response;
   },
-  (error) => {
+  async (error) => {
     sampleServerTime(error?.response);
+    const config = error?.config;
+    if (
+      error?.response?.status === 401 &&
+      config &&
+      !config._retried &&
+      !isAuthRequest(config) &&
+      authSession.token() &&
+      authSession.refreshToken()
+    ) {
+      const token = await refreshAccessToken();
+      if (token) {
+        config._retried = true;
+        config.headers = config.headers ?? {};
+        config.headers.Authorization = `Bearer ${token}`;
+        return apiClient(config);
+      }
+    }
     const apiError = normalizeError(error);
     const hadSession = Boolean(authSession.token());
 
@@ -84,14 +130,25 @@ apiClient.interceptors.response.use(
 );
 
 /**
+ * The backend wraps every success as { success: true, data } (khan-api collection). The
+ * envelope is removed here, once, so mappers see the entity itself.
+ */
+export function unwrapEnvelope(body) {
+  return body && typeof body === 'object' && body.success === true && 'data' in body
+    ? body.data
+    : body;
+}
+
+/**
  * Thin helpers returning response bodies. Services call these and hand the body to a mapper (R2).
  */
+const body = (r) => unwrapEnvelope(r.data);
 export const http = {
-  get: (url, config) => apiClient.get(url, config).then((r) => r.data),
-  post: (url, body, config) => apiClient.post(url, body, config).then((r) => r.data),
-  put: (url, body, config) => apiClient.put(url, body, config).then((r) => r.data),
-  patch: (url, body, config) => apiClient.patch(url, body, config).then((r) => r.data),
-  delete: (url, config) => apiClient.delete(url, config).then((r) => r.data),
+  get: (url, config) => apiClient.get(url, config).then(body),
+  post: (url, payload, config) => apiClient.post(url, payload, config).then(body),
+  put: (url, payload, config) => apiClient.put(url, payload, config).then(body),
+  patch: (url, payload, config) => apiClient.patch(url, payload, config).then(body),
+  delete: (url, config) => apiClient.delete(url, config).then(body),
 };
 
 export { ApiError };

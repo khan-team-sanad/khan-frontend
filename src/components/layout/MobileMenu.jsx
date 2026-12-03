@@ -4,10 +4,9 @@ import { useAuthStore } from '@/store/authStore';
 import { useLogout } from '@/hooks/mutations/useAuthMutations';
 import { useUiStore } from '@/store/uiStore';
 import { paths } from '@/routes/routePaths';
-import { CUSTOMER_FEATURE_ROLES } from '@/constants/roles';
 import { cn } from '@/utils/cn';
 import { Drawer } from '@/components/ui/Drawer';
-import { PUBLIC_NAV, ROLE_HOME } from './navigation';
+import { ROLE_HOME, mainNav } from './navigation';
 
 const itemClass = ({ isActive }) =>
   cn(
@@ -34,22 +33,15 @@ export function MobileMenu() {
     <Drawer open={open} onClose={() => setOpen(false)} title="القائمة">
       <nav aria-label="القائمة الرئيسية">
         <ul className="space-y-1">
-          {PUBLIC_NAV.map((item) => (
+          {mainNav(user?.role).map((item) => (
             <li key={item.to}>
-              <NavLink to={item.to} className={itemClass}>
+              <NavLink to={item.to} end={item.end} className={itemClass}>
                 {item.label}
               </NavLink>
             </li>
           ))}
           {user ? (
             <>
-              {CUSTOMER_FEATURE_ROLES.includes(user.role) ? (
-                <li>
-                  <NavLink to={paths.accountBookings} className={itemClass}>
-                    حجوزاتي
-                  </NavLink>
-                </li>
-              ) : null}
               <li>
                 <NavLink to={paths.accountProfile} className={itemClass}>
                   الملف الشخصي

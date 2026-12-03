@@ -6,7 +6,7 @@ import { toWesternDigits } from '@/utils/contactLinks';
 
 export const AUTH_MESSAGES = Object.freeze({
   phoneRequired: 'أدخل رقم الموبايل.',
-  phoneInvalid: 'أدخل رقماً سورياً يبدأ بـ 09 ويتكون من 10 أرقام.',
+  phoneInvalid: 'أدخل رقماً سورياً: 09XXXXXXXX أو +9639XXXXXXXX أو 009639XXXXXXXX.',
   passwordRequired: 'أدخل كلمة السر.',
   passwordShort: `كلمة السر ${AUTH_RULES.passwordMinLength} أحرف على الأقل.`,
   passwordWeak: 'يجب أن تحتوي كلمة السر حرفاً ورقماً على الأقل.',
@@ -69,3 +69,35 @@ export const setPasswordFormSchema = z
   });
 
 export const profileFormSchema = z.object({ fullName: fullNameField });
+
+const nameRequired = (message) =>
+  z
+    .string()
+    .trim()
+    .min(1, { error: message })
+    .max(AUTH_RULES.fullNameMaxLength, { error: AUTH_MESSAGES.nameLong });
+
+/**
+ * Registration (OQ-38): the backend takes first and last name, phone and password in one
+ * request, before the code. Both names are required by the backend.
+ */
+export const registerFormSchema = z
+  .object({
+    firstName: nameRequired('أدخل اسمك الأول.'),
+    lastName: nameRequired('أدخل اسم العائلة.'),
+    phone: phoneField,
+    password: newPasswordField,
+    confirmPassword: z.string(),
+  })
+  .refine((v) => v.password === v.confirmPassword, {
+    error: AUTH_MESSAGES.passwordMismatch,
+    path: ['confirmPassword'],
+  });
+
+/** Password recovery, last step: the new password (the code was typed before). */
+export const resetPasswordFormSchema = z
+  .object({ password: newPasswordField, confirmPassword: z.string() })
+  .refine((v) => v.password === v.confirmPassword, {
+    error: AUTH_MESSAGES.passwordMismatch,
+    path: ['confirmPassword'],
+  });

@@ -27,6 +27,9 @@ export default defineConfig(({ mode }) => {
   // P10: when some domains go to the real backend, /api is proxied to it in development
   // (same-origin, so no CORS setup is needed locally). Unset = no proxy.
   const proxyTarget = env.DEV_PROXY_TARGET;
+  // The backend's own path prefix. Unset keeps /api/v1; "/" maps /api/v1/x to /x
+  // (the test backend of 2026-12-02 has no prefix).
+  const proxyPath = env.DEV_PROXY_PATH;
 
   return {
     plugins: [react(), dropMockWorker(env.VITE_USE_MOCKS === 'true')],
@@ -38,7 +41,17 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       proxy: proxyTarget
-        ? { '/api': { target: proxyTarget, changeOrigin: true, secure: true } }
+        ? {
+            '/api/v1': {
+              target: proxyTarget,
+              changeOrigin: true,
+              secure: true,
+              rewrite:
+                proxyPath === undefined
+                  ? undefined
+                  : (path) => path.replace(/^\/api\/v1/, proxyPath.replace(/\/+$/, '')),
+            },
+          }
         : undefined,
     },
     build: {

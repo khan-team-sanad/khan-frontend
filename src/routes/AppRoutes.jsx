@@ -45,6 +45,7 @@ const OwnerEarningsPage = lazy(() => import('@/pages/owner/OwnerEarningsPage'));
 const ForbiddenPage = lazy(() => import('@/pages/errors/ForbiddenPage'));
 const LoginPage = lazy(() => import('@/pages/auth/LoginPage'));
 const OtpPhonePage = lazy(() => import('@/pages/auth/OtpPhonePage'));
+const RegisterPage = lazy(() => import('@/pages/auth/RegisterPage'));
 const OtpVerifyPage = lazy(() => import('@/pages/auth/OtpVerifyPage'));
 const SetPasswordPage = lazy(() => import('@/pages/auth/SetPasswordPage'));
 const ProfilePage = lazy(() => import('@/pages/account/ProfilePage'));
@@ -97,14 +98,20 @@ function Root() {
   );
 }
 
-/** Registration and recovery steps share three screens (P2.4, P2.6). */
-function otpFlowRoutes(purpose, { start, verify, password }) {
-  return [
-    { path: start, element: page(OtpPhonePage, { purpose }) },
-    { path: verify, element: page(OtpVerifyPage, { purpose }) },
-    { path: password, element: page(SetPasswordPage, { purpose }) },
-  ];
-}
+/**
+ * Auth flows in the backend's order (OQ-38):
+ * registration = details → code; recovery = phone → code → new password.
+ */
+const authFlowRoutes = [
+  { path: paths.register, element: page(RegisterPage) },
+  { path: paths.registerVerify, element: page(OtpVerifyPage, { purpose: OTP_PURPOSE.REGISTER }) },
+  { path: paths.forgotPassword, element: page(OtpPhonePage, { purpose: OTP_PURPOSE.RESET }) },
+  {
+    path: paths.forgotPasswordVerify,
+    element: page(OtpVerifyPage, { purpose: OTP_PURPOSE.RESET }),
+  },
+  { path: paths.forgotPasswordReset, element: page(SetPasswordPage) },
+];
 
 /**
  * Route tree (§7.13). Pages of later phases are added in their phase.
@@ -127,19 +134,7 @@ export function buildRoutes({ devRoutes = [] } = {}) {
               <AuthLayout />
             </GuestRoute>
           ),
-          children: [
-            { path: paths.login, element: page(LoginPage) },
-            ...otpFlowRoutes(OTP_PURPOSE.REGISTER, {
-              start: paths.register,
-              verify: paths.registerVerify,
-              password: paths.registerPassword,
-            }),
-            ...otpFlowRoutes(OTP_PURPOSE.RESET, {
-              start: paths.forgotPassword,
-              verify: paths.forgotPasswordVerify,
-              password: paths.forgotPasswordReset,
-            }),
-          ],
+          children: [{ path: paths.login, element: page(LoginPage) }, ...authFlowRoutes],
         },
         {
           path: paths.home,

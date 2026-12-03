@@ -1,10 +1,32 @@
 import { z } from 'zod';
 import { ROLES } from '@/constants/roles';
-import { OTP_PURPOSE } from '@/constants/otpPurpose';
 import { enumOf, idSchema, isoDateTime, phoneSchema } from './common';
 
-/** Auth and account (C43, C67, C68, G1, G2, G11). */
+/**
+ * Auth and account, on the backend's contract (P10, contract-diff.md §2 auth).
+ * The collection shows requests only, so the response schemas are deliberately lenient
+ * (OQ-44): a `data` envelope is accepted, the user may come as fullName or as
+ * firstName + lastName, and the phone may be +963… . Unknown extra fields pass through.
+ */
 
+/** Some NestJS APIs wrap bodies as { data: … }; the collection's scripts read `res.data || res`. */
+export function unwrap(body) {
+  return body && typeof body === 'object' && 'data' in body && body.data ? body.data : body;
+}
+
+export const backendUserSchema = z
+  .object({
+    id: idSchema,
+    phone: z.string().min(1),
+    fullName: z.string().nullish(),
+    firstName: z.string().nullish(),
+    lastName: z.string().nullish(),
+    role: z.string().min(1),
+    createdAt: isoDateTime.or(z.string()).optional(),
+  })
+  .passthrough();
+
+/** Our own user shape (the admin endpoints, still on the mock server, extend it). */
 export const userSchema = z.object({
   id: idSchema,
   phone: phoneSchema,
@@ -13,40 +35,37 @@ export const userSchema = z.object({
   createdAt: isoDateTime.optional(),
 });
 
-export const otpRequestBodySchema = z.object({
-  phone: phoneSchema,
-  purpose: enumOf(OTP_PURPOSE),
-});
-
-export const otpVerifyBodySchema = z.object({
-  phone: phoneSchema,
-  code: z.string().regex(/^\d{4,8}$/),
-  purpose: enumOf(OTP_PURPOSE),
-});
-
-export const otpVerifyResponseSchema = z.object({
-  otpToken: z.string().min(1),
-});
+export const authTokensSchema = z
+  .object({
+    accessToken: z.string().min(1).optional(),
+    token: z.string().min(1).optional(),
+    refreshToken: z.string().min(1).nullish(),
+    user: backendUserSchema.nullish(),
+  })
+  .passthrough()
+  .refine((v) => v.accessToken || v.token, { message: 'missing accessToken' });
 
 export const registerBodySchema = z.object({
-  otpToken: z.string().min(1),
+  firstName: z.string().min(1),
+  lastName: z.string().min(1),
+  phone: z.string(),
   password: z.string().min(8),
-  fullName: z.string().max(100).optional(),
+});
+
+export const verifyOtpBodySchema = z.object({
+  phone: z.string(),
+  otp: z.string().regex(/^\d{6}$/),
+});
+
+export const resetPasswordBodySchema = z.object({
+  phone: z.string(),
+  otp: z.string().regex(/^\d{6}$/),
+  newPassword: z.string().min(8),
 });
 
 export const loginBodySchema = z.object({
-  phone: phoneSchema,
+  phone: z.string(),
   password: z.string().min(1),
-});
-
-export const authResponseSchema = z.object({
-  token: z.string().min(1),
-  user: userSchema,
-});
-
-export const passwordResetBodySchema = z.object({
-  otpToken: z.string().min(1),
-  password: z.string().min(8),
 });
 
 export const mePatchBodySchema = z.object({

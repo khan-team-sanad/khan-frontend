@@ -4,6 +4,7 @@ import { DAMAGE_LEVEL } from './damageLevel';
 import { TECHNICIAN_REQUEST_STATUS } from './technicianRequestStatus';
 import { EARNING_STATUS } from './earningStatus';
 import { PAYMENT_TYPE } from './paymentType';
+import { TOOL_AVAILABILITY } from './toolAvailability';
 
 /**
  * Single source of status colours (CLAUDE.md §4.3). Every badge also carries a word,
@@ -34,6 +35,7 @@ export const STATUS_DOMAIN = Object.freeze({
   TECH_REQUEST: 'techRequest',
   EARNING: 'earning',
   PAYMENT: 'payment',
+  AVAILABILITY: 'availability',
 });
 
 const DOMAINS = {
@@ -77,6 +79,11 @@ const DOMAINS = {
   payment: {
     enum: PAYMENT_TYPE,
     tones: {},
+  },
+  // OQ-37: same tones as the unit states they summarise (§4.3).
+  availability: {
+    enum: TOOL_AVAILABILITY,
+    tones: { AVAILABLE: TONE.AVAILABLE, RENTED: TONE.RENTED, UNAVAILABLE: TONE.DANGER },
   },
 };
 

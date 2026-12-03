@@ -99,7 +99,7 @@ export function createBooking(customer, input) {
         bookingId: id,
         technicianId: null,
         technicianFee: built.technicianFee,
-        commissionRateAtBooking: settingValue(db, 'technicianCommissionRate'),
+        commissionRateAtBooking: settingValue(db, 'TECHNICIAN_COMMISSION_RATE'),
         status: 'OPEN',
         acceptedAt: null,
         completedAt: null,

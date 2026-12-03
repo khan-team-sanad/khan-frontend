@@ -27,8 +27,15 @@ describe('endpoints', () => {
   it('matches the contract paths', () => {
     expect(endpoints.technician.accept(9)).toBe('/technician/requests/9/accept');
     expect(endpoints.admin.unitAffectedBookings(4)).toBe('/admin/units/4/affected-bookings');
-    expect(endpoints.admin.toolImage(1, 2)).toBe('/admin/tools/1/images/2');
-    expect(endpoints.admin.userBan(3)).toBe('/admin/users/3/ban');
+    // The backend's admin paths (khan-api collection, P10).
+    expect(endpoints.admin.toolImages(1)).toBe('/admin/tool-images/1');
+    expect(endpoints.admin.toolImage(2)).toBe('/admin/tool-images/2');
+    expect(endpoints.admin.toolImagePrimary(2)).toBe('/admin/tool-images/2/primary');
+    expect(endpoints.admin.unit(5)).toBe('/admin/tool-units/5');
+    expect(endpoints.admin.userBlock(3)).toBe('/admin/users/3/block');
+    expect(endpoints.admin.userUnban(3)).toBe('/admin/users/3/unban');
+    expect(endpoints.admin.packageTool(1, 4)).toBe('/admin/packages/1/tools/4');
+    expect(endpoints.admin.setting('PRICE_PER_KM')).toBe('/admin/settings/PRICE_PER_KM');
   });
 });
 

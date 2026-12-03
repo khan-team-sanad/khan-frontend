@@ -3,6 +3,7 @@ import { catalogHandlers } from './catalog';
 import { bookingHandlers } from './bookings';
 import { adminOperationHandlers } from './admin';
 import { adminManageHandlers } from './adminManage';
+import { adminCatalogHandlers } from './adminCatalog';
 import { roleHandlers } from './roles';
 
 /**
@@ -16,6 +17,7 @@ export const handlers = [
   ...catalogHandlers,
   ...bookingHandlers,
   ...adminOperationHandlers,
+  ...adminCatalogHandlers,
   ...adminManageHandlers,
   ...roleHandlers,
 ];
