@@ -10,7 +10,8 @@ import { HOME_PACKAGES_MAX, PackagesBand } from '@/components/home/PackagesBand'
 import { SectionHeading } from '@/components/common/SectionHeading';
 import { CatalogGrid } from '@/components/catalog/CatalogGrid';
 
-const FEATURED_COUNT = 8;
+/** Two full rows of three cards (Figma grid). */
+const FEATURED_COUNT = 6;
 
 /**
  * Home (P3.2): hero with the brand line and search, categories, featured tools,
