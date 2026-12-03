@@ -6,6 +6,7 @@ import {
   toolListSchema,
 } from '@/schemas/api/catalog';
 import { mediaUrl } from '@/api/media';
+import { TOOL_AVAILABILITY } from '@/constants/toolAvailability';
 import { parseResponse } from './parse';
 
 /**
@@ -42,6 +43,16 @@ function orderedImages(images) {
   return list.sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary));
 }
 
+/**
+ * OQ-37: the server's status now, null when absent or a value we have no wording for (the
+ * backend's full list is not published yet), so the UI shows no badge rather than a guess.
+ * @returns {ToolAvailability|null}
+ */
+function availabilityOf(t) {
+  if (!TOOL_AVAILABILITY.has(t.availabilityStatus)) return null;
+  return { status: t.availabilityStatus, availableAt: t.availableAt ?? null };
+}
+
 /** @returns {ToolCard} */
 function toToolCard(t) {
   return {
@@ -52,10 +63,7 @@ function toToolCard(t) {
     hourlyPrice: t.hourlyPrice,
     dailyPrice: t.dailyPrice,
     depositAmount: t.depositAmount ?? null,
-    // OQ-37: null when the server sends none; the UI then shows no badge.
-    availability: t.availability
-      ? { status: t.availability.status, availableAt: t.availability.availableAt ?? null }
-      : null,
+    availability: availabilityOf(t),
   };
 }
 

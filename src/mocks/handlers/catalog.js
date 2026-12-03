@@ -33,6 +33,10 @@ function categoryRef(categoryId) {
   return category ? { id: category.id, name: category.name } : null;
 }
 
+function availabilityFields({ status, availableAt }) {
+  return availableAt ? { availabilityStatus: status, availableAt } : { availabilityStatus: status };
+}
+
 function toolCard(tool) {
   return {
     id: tool.id,
@@ -43,8 +47,8 @@ function toolCard(tool) {
     technicianFee: tool.technicianFee ?? 0,
     category: categoryRef(tool.categoryId),
     images: imagesOf(tool.id),
-    // OQ-37: mock-only until the backend sends the status now.
-    availability: toolAvailabilityNow(db, tool.id, mockClock.nowMs()),
+    // OQ-37: flat, as the backend sends it (availabilityStatus, 2026-12-04).
+    ...availabilityFields(toolAvailabilityNow(db, tool.id, mockClock.nowMs())),
   };
 }
 

@@ -48,8 +48,8 @@ describe('catalog mappers (R2, P10)', () => {
   it('passes the server status now through, null when absent (OQ-37)', () => {
     const list = mapToolList({
       items: [
-        { ...row, availability: { status: 'RENTED', availableAt: '2026-12-01T13:00:00Z' } },
-        { ...row, id: 2, availability: { status: 'AVAILABLE' } },
+        { ...row, availabilityStatus: 'RENTED', availableAt: '2026-12-01T13:00:00Z' },
+        { ...row, id: 2, availabilityStatus: 'AVAILABLE' },
       ],
       total: 2,
       totalPages: 1,
@@ -61,14 +61,13 @@ describe('catalog mappers (R2, P10)', () => {
     expect(list.items[1].availability).toEqual({ status: 'AVAILABLE', availableAt: null });
   });
 
-  it('rejects an unknown status (R2)', () => {
-    expect(() =>
-      mapToolList({
-        items: [{ ...row, availability: { status: 'BUSY' } }],
-        total: 1,
-        totalPages: 1,
-      }),
-    ).toThrow();
+  it('shows no badge for a status it has no wording for', () => {
+    const list = mapToolList({
+      items: [{ ...row, availabilityStatus: 'BUSY' }],
+      total: 1,
+      totalPages: 1,
+    });
+    expect(list.items[0].availability).toBeNull();
   });
 
   it('keeps amounts exactly as sent (R3)', () => {

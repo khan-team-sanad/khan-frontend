@@ -1,6 +1,5 @@
 import { z } from 'zod';
-import { TOOL_AVAILABILITY } from '@/constants/toolAvailability';
-import { amountSchema, enumOf, idSchema, isoDateTime, phoneSchema } from './common';
+import { amountSchema, idSchema, isoDateTime, phoneSchema } from './common';
 
 /** Public configuration and catalog (C7, C44, G3, G4, OQ-08, OQ-18, OQ-27). */
 
@@ -17,12 +16,6 @@ export const categorySchema = z
 
 export const categoryListSchema = z.array(categorySchema);
 
-/** OQ-37: the tool's status now, computed by the server. Optional until the backend sends it. */
-export const toolAvailabilitySchema = z.object({
-  status: enumOf(TOOL_AVAILABILITY),
-  availableAt: isoDateTime.nullish(),
-});
-
 export const toolImageSchema = z
   .object({ id: idSchema, imageUrl: z.string().min(1), isPrimary: z.boolean().optional() })
   .passthrough();
@@ -38,7 +31,13 @@ export const toolCardSchema = z
     /** Sent in the list too (khan-api, 2026-12-03); the card shows it as refundable. */
     depositAmount: amountSchema.nullish(),
     images: z.array(toolImageSchema).nullish(),
-    availability: toolAvailabilitySchema.nullish(),
+    /**
+     * OQ-37: the tool's status now, computed by the server (khan-api, live 2026-12-04). Only
+     * AVAILABLE has been seen, so any string passes and the mapper keeps the known ones.
+     * `availableAt`: when a rented tool frees up, if the backend adds it (asked 2026-12-04).
+     */
+    availabilityStatus: z.string().nullish(),
+    availableAt: isoDateTime.nullish(),
   })
   .passthrough();
 
