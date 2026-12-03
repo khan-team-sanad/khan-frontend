@@ -12,7 +12,7 @@ describe('App smoke test (P1.10, P1.11)', () => {
     visit('/');
     expect(await screen.findByRole('banner')).toBeTruthy();
     expect(screen.getByRole('main')).toBeTruthy();
-    expect(await screen.findByRole('heading', { level: 1, name: /لماذا تشتري؟/ })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: /لا تشتري أداة/ })).toBeTruthy();
   });
 
   it('renders the 404 page for unknown paths', async () => {

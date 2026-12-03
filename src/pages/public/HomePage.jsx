@@ -31,11 +31,9 @@ export default function HomePage() {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
   }, [hash]);
 
-  const heroImages = [0, 1, 2].map((i) => tools.data?.items[i]?.imageUrl ?? null);
-
   return (
     <>
-      <HomeHero images={heroImages} />
+      <HomeHero />
       <CategoryShowcase query={categories} />
 
       <section aria-labelledby="home-featured" className="container-page pb-14 sm:pb-20">

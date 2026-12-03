@@ -224,7 +224,7 @@ describe('Packages and the cart (P3.7, P3.8)', () => {
 
   it('the home page renders the hero, categories, tools and packages', async () => {
     renderApp('/');
-    expect(await screen.findByRole('heading', { level: 1, name: /لماذا تشتري؟/ })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: /لا تشتري أداة/ })).toBeTruthy();
     expect(await screen.findByRole('link', { name: /أدوات كهربائية/ })).toBeTruthy();
     expect(await screen.findByRole('link', { name: 'مثقب' })).toBeTruthy();
     expect(await screen.findByRole('link', { name: 'تركيب رفوف' })).toBeTruthy();
@@ -234,7 +234,7 @@ describe('Packages and the cart (P3.7, P3.8)', () => {
     const { user, router } = renderApp('/');
     const box = await screen.findByRole('searchbox', { name: 'ابحث عن أداة' });
     await user.type(box, 'سلم');
-    await user.click(screen.getByRole('button', { name: 'ابحث' }));
+    await user.click(screen.getByRole('button', { name: 'بحث' }));
     await waitFor(() => expect(currentPath(router)).toBe(`/tools?q=${encodeURIComponent('سلم')}`));
   });
 });
