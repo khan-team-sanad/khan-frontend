@@ -112,7 +112,7 @@ function SettingsForm({ initial }) {
 
 /**
  * Settings (P7.9, C65, C66): the backend's four keys (PROTECTION_FEE_PERCENT,
- * TECHNICIAN_COMMISSION_RATE, PRICE_PER_KM, MINIMUM_DELIVERY_FEE), each saved on its own. The buffer, grace period, cancel
+ * TECHNICIAN_COMMISSION_PERCENT, PRICE_PER_KM, MINIMUM_DELIVERY_FEE), each saved on its own. The buffer, grace period, cancel
  * window and HQ live in the backend env and have no field here (P7 acceptance 5).
  */
 export default function AdminSettingsPage() {

@@ -90,8 +90,8 @@ export const adminService = {
   tool: (id) => http.get(endpoints.admin.tool(id)).then(mapAdminTool),
 
   /**
-   * Creates a tool with its main image and first units in one multipart request, as the
-   * backend requires (`availableUnits` = number of units).
+   * Creates a tool with its main image and first units in one multipart request. The copy
+   * count is the length of `units` (FRONTEND_BREAKING_CHANGES 1.4: no `availableUnits`).
    * @param {{ image: File, unitCodes: string[] } & Record<string, unknown>} body
    */
   createTool: ({ image, unitCodes = [], ...fields }) =>
@@ -100,8 +100,7 @@ export const adminService = {
         endpoints.admin.tools,
         formData({
           ...fields,
-          availableUnits: unitCodes.length,
-          units: JSON.stringify(unitCodes.map((code) => ({ code }))),
+          units: JSON.stringify(unitCodes.map((code) => ({ code, isOwnedByOwner: false }))),
           image,
         }),
       )
@@ -128,6 +127,7 @@ export const adminService = {
         clean({
           toolId: Number(toolId),
           code,
+          isOwnedByOwner: Boolean(ownerId),
           ownerId,
           ownerCommissionRate: ownerId ? ownerCommissionRate : undefined,
         }),
@@ -228,7 +228,8 @@ export const adminService = {
    */
   updateSettings: async (values, previous = {}) => {
     for (const [field, value] of Object.entries(values)) {
-      const key = SETTING_KEYS[field];
+      // The key the server actually uses (names changed between releases), else the newest.
+      const key = previous.keys?.[field] ?? SETTING_KEYS[field]?.[0];
       if (key && value !== previous[field]) {
         await http.patch(endpoints.admin.setting(key), { value });
       }

@@ -6,7 +6,7 @@ import { mockClock } from './devState';
  * to localStorage so a reload keeps the scenario. "Reset data" restores the seed.
  */
 const STORAGE_KEY = 'khan:mock:db';
-const SCHEMA_VERSION = 4; // 4: backend setting keys (P10)
+const SCHEMA_VERSION = 5; // 5: TECHNICIAN_COMMISSION_PERCENT (khan-api Full)
 
 function readPersisted() {
   try {

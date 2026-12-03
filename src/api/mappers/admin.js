@@ -263,12 +263,16 @@ export const mapEarningsPayout = (d) =>
   parseResponse(earningsPayoutResponseSchema, d, 'earningsPayout');
 export const mapPayments = (d) => withPageCount(parseResponse(paymentListSchema, d, 'payments'));
 
-/** Backend setting keys ↔ the fields of the settings form (OQ-42, settled by the collection). */
+/**
+ * Backend setting keys ↔ the fields of the settings form (OQ-42). Each field lists its key
+ * names, newest first: the technician key was renamed to TECHNICIAN_COMMISSION_PERCENT in
+ * the «Khan API — Full» collection (2026-12-03). Whichever the server sends is used.
+ */
 export const SETTING_KEYS = Object.freeze({
-  protectionFeePercent: 'PROTECTION_FEE_PERCENT',
-  technicianCommissionRate: 'TECHNICIAN_COMMISSION_RATE',
-  pricePerKm: 'PRICE_PER_KM',
-  minimumDeliveryFee: 'MINIMUM_DELIVERY_FEE',
+  protectionFeePercent: ['PROTECTION_FEE_PERCENT'],
+  technicianCommissionRate: ['TECHNICIAN_COMMISSION_PERCENT', 'TECHNICIAN_COMMISSION_RATE'],
+  pricePerKm: ['PRICE_PER_KM'],
+  minimumDeliveryFee: ['MINIMUM_DELIVERY_FEE'],
 });
 
 export function mapSettings(data) {
@@ -287,8 +291,16 @@ export function mapSettings(data) {
     .map((r) => r.updatedAt)
     .filter(Boolean)
     .sort();
+  /** field → the key name present on the server (for PATCH), or the newest name. */
+  const keys = Object.fromEntries(
+    Object.entries(SETTING_KEYS).map(([field, names]) => [
+      field,
+      names.find((n) => byKey[n]) ?? names[0],
+    ]),
+  );
   return {
-    ...Object.fromEntries(Object.entries(SETTING_KEYS).map(([field, key]) => [field, value(key)])),
+    ...Object.fromEntries(Object.entries(keys).map(([field, key]) => [field, value(key)])),
+    keys,
     updatedAt: times.at(-1) ?? null,
   };
 }

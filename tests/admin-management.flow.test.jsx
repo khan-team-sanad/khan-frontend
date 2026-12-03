@@ -151,7 +151,7 @@ describe('P7-4: settings refuse 101 % and 27 (C65, C66)', () => {
     await user.click(screen.getByRole('button', { name: 'حفظ الإعدادات' }));
     const value = (key) => db.find('settings', (s) => s.key === key).value;
     await waitFor(() => expect(value('PRICE_PER_KM')).toBe(600));
-    expect(value('TECHNICIAN_COMMISSION_RATE')).toBe(55);
+    expect(value('TECHNICIAN_COMMISSION_PERCENT')).toBe(55);
     expect(value('PROTECTION_FEE_PERCENT')).toBe(10);
   });
 });

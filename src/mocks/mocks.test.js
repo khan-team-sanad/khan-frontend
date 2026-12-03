@@ -95,7 +95,7 @@ describe('mock seed (§7.12)', () => {
     const settings = Object.fromEntries(t.settings.map((s) => [s.key, s.value]));
     expect(settings).toEqual({
       PROTECTION_FEE_PERCENT: 10,
-      TECHNICIAN_COMMISSION_RATE: 60,
+      TECHNICIAN_COMMISSION_PERCENT: 60,
       PRICE_PER_KM: 500,
       MINIMUM_DELIVERY_FEE: 3000,
     });
