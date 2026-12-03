@@ -30,7 +30,9 @@ function activeBooking({
   returnMethod = 'COLLECTION',
 } = {}) {
   const tomorrow = new Date(mockClock.nowMs() + 24 * HOUR);
-  tomorrow.setUTCHours(7, 0, 0, 0);
+  // 10:00Z: at least 10 h ahead at any hour, so the seed's B4 (now +2 h to +6 h, plus the
+  // 2 h buffer) never overlaps it; 07:00Z did between 23:00Z and 01:00Z.
+  tomorrow.setUTCHours(10, 0, 0, 0);
   const { booking, error } = createBooking(db.findById('users', 2), {
     items,
     rentalType: 'DAY',
