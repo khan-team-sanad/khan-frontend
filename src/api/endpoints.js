@@ -19,7 +19,6 @@ export const endpoints = Object.freeze({
   me: '/users/me',
   /** PATCH /users { fullName } updates the signed-in user (collection). */
   meUpdate: '/users',
-  configPublic: '/config/public',
 
   categories: '/categories',
   tools: '/tools',

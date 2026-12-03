@@ -114,9 +114,9 @@ describe('api client', () => {
   it('falls back to body.serverTime', async () => {
     const serverNow = new Date(Date.now() - 300_000).toISOString();
     server.use(
-      mswHttp.get(`${API}/config/public`, () => HttpResponse.json({ serverTime: serverNow })),
+      mswHttp.get(`${API}/categories`, () => HttpResponse.json({ serverTime: serverNow })),
     );
-    await http.get(endpoints.configPublic);
+    await http.get(endpoints.categories);
     expect(serverClock.offset()).toBeLessThan(-290_000);
   });
 

@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ERROR_CODE } from '@/api/errors';
 import { mediaUrl } from '@/api/media';
-import {
-  mapCategories,
-  mapConfigPublic,
-  mapPackage,
-  mapPackageList,
-  mapToolDetails,
-  mapToolList,
-} from './catalog';
+import { mapCategories, mapPackage, mapPackageList, mapToolDetails, mapToolList } from './catalog';
 
 /** A tool row as the backend sends it (khan-api, P10). */
 const row = {
@@ -111,13 +104,7 @@ describe('catalog mappers (R2, P10)', () => {
     );
   });
 
-  it('maps config and categories', () => {
-    const config = mapConfigPublic({
-      customerCancelWindowMinutes: 15,
-      hq: { lat: 33.5, lng: 36.3, addressText: 'دمشق' },
-    });
-    expect(config).toMatchObject({ consultPhone: null, maxAdvanceDays: null });
-
+  it('maps categories', () => {
     expect(mapCategories([{ id: 1, name: 'سلالم', createdAt: '2026-12-02T00:00:00Z' }])).toEqual([
       { id: 1, name: 'سلالم', description: null },
     ]);

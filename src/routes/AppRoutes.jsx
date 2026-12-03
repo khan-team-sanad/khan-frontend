@@ -116,11 +116,8 @@ const authFlowRoutes = [
  * Route tree (§7.13). Pages of later phases are added in their phase.
  * Customer routes use <RoleRoute roles={CUSTOMER_FEATURE_ROLES}> (C68); dashboards use
  * <RoleRoute roles={[ROLES.ADMIN]}> etc. inside DashboardLayout.
- *
- * @param {{ devRoutes?: import('react-router-dom').RouteObject[] }} [options]
- *   Extra development routes injected by main.jsx (e.g. /dev/mock from src/mocks, R4).
  */
-export function buildRoutes({ devRoutes = [] } = {}) {
+export function buildRoutes() {
   const isDev = import.meta.env.DEV;
   return [
     {
@@ -229,17 +226,12 @@ export function buildRoutes({ devRoutes = [] } = {}) {
             { path: paths.ownerEarnings, element: page(OwnerEarningsPage) },
           ],
         },
-        ...(isDev
-          ? [
-              { path: paths.devUi, element: page(UiShowcasePage) },
-              ...devRoutes.map((route) => ({ path: route.path, element: page(route.Component) })),
-            ]
-          : []),
+        ...(isDev ? [{ path: paths.devUi, element: page(UiShowcasePage) }] : []),
       ],
     },
   ];
 }
 
-export function createAppRouter(options) {
-  return createBrowserRouter(buildRoutes(options));
+export function createAppRouter() {
+  return createBrowserRouter(buildRoutes());
 }

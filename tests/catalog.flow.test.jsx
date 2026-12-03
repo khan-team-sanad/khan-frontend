@@ -1,11 +1,8 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
-import { http } from 'msw';
 import { db } from '@/mocks/db';
 import { devState } from '@/mocks/devState';
 import { MOCK_ENV } from '@/mocks/mockEnv';
-import { API, json } from '@/mocks/handlers/respond';
-import { server } from './msw-server';
 import { currentPath, renderApp, signInAs } from './renderApp';
 
 /**
@@ -83,6 +80,7 @@ describe('P3-2: inactive tools never appear', () => {
 
 describe('P3-3: the tool page shows every G4 field exactly as the server sends it', () => {
   it('shows name, description, photos, prices, deposit, protection, video and consult', async () => {
+    db.update('tools', 1, { consultPhone: MOCK_ENV.consultPhone });
     renderApp('/tools/1');
     expect(await screen.findByRole('heading', { level: 1, name: 'مثقب' })).toBeTruthy();
     expect(screen.getByText('مثقب كهربائي للخرسانة والخشب والمعدن.')).toBeTruthy();
@@ -95,7 +93,7 @@ describe('P3-3: the tool page shows every G4 field exactly as the server sends i
     expect(screen.getByText(/يُحسب نسبةً من الإيجار/)).toBeTruthy();
     expect(screen.queryByText('50 ل.س')).toBeNull();
     expect(screen.getByLabelText('فيديو الاستخدام الآمن: مثقب')).toBeTruthy();
-    // The consult number comes with /config/public, a moment later.
+    // The consult number is the tool's own (OQ-08).
     expect(await screen.findByRole('link', { name: /اسأل فنّي/ })).toBeTruthy();
     // Three photos, primary first (the seed stores the primary second).
     expect(screen.getByRole('img', { name: 'مثقب، صورة 1 من 3' })).toBeTruthy();
@@ -128,6 +126,8 @@ describe('P3-4: «اسأل فنّي» opens tel: on a phone and wa.me on a compu
   let restore = () => {};
   afterEach(() => restore());
 
+  beforeEach(() => db.update('tools', 1, { consultPhone: MOCK_ENV.consultPhone }));
+
   it('touch device → tel:', async () => {
     restore = setPointer(true);
     renderApp('/tools/1');
@@ -146,7 +146,7 @@ describe('P3-4: «اسأل فنّي» opens tel: on a phone and wa.me on a compu
     expect(decodeURIComponent(link.getAttribute('href'))).toContain('مثقب');
   });
 
-  it('a tool-specific number wins over the general one (OQ-08)', async () => {
+  it('the number is the tool’s own (OQ-08)', async () => {
     restore = setPointer(true);
     db.update('tools', 1, { consultPhone: '0933000999' });
     renderApp('/tools/1');
@@ -155,15 +155,7 @@ describe('P3-4: «اسأل فنّي» opens tel: on a phone and wa.me on a compu
   });
 
   it('is hidden when the server sends no number', async () => {
-    server.use(
-      http.get(`${API}/config/public`, () =>
-        json({
-          customerCancelWindowMinutes: 15,
-          hq: MOCK_ENV.hq,
-          consultPhone: null,
-        }),
-      ),
-    );
+    db.update('tools', 1, { consultPhone: null });
     renderApp('/tools/1');
     await screen.findByRole('heading', { level: 1, name: 'مثقب' });
     await waitFor(() => expect(screen.queryByRole('link', { name: /اسأل فنّي/ })).toBeNull());

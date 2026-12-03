@@ -2,7 +2,6 @@ import { http } from '@/api/client';
 import { endpoints } from '@/api/endpoints';
 import {
   mapCategories,
-  mapConfigPublic,
   mapPackage,
   mapPackageList,
   mapToolDetails,
@@ -18,8 +17,6 @@ function cleanParams(params) {
 
 /** Public configuration and catalog (docs/api-contract.md §3.2). */
 export const catalogService = {
-  getConfigPublic: () => http.get(endpoints.configPublic).then(mapConfigPublic),
-
   getCategories: () => http.get(endpoints.categories).then(mapCategories),
 
   /**

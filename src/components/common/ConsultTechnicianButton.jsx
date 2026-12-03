@@ -1,5 +1,4 @@
 import { MessageCircle, Phone } from 'lucide-react';
-import { useConfigPublic } from '@/hooks/queries/useCatalog';
 import { useMediaQuery } from '@/hooks/ui/useMediaQuery';
 import { telLink, whatsappLink } from '@/utils/contactLinks';
 import { cn } from '@/utils/cn';
@@ -9,8 +8,8 @@ import { buttonClasses } from '@/components/ui/Button';
 export const TOUCH_QUERY = '(pointer: coarse)';
 
 /**
- * «اسأل فنّي» (C7, P3.6). The number: the tool's own `consultPhone` if the server sends one,
- * otherwise the general number from /config/public (OQ-08). Hidden when neither exists.
+ * «اسأل فنّي» (C7, P3.6). The number is the tool's own `consultPhone` from the backend
+ * (OQ-08); hidden when the server sends none.
  * On a phone the main link is `tel:`, on a computer `wa.me`; the other channel stays
  * available as a small secondary link.
  *
@@ -18,9 +17,8 @@ export const TOUCH_QUERY = '(pointer: coarse)';
  *   `topic` prefills the WhatsApp message (e.g. the tool name).
  */
 export function ConsultTechnicianButton({ phone, topic, variant = 'secondary', className }) {
-  const config = useConfigPublic();
   const isTouch = useMediaQuery(TOUCH_QUERY);
-  const number = phone || config.data?.consultPhone || null;
+  const number = phone || null;
   if (!number) return null;
 
   const message = topic ? `مرحباً، عندي سؤال عن: ${topic}` : 'مرحباً، عندي سؤال عن أداة.';

@@ -5,7 +5,6 @@ import { appConfig } from './appConfig';
 
 const valid = {
   VITE_API_BASE_URL: '/api/v1/',
-  VITE_USE_MOCKS: 'true',
   VITE_MAP_TILES_URL: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   DEV: true,
 };
@@ -14,33 +13,20 @@ describe('parseEnv (P1.5)', () => {
   it('parses a valid environment', () => {
     expect(parseEnv(valid)).toEqual({
       apiBaseUrl: '/api/v1',
-      useMocks: true,
-      mockDomains: null,
       mapTilesUrl: valid.VITE_MAP_TILES_URL,
       isDev: true,
     });
     expect(
       parseEnv({
         ...valid,
-        VITE_USE_MOCKS: 'false',
         VITE_API_BASE_URL: 'https://api.khan.example/api/v1',
       }),
-    ).toMatchObject({ useMocks: false, apiBaseUrl: 'https://api.khan.example/api/v1' });
-  });
-
-  it('reads VITE_MOCK_DOMAINS as a list, empty meaning all domains (P10.3)', () => {
-    expect(parseEnv({ ...valid, VITE_MOCK_DOMAINS: '' }).mockDomains).toBeNull();
-    expect(parseEnv({ ...valid, VITE_MOCK_DOMAINS: ' bookings , admin,' }).mockDomains).toEqual([
-      'bookings',
-      'admin',
-    ]);
+    ).toMatchObject({ apiBaseUrl: 'https://api.khan.example/api/v1' });
   });
 
   it.each([
-    [{ VITE_MOCK_DOMAINS: 'admin;owner' }, /VITE_MOCK_DOMAINS/],
     [{ VITE_API_BASE_URL: undefined }, /VITE_API_BASE_URL/],
     [{ VITE_API_BASE_URL: 'api/v1' }, /VITE_API_BASE_URL/],
-    [{ VITE_USE_MOCKS: 'yes' }, /VITE_USE_MOCKS/],
     [{ VITE_MAP_TILES_URL: 'https://tiles.example/tile.png' }, /VITE_MAP_TILES_URL/],
   ])('rejects %o', (patch, message) => {
     expect(() => parseEnv({ ...valid, ...patch })).toThrow(message);

@@ -1,7 +1,6 @@
 /** TanStack Query keys (CLAUDE.md §5.4). Every mutation invalidates the keys it affects. */
 export const qk = {
   me: ['me'],
-  configPublic: ['config', 'public'],
   categories: ['categories'],
   tools: (filters) => ['tools', filters],
   tool: (id) => ['tool', id],

@@ -1,6 +1,5 @@
 import {
   categoryListSchema,
-  configPublicSchema,
   packageListSchema,
   packageSchema,
   toolDetailsSchema,
@@ -23,18 +22,6 @@ import { parseResponse } from './parse';
  */
 
 /** @typedef {{ page?: number, pageSize?: number }} PageRequest */
-
-export function mapConfigPublic(data) {
-  const c = parseResponse(configPublicSchema, data, 'configPublic');
-  return {
-    customerCancelWindowMinutes: c.customerCancelWindowMinutes,
-    hq: c.hq,
-    consultPhone: c.consultPhone ?? null,
-    maxAdvanceDays: c.maxAdvanceDays ?? null,
-    minLeadMinutes: c.minLeadMinutes ?? null,
-    maxDuration: c.maxDuration ?? null,
-  };
-}
 
 /** @returns {Category[]} */
 export function mapCategories(data) {

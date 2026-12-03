@@ -7,15 +7,6 @@ import { appConfig } from '@/config/appConfig';
 /** Catalog data changes rarely; avoid refetching it on every focus. */
 const CATALOG_STALE_MS = 5 * 60_000;
 
-/** GET /config/public (R13: backend env values the UI may display, e.g. consultPhone). */
-export function useConfigPublic() {
-  return useQuery({
-    queryKey: qk.configPublic,
-    queryFn: catalogService.getConfigPublic,
-    staleTime: 30 * 60_000,
-  });
-}
-
 export function useCategories() {
   return useQuery({
     queryKey: qk.categories,

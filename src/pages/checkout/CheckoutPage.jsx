@@ -5,7 +5,6 @@ import { ArrowLeft, ArrowRight, CheckCircle2, ShoppingBag } from 'lucide-react';
 import { cartConflictFromError } from '@/api/mappers/cart';
 import { paths } from '@/routes/routePaths';
 import { useCartStore } from '@/store/cartStore';
-import { useConfigPublic } from '@/hooks/queries/useCatalog';
 import { useCart } from '@/hooks/queries/useBookings';
 import { useConfirmBooking, useSetCartDelivery } from '@/hooks/mutations/useBookingMutations';
 import { deliveryInput, missingForDelivery, missingForRental } from '@/utils/checkout';
@@ -61,7 +60,6 @@ export default function CheckoutPage() {
   const setDraft = useCartStore((s) => s.setDraft);
   const setStep = useCartStore((s) => s.setStep);
   const completeBooking = useCartStore((s) => s.completeBooking);
-  const config = useConfigPublic();
   const cart = useCart();
   const setDelivery = useSetCartDelivery();
   const confirm = useConfirmBooking();
@@ -163,7 +161,6 @@ export default function CheckoutPage() {
       key="f"
       draft={draft}
       setDraft={setDraft}
-      hq={config.data?.hq}
       deliveryTotal={data.summary.deliveryTotal}
       fieldErrors={fieldErrors}
     />,

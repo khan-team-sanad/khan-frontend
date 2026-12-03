@@ -1,5 +1,6 @@
 import { Suspense, lazy } from 'react';
 import { Building2, MapPinned, Truck, Undo2 } from 'lucide-react';
+import { appConfig } from '@/config/appConfig';
 import { DELIVERY_METHOD } from '@/constants/deliveryMethod';
 import { RETURN_METHOD } from '@/constants/returnMethod';
 import { needsLocation } from '@/utils/checkout';
@@ -31,12 +32,11 @@ function FeeMeta({ amount, pending }) {
  * @param {{
  *   draft: import('@/store/cartStore').BookingDraft,
  *   setDraft: (patch: object) => void,
- *   hq?: { lat: number, lng: number, addressText: string } | null,
  *   deliveryTotal?: number | null,
  *   fieldErrors?: { location?: string, addressText?: string },
  * }} props
  */
-export function FulfillmentStep({ draft, setDraft, hq, deliveryTotal, fieldErrors = {} }) {
+export function FulfillmentStep({ draft, setDraft, deliveryTotal, fieldErrors = {} }) {
   const located = Boolean(draft.location && Number.isFinite(draft.location.lat));
   const showMap = needsLocation(draft);
 
@@ -57,7 +57,7 @@ export function FulfillmentStep({ draft, setDraft, hq, deliveryTotal, fieldError
           {
             value: DELIVERY_METHOD.PICKUP,
             title: 'أستلمها من المقر',
-            description: hq?.addressText ?? 'من مقر الشركة.',
+            description: 'من مقر الشركة.',
             icon: Building2,
             meta: <FeeMeta amount={undefined} />,
           },
@@ -106,13 +106,13 @@ export function FulfillmentStep({ draft, setDraft, hq, deliveryTotal, fieldError
               عنوان واحد للتوصيل والاستلام. تُحسب الرسوم بالمسافة من المقر.
             </p>
           </div>
-          {hq ? (
-            <Suspense fallback={<Skeleton className="h-72 w-full rounded-card sm:h-80" />}>
-              <LocationPicker value={located ? draft.location : null} onChange={setPoint} hq={hq} />
-            </Suspense>
-          ) : (
-            <Skeleton className="h-72 w-full rounded-card sm:h-80" />
-          )}
+          <Suspense fallback={<Skeleton className="h-72 w-full rounded-card sm:h-80" />}>
+            <LocationPicker
+              value={located ? draft.location : null}
+              onChange={setPoint}
+              initialCenter={appConfig.map.initialCenter}
+            />
+          </Suspense>
           {fieldErrors.location ? (
             <p role="alert" className="text-caption text-status-danger">
               {fieldErrors.location}

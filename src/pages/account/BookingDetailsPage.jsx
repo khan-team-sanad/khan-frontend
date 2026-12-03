@@ -19,7 +19,6 @@ import { RETURN_METHOD } from '@/constants/returnMethod';
 import { STATUS_DOMAIN } from '@/constants/statusStyles';
 import { paths } from '@/routes/routePaths';
 import { useBooking } from '@/hooks/queries/useBookings';
-import { useConfigPublic } from '@/hooks/queries/useCatalog';
 import { formatDate } from '@/utils/formatDate';
 import { telLink } from '@/utils/contactLinks';
 import { formatDuration } from '@/utils/formatDuration';
@@ -65,7 +64,6 @@ function Row({ label, children }) {
 export default function BookingDetailsPage() {
   const { id } = useParams();
   const query = useBooking(id);
-  const config = useConfigPublic();
 
   if (query.isPending) {
     return (
@@ -192,7 +190,7 @@ export default function BookingDetailsPage() {
                   </span>
                 </Row>
               ) : (
-                <Row label="المقر">{config.data?.hq.addressText ?? '—'}</Row>
+                <Row label="المكان">من مقر الشركة</Row>
               )}
               {delivery?.driverName ? (
                 <Row label="السائق">

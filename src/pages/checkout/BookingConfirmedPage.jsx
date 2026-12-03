@@ -7,7 +7,6 @@ import { RENTAL_TYPE } from '@/constants/rentalType';
 import { RETURN_METHOD } from '@/constants/returnMethod';
 import { paths } from '@/routes/routePaths';
 import { useBooking } from '@/hooks/queries/useBookings';
-import { useConfigPublic } from '@/hooks/queries/useCatalog';
 import { formatDate } from '@/utils/formatDate';
 import { formatDuration } from '@/utils/formatDuration';
 import { PriceDisplay } from '@/components/common/PriceDisplay';
@@ -67,7 +66,6 @@ function CopyCode({ code }) {
 export default function BookingConfirmedPage() {
   const { id } = useParams();
   const query = useBooking(id);
-  const config = useConfigPublic();
 
   if (query.isPending) {
     return (
@@ -146,9 +144,7 @@ export default function BookingConfirmedPage() {
             <Fact icon={withDelivery ? Truck : MapPin} label="التسليم والإرجاع">
               <span className="block">{DELIVERY_METHOD.label(b.deliveryMethod)}</span>
               <span className="block text-caption font-normal text-ink-muted">
-                {withDelivery
-                  ? b.delivery?.addressText
-                  : (config.data?.hq.addressText ?? 'من مقر الشركة')}
+                {withDelivery ? b.delivery?.addressText : 'من مقر الشركة'}
                 {' · '}
                 {RETURN_METHOD.label(b.returnMethod)}
               </span>

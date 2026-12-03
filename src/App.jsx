@@ -8,11 +8,8 @@ import { installSessionHandlers } from '@/routes/sessionHandlers';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { Toaster } from '@/components/ui/Toast';
 
-/**
- * @param {{ devRoutes?: import('react-router-dom').RouteObject[] }} props
- */
-export default function App({ devRoutes }) {
-  const router = useMemo(() => createAppRouter({ devRoutes }), [devRoutes]);
+export default function App() {
+  const router = useMemo(() => createAppRouter(), []);
 
   // §5.2: 401 → /login?next=…; USER_BANNED → message and sign-out (C43).
   useEffect(() => installSessionHandlers(router, queryClient), [router]);

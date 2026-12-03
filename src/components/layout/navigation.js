@@ -108,9 +108,7 @@ export const DASHBOARD_NAV = Object.freeze({
     title: 'صاحب الأداة',
     groups: [
       {
-        items: [
-          { to: paths.ownerEarnings, label: 'أرباحي', icon: Banknote, phase: 'P8' },
-        ],
+        items: [{ to: paths.ownerEarnings, label: 'أرباحي', icon: Banknote, phase: 'P8' }],
       },
     ],
   },

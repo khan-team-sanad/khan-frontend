@@ -1,6 +1,5 @@
 import { http } from 'msw';
 import { db } from '../db';
-import { MOCK_ENV } from '../mockEnv';
 import { matchesQuery, orderedImages } from '../rules/catalog';
 import { toolAvailabilityNow } from '../rules/booking';
 import { mockClock } from '../devState';
@@ -54,7 +53,7 @@ function toolDetails(tool) {
     ...toolCard(tool),
     description: tool.description || null,
     safetyVideoUrl: tool.safetyVideoUrl ?? null,
-    // OQ-08: a per-tool number is optional; the general number comes from /config/public.
+    // OQ-08: a per-tool number is optional (the backend has no general number, OQ-54).
     consultPhone: tool.consultPhone ?? null,
   };
 }
@@ -82,20 +81,6 @@ function packageView(pkg) {
 const notFound = () => error(404, 'NOT_FOUND', 'لم نجد ما تبحث عنه.');
 
 export const catalogHandlers = [
-  http.get(
-    `${API}/config/public`,
-    withMockBehaviour(() =>
-      json({
-        customerCancelWindowMinutes: MOCK_ENV.customerCancelWindowMinutes,
-        hq: MOCK_ENV.hq,
-        consultPhone: MOCK_ENV.consultPhone,
-        maxAdvanceDays: MOCK_ENV.maxAdvanceDays,
-        minLeadMinutes: MOCK_ENV.minLeadMinutes,
-        maxDuration: MOCK_ENV.maxDuration,
-      }),
-    ),
-  ),
-
   http.get(
     `${API}/categories`,
     withMockBehaviour(() =>

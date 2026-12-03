@@ -1,20 +1,8 @@
 import { z } from 'zod';
 import { TOOL_AVAILABILITY } from '@/constants/toolAvailability';
-import { amountSchema, enumOf, idSchema, isoDateTime, locationSchema, phoneSchema } from './common';
+import { amountSchema, enumOf, idSchema, isoDateTime, phoneSchema } from './common';
 
 /** Public configuration and catalog (C7, C44, G3, G4, OQ-08, OQ-18, OQ-27). */
-
-/** GET /config/public: not on the backend yet, still served by the mock server. */
-export const configPublicSchema = z.object({
-  customerCancelWindowMinutes: z.number().int().positive(),
-  hq: locationSchema,
-  consultPhone: phoneSchema.nullish(),
-  maxAdvanceDays: z.number().int().positive().nullish(),
-  minLeadMinutes: z.number().int().nonnegative().nullish(),
-  maxDuration: z
-    .object({ HOUR: z.number().int().positive(), DAY: z.number().int().positive() })
-    .nullish(),
-});
 
 /*
  * The public catalog in the backend's shape (khan-api collection, live since 2026-12-03; P10).

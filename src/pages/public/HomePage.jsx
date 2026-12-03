@@ -5,7 +5,6 @@ import { HomeHero } from '@/components/home/HomeHero';
 import { CategoryShowcase } from '@/components/home/CategoryShowcase';
 import { HowItWorks } from '@/components/home/HowItWorks';
 import { HOME_PACKAGES_MAX, PackagesBand } from '@/components/home/PackagesBand';
-import { ConsultBand } from '@/components/home/ConsultBand';
 import { SectionHeading } from '@/components/common/SectionHeading';
 import { CatalogGrid } from '@/components/catalog/CatalogGrid';
 
@@ -49,7 +48,6 @@ export default function HomePage() {
 
       <HowItWorks />
       <PackagesBand query={packages} />
-      <ConsultBand />
     </>
   );
 }

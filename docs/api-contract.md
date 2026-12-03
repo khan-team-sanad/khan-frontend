@@ -165,7 +165,7 @@
 - هذه الحالة **للعرض فقط**، ولا تغني عن فحص التوافر للموعد الذي يختاره الزبون في عرض السعر (C9). وإن لم يرسلها الخادم لا تُعرض شارة.
 - `/config/public` يعرض **فقط** ما تحتاج الواجهة عرضه من env الخلفية (R13). لا يُرسل الفاصل ولا فترة السماح.
 
-<!-- schema: configPublicSchema -->
+<!-- removed: configPublicSchema (no /config/public on the backend, OQ-54) -->
 ```json
 {
   "customerCancelWindowMinutes": 15,

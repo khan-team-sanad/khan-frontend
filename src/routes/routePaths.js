@@ -52,7 +52,6 @@ export const paths = Object.freeze({
   adminSettings: '/admin/settings',
 
   devUi: '/dev/ui',
-  devMock: '/dev/mock',
 
   forbidden: '/403',
 });
