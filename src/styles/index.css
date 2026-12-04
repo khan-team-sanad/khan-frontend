@@ -9,7 +9,8 @@
   }
 
   body {
-    @apply bg-stone font-sans text-body text-ink antialiased;
+    /* Identity 1.1: body text in Tajawal Light. */
+    @apply bg-stone font-sans font-light text-body text-ink antialiased;
     min-width: 360px;
   }
 
