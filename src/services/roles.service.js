@@ -4,6 +4,8 @@ import {
   mapEarningList,
   mapOpenRequests,
   mapOwnerSummary,
+  mapPayoutList,
+  mapTechnicianSummary,
   mapVisit,
   mapVisits,
 } from '@/api/mappers/roles';
@@ -31,6 +33,12 @@ export const technicianService = {
       .then((d) => mapVisits(d, { page, pageSize })),
   visit: (id) => http.get(endpoints.technician.visit(id)).then(mapVisit),
   complete: (id) => http.patch(endpoints.technician.complete(id), {}).then(mapVisit),
+  summary: () => http.get(endpoints.technician.summary).then(mapTechnicianSummary),
+  /** @param {{ page?: number, pageSize?: number }} [params] */
+  payouts: ({ page = 1, pageSize = 20 } = {}) =>
+    http
+      .get(endpoints.technician.payouts, { params: { page, limit: pageSize } })
+      .then((d) => mapPayoutList(d, { page, pageSize })),
 };
 
 /** Owner (khan-api Full, 2026-12-03): earnings and their summary (C59–C62). */
@@ -43,4 +51,9 @@ export const ownerService = {
       })
       .then((d) => mapEarningList(d, { page, pageSize })),
   summary: () => http.get(endpoints.owner.summary).then(mapOwnerSummary),
+  /** @param {{ page?: number, pageSize?: number }} [params] */
+  payouts: ({ page = 1, pageSize = 20 } = {}) =>
+    http
+      .get(endpoints.owner.payouts, { params: { page, limit: pageSize } })
+      .then((d) => mapPayoutList(d, { page, pageSize })),
 };

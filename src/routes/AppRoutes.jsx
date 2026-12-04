@@ -1,5 +1,11 @@
 import { Suspense, lazy } from 'react';
-import { Navigate, Outlet, createBrowserRouter, useRouteError } from 'react-router-dom';
+import {
+  Navigate,
+  Outlet,
+  ScrollRestoration,
+  createBrowserRouter,
+  useRouteError,
+} from 'react-router-dom';
 import { MainLayout } from '@/layouts/MainLayout';
 import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { AuthLayout } from '@/layouts/AuthLayout';
@@ -40,6 +46,7 @@ const AdminSettingsPage = lazy(() => import('@/pages/admin/AdminSettingsPage'));
 const TechnicianRequestsPage = lazy(() => import('@/pages/technician/TechnicianRequestsPage'));
 const TechnicianVisitsPage = lazy(() => import('@/pages/technician/TechnicianVisitsPage'));
 const TechnicianVisitPage = lazy(() => import('@/pages/technician/TechnicianVisitPage'));
+const TechnicianEarningsPage = lazy(() => import('@/pages/technician/TechnicianEarningsPage'));
 const OwnerEarningsPage = lazy(() => import('@/pages/owner/OwnerEarningsPage'));
 const ForbiddenPage = lazy(() => import('@/pages/errors/ForbiddenPage'));
 const LoginPage = lazy(() => import('@/pages/auth/LoginPage'));
@@ -87,11 +94,16 @@ function RouteError() {
   );
 }
 
-/** Root element: validates the stored session once per load (P2.8), then renders the page. */
+/**
+ * Root element: validates the stored session once per load (P2.8), then renders the page.
+ * A new page opens at the top, and «back» returns to where the reader was. The key is the
+ * path, so changing the catalog's filters or page (the query string) keeps the position.
+ */
 function Root() {
   return (
     <>
       <SessionBootstrap />
+      <ScrollRestoration getKey={(location) => location.pathname} />
       <Outlet />
     </>
   );
@@ -211,6 +223,7 @@ export function buildRoutes() {
             { path: paths.technicianRequests, element: page(TechnicianRequestsPage) },
             { path: paths.technicianVisits, element: page(TechnicianVisitsPage) },
             { path: paths.technicianVisit(), element: page(TechnicianVisitPage) },
+            { path: paths.technicianEarnings, element: page(TechnicianEarningsPage) },
           ],
         },
         {

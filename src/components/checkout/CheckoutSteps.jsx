@@ -37,6 +37,12 @@ export function CheckoutSteps({ current, reachable, onSelect }) {
 
       <ol className="relative hidden items-start justify-between sm:flex">
         <span aria-hidden="true" className="absolute inset-x-[12%] top-5 h-0.5 bg-stone-line" />
+        {/* The track fills from the first step to the current one. */}
+        <span
+          aria-hidden="true"
+          className="absolute start-[12%] top-5 h-0.5 bg-teal-700 transition-[width] duration-500 ease-out motion-reduce:transition-none"
+          style={{ width: `calc(76% * ${current / (CHECKOUT_STEPS.length - 1)})` }}
+        />
         {CHECKOUT_STEPS.map((step, i) => {
           const done = i < current;
           const active = i === current;

@@ -3,14 +3,44 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>خان | استأجر أدواتك بالساعة أو باليوم</title>
     <meta
       name="description"
-      content="خان: استأجر أدواتك بالساعة أو باليوم، واستلمها من المقر أو بالتوصيل."
+      content="خان: استأجر الأدوات والمعدات بالساعة أو باليوم، واستلمها من المقر أو بالتوصيل، وادفع نقداً عند التسليم."
     />
+    <meta name="application-name" content="خان" />
     <meta name="theme-color" content="#F4F2F3" />
-    <!-- Provisional (OQ-31): mark extracted from the identity PDF; the designer supplies a small-size version. -->
+    <meta name="format-detection" content="telephone=no" />
+
+    <!-- Link previews (WhatsApp, Facebook, Telegram, X). Crawlers do not run the app's
+         JavaScript, so these tags describe the site as a whole. The image needs an absolute
+         URL: VITE_SITE_URL is the site's origin (empty until the domain is decided, OQ-32). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="خان" />
+    <meta property="og:locale" content="ar_SY" />
+    <meta property="og:title" content="خان | استأجر أدواتك بالساعة أو باليوم" />
+    <meta
+      property="og:description"
+      content="استأجر الأدوات والمعدات بالساعة أو باليوم، واستلمها من المقر أو بالتوصيل، وادفع نقداً عند التسليم."
+    />
+    <meta property="og:url" content="%VITE_SITE_URL%/" />
+    <meta property="og:image" content="%VITE_SITE_URL%/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="شعار خان: استأجر، استخدم، أعِد" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="خان | استأجر أدواتك بالساعة أو باليوم" />
+    <meta
+      name="twitter:description"
+      content="استأجر الأدوات والمعدات بالساعة أو باليوم، واستلمها من المقر أو بالتوصيل."
+    />
+    <meta name="twitter:image" content="%VITE_SITE_URL%/og-image.png" />
+    <meta name="twitter:image:alt" content="شعار خان: استأجر، استخدم، أعِد" />
+
+    <!-- Provisional (OQ-31): the mark from the logo master; the designer supplies a small-size version. -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>خان</title>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
   <body class="bg-stone text-ink">
     <div id="root"></div>

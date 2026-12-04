@@ -100,6 +100,7 @@ export const DASHBOARD_NAV = Object.freeze({
             phase: 'P8',
           },
           { to: paths.technicianVisits, label: 'زياراتي', icon: CalendarCheck, phase: 'P8' },
+          { to: paths.technicianEarnings, label: 'مستحقاتي', icon: Wallet, phase: 'P8' },
         ],
       },
     ],

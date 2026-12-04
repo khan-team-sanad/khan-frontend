@@ -30,7 +30,9 @@ export function useTools(filters) {
     queryKey: qk.tools(normalized),
     queryFn: ({ signal }) => catalogService.getTools(normalized, { signal }),
     placeholderData: keepPreviousData,
-    staleTime: CATALOG_STALE_MS,
+    // The cards carry the status now (OQ-37), which changes as copies are held and freed.
+    staleTime: appConfig.polling.toolAvailability,
+    refetchInterval: appConfig.polling.toolAvailability,
   });
 }
 
@@ -39,7 +41,8 @@ export function useTool(id) {
     queryKey: qk.tool(String(id)),
     queryFn: () => catalogService.getTool(id),
     enabled: id !== undefined && id !== null && id !== '',
-    staleTime: CATALOG_STALE_MS,
+    staleTime: appConfig.polling.toolAvailability,
+    refetchInterval: appConfig.polling.toolAvailability,
   });
 }
 

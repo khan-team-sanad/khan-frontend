@@ -97,6 +97,7 @@ export function ReviewStep({ draft, cart, conflict, goTo }) {
         </p>
         <CartSummary
           summary={cart.summary}
+          showRates={false}
           protectionSelected={draft.protectionSelected}
           technicianRequested={draft.technicianRequested}
         />

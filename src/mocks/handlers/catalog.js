@@ -33,6 +33,33 @@ function categoryRef(categoryId) {
   return category ? { id: category.id, name: category.name } : null;
 }
 
+const LOCKING = new Set(['CONFIRMED', 'ACTIVE']);
+
+/**
+ * Like the live server (2026-12-04): copies free right now (not held in a live cart, not
+ * locked by a booking) and copies held in carts.
+ */
+function copyCounts(toolId) {
+  const t = mockClock.nowMs();
+  const held = new Set(
+    db
+      .table('carts')
+      .filter((cart) => Date.parse(cart.expiresAt) > t)
+      .flatMap((cart) => cart.items.map((i) => i.unitId)),
+  );
+  const booked = new Set(
+    db
+      .table('bookingItems')
+      .filter((bi) => LOCKING.has(db.findById('bookings', bi.bookingId)?.status))
+      .map((bi) => bi.toolUnitId),
+  );
+  const units = db.filter('toolUnits', (u) => u.toolId === toolId && u.status === 'AVAILABLE');
+  return {
+    availableCount: units.filter((u) => !held.has(u.id) && !booked.has(u.id)).length,
+    inCartCount: units.filter((u) => held.has(u.id)).length,
+  };
+}
+
 function availabilityFields({ status, availableAt }) {
   return availableAt ? { availabilityStatus: status, availableAt } : { availabilityStatus: status };
 }
@@ -49,6 +76,7 @@ function toolCard(tool) {
     images: imagesOf(tool.id),
     // OQ-37: flat, as the backend sends it (availabilityStatus, 2026-12-04).
     ...availabilityFields(toolAvailabilityNow(db, tool.id, mockClock.nowMs())),
+    ...copyCounts(tool.id),
   };
 }
 
@@ -59,6 +87,14 @@ function toolDetails(tool) {
     safetyVideoUrl: tool.safetyVideoUrl ?? null,
     // OQ-08: a per-tool number is optional (the backend has no general number, OQ-54).
     consultPhone: tool.consultPhone ?? null,
+    packageTools: db
+      .filter('packageTools', (pt) => pt.toolId === tool.id)
+      .map((pt) => ({ pt, pkg: db.findById('packages', pt.packageId) }))
+      .filter(({ pkg }) => pkg && pkg.isActive !== false)
+      .map(({ pt, pkg }) => ({
+        quantity: pt.quantity ?? 1,
+        package: { id: pkg.id, name: pkg.name },
+      })),
   };
 }
 

@@ -152,7 +152,25 @@ const byNewest = (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt);
 const technicianShare = (t) =>
   Math.round((t.technicianFee * (t.commissionRateAtBooking ?? 0)) / 100);
 
+/** The signed-in user's payouts (Payment rows of one type), newest first. */
+function payoutsHandler(path, role, type) {
+  return http.get(
+    `${API}${path}`,
+    withMockBehaviour(({ request }) => {
+      const auth = authenticate(request, [role]);
+      if (auth.response) return auth.response;
+      const rows = db
+        .filter('payments', (p) => p.type === type && p.recipientUserId === auth.user.id)
+        .sort(byNewest)
+        .map((p) => ({ id: p.id, type: p.type, amount: p.amount, createdAt: p.createdAt }));
+      return ok(pageOf(rows, new URL(request.url), 20));
+    }),
+  );
+}
+
 export const roleHandlers = [
+  payoutsHandler('/technician-requests/my/payouts', 'TECHNICIAN', 'TECHNICIAN_PAYOUT'),
+  payoutsHandler('/owner-earnings/my/payouts', 'OWNER', 'OWNER_PAYOUT'),
   http.get(
     `${API}/technician-requests/open`,
     withMockBehaviour(({ request }) => {

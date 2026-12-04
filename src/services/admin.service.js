@@ -232,33 +232,30 @@ export const adminService = {
   packages: () => http.get(endpoints.admin.packages).then(mapAdminPackages),
   package: (id) => http.get(endpoints.admin.package(id)).then(mapAdminPackage),
   /**
-   * Create: one multipart request with the tools. Update: the fields (multipart), then the
-   * tool changes one by one (the backend edits tools separately); additions go first so the
-   * package never becomes empty.
-   * @param {{ id?: number, body: { name, description, hourlyPrice, dailyPrice, toolIds: number[], image?: File | null }, previousToolIds?: number[] }} input
+   * Create: one multipart request with the tools and their quantities. Update: the fields
+   * (multipart), then the tool changes one by one (the backend edits tools separately):
+   * new tools and changed quantities are POSTed first (OQ-56: the same tool sent again sets
+   * its quantity), removals last, so the package never becomes empty.
+   * @param {{ id?: number, body: { name, description, hourlyPrice, dailyPrice, tools: { toolId: number, quantity: number }[], image?: File | null }, previousTools?: { toolId: number, quantity: number }[] }} input
    */
-  savePackage: async ({ id, body, previousToolIds = [] }) => {
-    const { toolIds, image, ...fields } = body;
+  savePackage: async ({ id, body, previousTools = [] }) => {
+    const { tools, image, ...fields } = body;
     if (!id) {
       return http
         .post(
           endpoints.admin.packages,
-          formData({
-            ...fields,
-            tools: JSON.stringify(toolIds.map((toolId) => ({ toolId, quantity: 1 }))),
-            image,
-          }),
+          formData({ ...fields, tools: JSON.stringify(tools), image }),
         )
         .then(mapAdminPackage);
     }
     await http.patch(endpoints.admin.package(id), formData({ ...fields, image }));
-    const before = new Set(previousToolIds.map(String));
-    const after = new Set(toolIds.map(String));
-    for (const toolId of toolIds.filter((t) => !before.has(String(t)))) {
-      await http.post(endpoints.admin.packageTools(id), { toolId, quantity: 1 });
+    const before = new Map(previousTools.map((t) => [String(t.toolId), t.quantity]));
+    const after = new Set(tools.map((t) => String(t.toolId)));
+    for (const t of tools.filter((x) => before.get(String(x.toolId)) !== x.quantity)) {
+      await http.post(endpoints.admin.packageTools(id), t);
     }
-    for (const toolId of previousToolIds.filter((t) => !after.has(String(t)))) {
-      await http.delete(endpoints.admin.packageTool(id, toolId));
+    for (const t of previousTools.filter((x) => !after.has(String(x.toolId)))) {
+      await http.delete(endpoints.admin.packageTool(id, t.toolId));
     }
     return adminService.package(id);
   },

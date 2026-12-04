@@ -3,6 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { db } from '@/mocks/db';
 import { devState } from '@/mocks/devState';
 import { MOCK_ENV } from '@/mocks/mockEnv';
+import { cartService } from '@/services/bookings.service';
 import { currentPath, renderApp, signInAs } from './renderApp';
 
 /**
@@ -25,6 +26,21 @@ function setPointer(coarse) {
     window.matchMedia = original;
   };
 }
+
+describe('Tool page: the packages that contain the tool', () => {
+  it('lists each package as a link to its page', async () => {
+    renderApp('/tools/1');
+    const box = await screen.findByRole('region', { name: 'موجودة ضمن باقة' });
+    const link = within(box).getByRole('link', { name: /تركيب رفوف/ });
+    expect(link.getAttribute('href')).toBe('/packages/1');
+  });
+
+  it('shows nothing for a tool in no package', async () => {
+    renderApp('/tools/2');
+    expect(await screen.findByRole('heading', { level: 1 })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'موجودة ضمن باقة' })).toBeNull();
+  });
+});
 
 describe('P3-1: search and category live in the URL', () => {
   it('restores search and category from the URL (refresh)', async () => {
@@ -211,6 +227,32 @@ describe('Packages and the cart (P3.7, P3.8)', () => {
     await waitFor(() => expect(currentPath(router)).toBe('/login?next=%2Ftools%2F1'));
   });
 
+  it('a tool whose copies another customer holds reads «غير متوفرة» and cannot be added (OQ-37)', async () => {
+    // Hadi holds both copies of the drill in his cart.
+    signInAs('0922222222');
+    await cartService.addTool({ toolId: 1 });
+    await cartService.addTool({ toolId: 1 });
+    signInAs('0911111111');
+    const { user } = renderApp('/tools/1');
+    const button = await screen.findByRole('button', { name: /غير متوفرة حالياً/ });
+    expect(button.disabled).toBe(true);
+    expect(screen.getByText('غير متاحة')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'أضف إلى السلة' })).toBeNull();
+    await user.click(button);
+    expect(db.table('carts')).toHaveLength(1); // Hadi's only
+  });
+
+  it('the catalog card shows the same: «غير متوفرة» in place of «احجز الآن»', async () => {
+    signInAs('0922222222');
+    await cartService.addTool({ toolId: 1 });
+    await cartService.addTool({ toolId: 1 });
+    signInAs('0911111111');
+    renderApp('/tools');
+    const card = (await screen.findByRole('link', { name: 'مثقب' })).closest('article');
+    expect(within(card).getAllByRole('button', { name: /غير متوفرة حالياً/ })).toHaveLength(2);
+    expect(within(card).queryByRole('button', { name: /احجز الآن/ })).toBeNull();
+  });
+
   it('a customer adds a tool to the server cart and removes it', async () => {
     signInAs('0911111111');
     const { user } = renderApp('/tools/1');
@@ -228,7 +270,9 @@ describe('Packages and the cart (P3.7, P3.8)', () => {
     expect(await screen.findByRole('link', { name: /أدوات كهربائية/ })).toBeTruthy();
     expect(await screen.findByRole('link', { name: 'مثقب' })).toBeTruthy();
     expect(await screen.findByText(/باقة «تركيب رفوف»/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'استعرض الباقات' }).getAttribute('href')).toBe('/packages');
+    expect(screen.getByRole('link', { name: 'استعرض الباقات' }).getAttribute('href')).toBe(
+      '/packages',
+    );
   });
 
   it('the home search opens the catalog with the query', async () => {

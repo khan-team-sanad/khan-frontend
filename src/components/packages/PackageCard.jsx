@@ -24,6 +24,7 @@ import { AddToCartButton } from '@/components/tool/AddToCartButton';
 export function PackageCard({ pkg, className }) {
   return (
     <article
+      data-fly-source
       className={cn(
         'group relative flex flex-col overflow-hidden rounded-card border border-stone-line bg-white transition duration-200 sm:min-h-[295px] sm:flex-row',
         'hover:-translate-y-1 hover:shadow-lift motion-reduce:hover:translate-y-0',

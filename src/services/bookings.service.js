@@ -20,9 +20,12 @@ export const cartService = {
   addPackage: (packageId) =>
     http.post(endpoints.bookings.cartItems, { packageId: Number(packageId) }).then(mapAddToCart),
 
-  removeItem: (itemId) => http.delete(endpoints.bookings.cartItem(itemId)),
+  // The server answers a removal with the cart in its raw shape. Resolve to nothing so the
+  // raw body never reaches the cache: the mutation then re-reads the cart through mapCart.
+  removeItem: (itemId) => http.delete(endpoints.bookings.cartItem(itemId)).then(() => null),
 
-  removePackage: (packageId) => http.delete(endpoints.bookings.cartPackage(packageId)),
+  removePackage: (packageId) =>
+    http.delete(endpoints.bookings.cartPackage(packageId)).then(() => null),
 
   /**
    * Delivery and return on the cart. With DELIVERY or COLLECTION the location goes too (C51);

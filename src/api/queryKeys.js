@@ -13,7 +13,10 @@ export const qk = {
   techOpen: ['technician', 'open'],
   techVisits: (scope) => ['technician', 'visits', scope],
   techVisit: (id) => ['technician', 'visit', id],
+  techEarnings: ['technician', 'earnings'],
+  techPayouts: (page) => ['technician', 'payouts', page],
   ownerEarnings: ['owner', 'earnings'],
+  ownerPayouts: (page) => ['owner', 'payouts', page],
   admin: {
     dashboard: ['admin', 'dashboard'],
     bookings: (f) => ['admin', 'bookings', f],

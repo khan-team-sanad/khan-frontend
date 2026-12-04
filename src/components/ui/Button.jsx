@@ -31,7 +31,7 @@ export function buttonClasses({
   className,
 } = {}) {
   return cn(
-    'inline-flex items-center justify-center rounded-control transition duration-150 active:scale-[0.98] motion-reduce:active:scale-100',
+    'group/btn inline-flex items-center justify-center rounded-control transition duration-150 active:scale-[0.97] motion-reduce:active:scale-100',
     'disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
     BUTTON_VARIANTS[variant],
     variant === 'link' ? 'min-h-0 font-semibold' : SIZES[size],
@@ -75,7 +75,12 @@ export const Button = forwardRef(function Button(
     <>
       {loading ? <Spinner size="sm" /> : startIcon}
       <span>{loading && loadingText ? loadingText : children}</span>
-      {!loading && endIcon}
+      {!loading && endIcon ? (
+        // The trailing icon (usually an arrow) leans forward on hover: left, in RTL.
+        <span className="inline-flex transition-transform duration-200 group-hover/btn:-translate-x-1 motion-reduce:transform-none">
+          {endIcon}
+        </span>
+      ) : null}
     </>
   );
 

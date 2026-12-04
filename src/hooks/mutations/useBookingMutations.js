@@ -3,6 +3,12 @@ import { qk } from '@/api/queryKeys';
 import { cartConflictFromError } from '@/api/mappers/cart';
 import { bookingsService, cartService } from '@/services/bookings.service';
 
+/** The tools' status now (OQ-37) changes whenever copies are held or freed. */
+function refreshAvailability(queryClient) {
+  queryClient.invalidateQueries({ queryKey: ['tools'] });
+  queryClient.invalidateQueries({ queryKey: ['tool'] });
+}
+
 /** Cart mutations put the server's new cart in the cache, or re-read it (§5.4). */
 function useCartMutation(mutationFn) {
   const queryClient = useQueryClient();
@@ -15,8 +21,10 @@ function useCartMutation(mutationFn) {
       } else {
         queryClient.invalidateQueries({ queryKey: qk.cart });
       }
-      queryClient.invalidateQueries({ queryKey: ['tools'] });
+      refreshAvailability(queryClient);
     },
+    // A refused add usually means the copies were just taken: show the tool's new status.
+    onError: () => refreshAvailability(queryClient),
   });
 }
 

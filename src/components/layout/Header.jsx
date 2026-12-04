@@ -1,4 +1,5 @@
 import { Link, NavLink } from 'react-router-dom';
+import { m } from 'framer-motion';
 import { Menu, UserRound } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
@@ -14,10 +15,7 @@ import { ROLE_HOME, mainNav } from './navigation';
 const navLinkClass = ({ isActive }) =>
   cn(
     'relative whitespace-nowrap rounded-control px-3 py-2 font-semibold no-underline transition hover:no-underline',
-    "after:absolute after:inset-x-3 after:-bottom-[13px] after:h-[3px] after:rounded-full after:bg-teal-700 after:transition-opacity after:content-['']",
-    isActive
-      ? 'text-teal-700 after:opacity-100'
-      : 'text-ink after:opacity-0 hover:bg-stone hover:text-teal-700',
+    isActive ? 'text-teal-700' : 'text-ink hover:bg-stone hover:text-teal-700',
   );
 
 /** Public header. `actions` is a slot for later phases (e.g. CartIndicator in P4). */
@@ -48,13 +46,26 @@ export function Header({ actions }) {
             className="no-underline hover:no-underline"
             aria-label="خان: الصفحة الرئيسية"
           >
-            <Logo variant="horizontal" className="h-10" />
+            <Logo variant="horizontal" animated className="h-12" />
           </Link>
         </div>
         <nav aria-label="القائمة الرئيسية" className="hidden items-center gap-1 lg:flex">
           {mainNav(user?.role).map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end} className={navLinkClass}>
-              {item.label}
+              {({ isActive }) => (
+                <>
+                  {item.label}
+                  {isActive ? (
+                    // One shared underline that slides from the old link to the new one.
+                    <m.span
+                      layoutId="header-nav-underline"
+                      aria-hidden="true"
+                      className="absolute inset-x-3 -bottom-[13px] h-[3px] rounded-full bg-teal-700"
+                      transition={{ type: 'spring', stiffness: 500, damping: 40 }}
+                    />
+                  ) : null}
+                </>
+              )}
             </NavLink>
           ))}
         </nav>

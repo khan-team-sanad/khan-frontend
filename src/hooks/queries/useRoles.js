@@ -81,3 +81,23 @@ export const useOwnerEarnings = () =>
       return { ...summary, items: list.items };
     },
   });
+
+/** The technician's totals (C64): what the admin still owes and what was paid, from the server. */
+export const useTechnicianSummary = () =>
+  useQuery({ queryKey: qk.techEarnings, queryFn: technicianService.summary });
+
+/** Cash payouts the admin handed to the technician, newest first. */
+export const useTechnicianPayouts = (page = 1) =>
+  useQuery({
+    queryKey: qk.techPayouts(page),
+    queryFn: () => technicianService.payouts({ page, pageSize: appConfig.pageSize }),
+    placeholderData: keepPreviousData,
+  });
+
+/** Cash payouts the admin handed to the owner (C59), newest first. */
+export const useOwnerPayouts = (page = 1) =>
+  useQuery({
+    queryKey: qk.ownerPayouts(page),
+    queryFn: () => ownerService.payouts({ page, pageSize: appConfig.pageSize }),
+    placeholderData: keepPreviousData,
+  });

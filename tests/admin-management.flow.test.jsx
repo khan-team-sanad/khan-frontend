@@ -41,15 +41,75 @@ describe('P7-1: packages (C11, C12)', () => {
         description: null,
         hourlyPrice: 20,
         dailyPrice: 300,
-        toolIds: [1, 6],
+        tools: [
+          { toolId: 1, quantity: 1 },
+          { toolId: 6, quantity: 1 },
+        ],
       },
-      previousToolIds: [1, 5],
+      previousTools: [
+        { toolId: 1, quantity: 1 },
+        { toolId: 5, quantity: 1 },
+      ],
     });
     const ids = db
       .filter('packageTools', (pt) => pt.packageId === 1)
       .map((pt) => pt.toolId)
       .sort();
     expect(ids).toEqual([1, 6]);
+  });
+
+  it('the admin sets how many copies of a tool the package holds', async () => {
+    signInAs(ADMIN);
+    const { user } = renderApp('/admin/packages');
+    await user.click(await screen.findByRole('button', { name: 'باقة جديدة' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/اسم الباقة/), 'سلمان');
+    await user.type(within(dialog).getByLabelText(/سعر الساعة/), '15');
+    await user.type(within(dialog).getByLabelText(/سعر اليوم/), '200');
+    await user.click(await within(dialog).findByRole('checkbox', { name: /^سلم$/ }));
+    const qty = within(dialog).getByLabelText('الكمية');
+    await user.clear(qty);
+    await user.type(qty, '2');
+    await user.click(within(dialog).getByRole('button', { name: 'حفظ' }));
+    expect(await screen.findByRole('heading', { name: 'سلمان' })).toBeTruthy();
+    const pkg = db.find('packages', (p) => p.name === 'سلمان');
+    expect(db.filter('packageTools', (pt) => pt.packageId === pkg.id)).toEqual([
+      expect.objectContaining({ quantity: 2 }),
+    ]);
+  });
+
+  it('an empty quantity blocks saving with a message', async () => {
+    signInAs(ADMIN);
+    const { user } = renderApp('/admin/packages');
+    await user.click(await screen.findByRole('button', { name: 'باقة جديدة' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(await within(dialog).findByRole('checkbox', { name: /^سلم$/ }));
+    await user.clear(within(dialog).getByLabelText('الكمية'));
+    expect(within(dialog).getByText('الكمية عدد صحيح من 1 فأكثر.')).toBeTruthy();
+  });
+
+  it('changing only a quantity re-sends that tool with its new quantity', async () => {
+    signInAs(ADMIN);
+    await adminService.savePackage({
+      id: 1,
+      body: {
+        name: 'تركيب رفوف',
+        description: null,
+        hourlyPrice: 20,
+        dailyPrice: 300,
+        tools: [
+          { toolId: 1, quantity: 2 },
+          { toolId: 5, quantity: 1 },
+        ],
+      },
+      previousTools: [
+        { toolId: 1, quantity: 1 },
+        { toolId: 5, quantity: 1 },
+      ],
+    });
+    const rows = db.filter('packageTools', (pt) => pt.packageId === 1);
+    expect(rows).toHaveLength(2);
+    expect(rows.find((pt) => pt.toolId === 1).quantity).toBe(2);
   });
 
   it('a package is hidden and shown instead of deleted', async () => {
@@ -270,5 +330,20 @@ describe('Tools, images, users (P7.1, P7.6)', () => {
   it('a category with tools cannot be deleted (409)', async () => {
     signInAs(ADMIN);
     await expect(adminService.deleteCategory(1)).rejects.toMatchObject({ status: 409 });
+  });
+});
+
+describe('P7-10: safety QR card (G5, C86)', () => {
+  it('shows the printable QR for a tool with a video', async () => {
+    signInAs(ADMIN);
+    renderApp('/admin/tools/1');
+    expect(await screen.findByRole('img', { name: /رمز QR لفيديو الاستخدام الآمن/ })).toBeTruthy();
+  });
+
+  it('asks for the video first, instead of an error, for a tool without one', async () => {
+    signInAs(ADMIN);
+    renderApp('/admin/tools/2');
+    expect(await screen.findByText('لا يوجد فيديو بعد')).toBeTruthy();
+    expect(screen.queryByText('تعذّر تحميل رمز QR')).toBeNull();
   });
 });

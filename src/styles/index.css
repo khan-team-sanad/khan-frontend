@@ -2,6 +2,18 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Identity 1.1: Aljazeera for Arabic headings (file from the brand designer, 2026-12-04).
+   One regular face: the weight range stops the browser faking a heavier one. Arabic only,
+   so Latin and digits in headings fall through to Segoe UI like the body. */
+@font-face {
+  font-family: 'Aljazeera';
+  src: url('../assets/fonts/aljazeera.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
@@ -9,13 +21,20 @@
   }
 
   body {
-    @apply bg-stone font-sans text-body text-ink antialiased;
+    /* Identity 1.1: body text in Tajawal Light. */
+    @apply bg-stone font-sans font-light text-body text-ink antialiased;
     min-width: 360px;
   }
 
   /* Visible focus ring for keyboard users on every interactive element (§5.6). */
   :focus-visible {
     @apply outline outline-2 outline-offset-2 outline-teal-700;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-heading;
   }
 
   a {

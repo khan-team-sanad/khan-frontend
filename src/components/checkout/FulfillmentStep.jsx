@@ -79,7 +79,7 @@ export function FulfillmentStep({ draft, setDraft, deliveryTotal, fieldErrors = 
           {
             value: RETURN_METHOD.SELF,
             title: RETURN_METHOD.label(RETURN_METHOD.SELF),
-            description: 'تعيدها إلى المقر قبل موعد النهاية.',
+            description: 'تعيدها إلى المقر قبل انتهاء مدة الإيجار.',
             icon: Undo2,
             meta: <FeeMeta amount={undefined} />,
           },

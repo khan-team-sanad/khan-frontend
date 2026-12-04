@@ -16,6 +16,9 @@ configure({ asyncUtilTimeout: 4000 });
 document.documentElement.lang = 'ar';
 document.documentElement.dir = 'rtl';
 
+// jsdom has no layout, so it cannot scroll (ScrollRestoration, step changes).
+window.scrollTo = () => {};
+
 // jsdom lacks matchMedia (used by useMediaQuery and framer-motion's reduced-motion check).
 if (typeof window.matchMedia !== 'function') {
   window.matchMedia = (query) => ({

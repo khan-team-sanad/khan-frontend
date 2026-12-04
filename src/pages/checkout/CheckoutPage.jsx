@@ -54,6 +54,12 @@ function Page({ children }) {
  * review. «تأكيد الحجز» confirms the cart; the booking is CONFIRMED at once (C20). A 409
  * means the server changed the cart: its new cart is shown with what changed (1.5).
  */
+const STEP_SLIDE = {
+  enter: (dir) => ({ opacity: 0, x: dir * -32 }),
+  center: { opacity: 1, x: 0 },
+  exit: (dir) => ({ opacity: 0, x: dir * 32 }),
+};
+
 export default function CheckoutPage() {
   const navigate = useNavigate();
   const draft = useCartStore((s) => s.draft);
@@ -65,6 +71,8 @@ export default function CheckoutPage() {
   const confirm = useConfirmBooking();
   const [showErrors, setShowErrors] = useState(false);
   const [conflict, setConflict] = useState(null);
+  // 1 forward, -1 back: the step content slides the way the customer is going.
+  const [direction, setDirection] = useState(1);
 
   if (cart.isPending) {
     return (
@@ -118,6 +126,7 @@ export default function CheckoutPage() {
   const isReview = step === CHECKOUT_STEPS.length - 1;
 
   const goTo = (i) => {
+    setDirection(i >= step ? 1 : -1);
     setShowErrors(false);
     confirm.reset();
     setStep(i);
@@ -192,13 +201,16 @@ export default function CheckoutPage() {
             <p className="text-ink-muted">{LEADS[step]}</p>
           </header>
 
-          <AnimatePresence mode="wait" initial={false}>
+          {/* RTL: forward comes in from the left and leaves to the right; back, the reverse. */}
+          <AnimatePresence mode="wait" initial={false} custom={direction}>
             <m.div
               key={step}
-              initial={{ opacity: 0, x: -16 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 16 }}
-              transition={{ duration: 0.22 }}
+              custom={direction}
+              variants={STEP_SLIDE}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
             >
               {stepBody}
             </m.div>
@@ -253,6 +265,7 @@ export default function CheckoutPage() {
             <h2 className="mb-2 font-bold">ملخص السلة</h2>
             <CartSummary
               summary={data.summary}
+              rentalType={step > 0 ? draft.rentalType : undefined}
               protectionSelected={step > 0 ? draft.protectionSelected : undefined}
               technicianRequested={step > 0 ? draft.technicianRequested : undefined}
             />

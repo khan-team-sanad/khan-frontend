@@ -36,6 +36,7 @@ function CardPrice({ amount, unit, className }) {
 export function ToolCard({ tool, categoryName, eagerImage = false, className }) {
   return (
     <article
+      data-fly-source
       className={cn(
         'group relative flex flex-col gap-3 rounded-[20px] border border-stone-line bg-white p-5 transition duration-200',
         'hover:-translate-y-1 hover:shadow-lift motion-reduce:hover:translate-y-0',
@@ -47,6 +48,7 @@ export function ToolCard({ tool, categoryName, eagerImage = false, className }) 
           src={tool.imageUrl}
           alt=""
           eager={eagerImage}
+          fit="contain"
           className="h-[208px]"
           imgClassName="transition-transform duration-500 group-hover:scale-[1.04] motion-reduce:group-hover:scale-100"
         />
@@ -95,8 +97,20 @@ export function ToolCard({ tool, categoryName, eagerImage = false, className }) 
       ) : null}
 
       <div className="mt-auto flex items-center gap-2">
-        <AddToCartButton kind={CART_ITEM_KIND.TOOL} id={tool.id} name={tool.name} variant="book" />
-        <AddToCartButton kind={CART_ITEM_KIND.TOOL} id={tool.id} name={tool.name} variant="icon" />
+        <AddToCartButton
+          kind={CART_ITEM_KIND.TOOL}
+          id={tool.id}
+          name={tool.name}
+          variant="book"
+          unavailable={tool.availability ? !tool.availability.bookable : false}
+        />
+        <AddToCartButton
+          kind={CART_ITEM_KIND.TOOL}
+          id={tool.id}
+          name={tool.name}
+          variant="icon"
+          unavailable={tool.availability ? !tool.availability.bookable : false}
+        />
       </div>
     </article>
   );

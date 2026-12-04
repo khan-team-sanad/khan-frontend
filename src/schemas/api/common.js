@@ -14,6 +14,14 @@ export const isoDateTime = z.iso.datetime({ offset: true });
 /** A computed line amount: kept exact by the server, may have decimals (C33). */
 export const amountSchema = z.number().finite();
 
+/**
+ * A percentage (owner share, commission). The backend stores it as a Decimal, which its ORM
+ * serialises as a string ("50"); numbers are accepted too. Either way the mapper gets a number.
+ */
+export const rateSchema = z
+  .union([z.number().finite(), z.string().regex(/^\d+(\.\d+)?$/)])
+  .transform(Number);
+
 /** Syrian mobile number as stored (C67). */
 export const phoneSchema = z.string().regex(/^09\d{8}$/);
 

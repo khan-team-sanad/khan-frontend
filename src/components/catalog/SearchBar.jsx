@@ -70,7 +70,7 @@ export function SearchBar({
         <button
           type="submit"
           className={cn(
-            'inline-flex shrink-0 items-center font-bold transition',
+            'group/btn inline-flex shrink-0 items-center font-bold transition active:scale-[0.97] motion-reduce:active:scale-100',
             hero && 'h-[42px] gap-2 rounded-[14px] bg-ink px-6 text-sm text-white hover:bg-ink/90',
             results &&
               'h-10 w-[140px] justify-center gap-2 rounded-control bg-ink px-4 text-sm leading-6 text-teal-50 hover:bg-ink/90',
@@ -79,7 +79,12 @@ export function SearchBar({
         >
           {hero ? <Search aria-hidden="true" className="h-4 w-4" /> : null}
           {submitLabel}
-          {results ? <ArrowLeft aria-hidden="true" className="h-4 w-4" /> : null}
+          {results ? (
+            <ArrowLeft
+              aria-hidden="true"
+              className="h-4 w-4 transition-transform duration-200 group-hover/btn:-translate-x-1 motion-reduce:transform-none"
+            />
+          ) : null}
         </button>
       ) : null}
     </div>

@@ -46,6 +46,7 @@ export const endpoints = Object.freeze({
     complete: (requestId) => `/technician-requests/${id(requestId)}/complete`,
     visits: '/technician-requests/my',
     visit: (requestId) => `/technician-requests/my/${id(requestId)}`,
+    summary: '/technician-requests/my/summary',
     payouts: '/technician-requests/my/payouts',
   },
 

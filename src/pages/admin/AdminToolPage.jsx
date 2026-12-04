@@ -362,7 +362,11 @@ export default function AdminToolPage() {
         </div>
         <aside className="xl:sticky xl:top-24">
           <Section title="بطاقة QR" icon={QrCode}>
-            <QrLabel toolId={tool.id} toolName={tool.name} />
+            <QrLabel
+              toolId={tool.id}
+              toolName={tool.name}
+              hasVideo={Boolean(tool.safetyVideoUrl)}
+            />
           </Section>
         </aside>
       </div>

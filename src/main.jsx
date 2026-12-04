@@ -1,9 +1,12 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@fontsource/cairo/400.css';
-import '@fontsource/cairo/600.css';
-import '@fontsource/cairo/700.css';
-import '@fontsource/cairo/800.css';
+// Identity 1.1: Tajawal for Arabic. Only the Arabic subset is loaded, so Latin letters and
+// digits fall through to Segoe UI (the identity's Latin face). 600 has no file: the browser uses 700.
+import '@fontsource/tajawal/arabic-300.css';
+import '@fontsource/tajawal/arabic-400.css';
+import '@fontsource/tajawal/arabic-500.css';
+import '@fontsource/tajawal/arabic-700.css';
+import '@fontsource/tajawal/arabic-800.css';
 import './styles/index.css';
 import App from './App';
 

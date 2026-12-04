@@ -12,6 +12,7 @@ import { SectionHeading } from '@/components/common/SectionHeading';
 import { ToolPricing } from '@/components/tool/ToolPricing';
 import { AddToCartButton } from '@/components/tool/AddToCartButton';
 import { SafetyVideoSection } from '@/components/tool/SafetyVideoSection';
+import { ToolInPackages } from '@/components/tool/ToolInPackages';
 import { categoryLink } from '@/components/home/CategoryShowcase';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -23,7 +24,7 @@ import { TOOL_AVAILABILITY } from '@/constants/toolAvailability';
 
 /** What the status now means for booking (OQ-37). The chosen slot is checked at checkout. */
 const AVAILABILITY_NOTE = Object.freeze({
-  [TOOL_AVAILABILITY.RENTED]: 'الأداة مؤجَّرة الآن، ويمكنك حجزها لموعد لاحق.',
+  [TOOL_AVAILABILITY.RENTED]: 'الأداة مؤجَّرة الآن، وتعود متاحة بعد إرجاعها.',
   [TOOL_AVAILABILITY.UNAVAILABLE]: 'الأداة غير متاحة للحجز حالياً.',
 });
 
@@ -137,7 +138,7 @@ export default function ToolPage() {
           ]}
         />
 
-        <div className="grid items-start gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-12">
+        <div data-fly-source className="grid items-start gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-12">
           <ToolGallery images={tool.images} name={tool.name} />
 
           <div className="space-y-6 lg:sticky lg:top-24">
@@ -172,15 +173,22 @@ export default function ToolPage() {
                     {AVAILABILITY_NOTE[tool.availability.status]}
                   </p>
                 ) : null}
-                <AddToCartButton kind={CART_ITEM_KIND.TOOL} id={tool.id} name={tool.name} />
+                <AddToCartButton
+                  kind={CART_ITEM_KIND.TOOL}
+                  id={tool.id}
+                  name={tool.name}
+                  unavailable={tool.availability ? !tool.availability.bookable : false}
+                />
                 <p className="flex items-start gap-2 text-caption font-normal text-ink-muted">
                   <CalendarClock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-                  تختار الموعد والمدة عند إتمام الحجز، ويُفحص التوافر حينها.
+                  تختار الإيجار بالساعة أو باليوم والمدة عند إتمام الحجز، ويبدأ الوقت حين تستلم
+                  الأداة.
                 </p>
               </div>
             </div>
 
             <ConsultTechnicianButton phone={tool.consultPhone} topic={tool.name} />
+            <ToolInPackages packages={tool.packages} />
           </div>
         </div>
       </div>

@@ -33,6 +33,7 @@ export const paths = Object.freeze({
 
   technicianRequests: '/technician/requests',
   technicianVisits: '/technician/visits',
+  technicianEarnings: '/technician/earnings',
   technicianVisit: (id = ':id') =>
     id === ':id' ? '/technician/visits/:id' : `/technician/visits/${seg(id)}`,
 

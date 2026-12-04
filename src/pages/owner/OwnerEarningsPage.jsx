@@ -1,9 +1,11 @@
+import { useSearchParams } from 'react-router-dom';
 import { Banknote, CheckCircle2, Clock, Wallet } from 'lucide-react';
 import { EARNING_STATUS } from '@/constants/earningStatus';
 import { STATUS_DOMAIN } from '@/constants/statusStyles';
-import { useOwnerEarnings } from '@/hooks/queries/useRoles';
+import { useOwnerEarnings, useOwnerPayouts } from '@/hooks/queries/useRoles';
 import { formatDate } from '@/utils/formatDate';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { PayoutsList } from '@/components/common/PayoutsList';
 import { PriceDisplay } from '@/components/common/PriceDisplay';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -40,7 +42,10 @@ function EarningRow({ e }) {
  * appears at handover, not at return (C62). The due total is the server's (R3).
  */
 export default function OwnerEarningsPage() {
+  const [params, setParams] = useSearchParams();
+  const page = Number.parseInt(params.get('page') ?? '1', 10) || 1;
   const query = useOwnerEarnings();
+  const payouts = useOwnerPayouts(page);
   if (query.isPending) return <Skeleton className="h-80 max-w-4xl rounded-card" />;
   if (query.isError) return <ErrorState error={query.error} onRetry={() => query.refetch()} />;
 
@@ -108,6 +113,14 @@ export default function OwnerEarningsPage() {
           )}
         </div>
       )}
+      <div className="mt-6">
+        <PayoutsList
+          query={payouts}
+          page={page}
+          onPage={(p) => setParams(p > 1 ? { page: String(p) } : {})}
+          emptyText="تظهر هنا كل دفعة تصرفها لك الإدارة."
+        />
+      </div>
     </div>
   );
 }

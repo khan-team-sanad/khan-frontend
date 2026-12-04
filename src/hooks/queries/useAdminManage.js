@@ -106,7 +106,11 @@ export const useSaveTool = (id) =>
     TOOLS,
   );
 export const useUploadSafetyVideo = (toolId) =>
-  useInvalidating((file) => adminService.uploadSafetyVideo(toolId, file), TOOLS);
+  // The QR card points at the video, so a new video refreshes it too.
+  useInvalidating(
+    (file) => adminService.uploadSafetyVideo(toolId, file),
+    [...TOOLS, ['admin', 'safetyQr']],
+  );
 export const useToolImages = () => ({
   upload: useInvalidating(
     ({ toolId, files }) => adminService.uploadToolImages(toolId, files),
@@ -128,7 +132,7 @@ export const useSetUnitStatus = () =>
   useInvalidating(({ id, status }) => adminService.setUnitStatus(id, status), UNITS);
 
 const PACKAGES = [qk.admin.packages, ['packages'], ['package']];
-/** @param {{ id?: number, body: object, previousToolIds?: number[] }} input */
+/** @param {{ id?: number, body: object, previousTools?: { toolId: number, quantity: number }[] }} input */
 export const useSavePackage = () =>
   useInvalidating((input) => adminService.savePackage(input), PACKAGES);
 /** No delete on the backend: a package is hidden or shown instead. */

@@ -36,20 +36,37 @@ export function SmartImage({ src, alt, className, imgClassName, eager = false, f
       {failed ? (
         <ImageFallback />
       ) : (
-        <img
-          src={src}
-          alt={alt}
-          loading={eager ? 'eager' : 'lazy'}
-          decoding="async"
-          onLoad={() => setLoadedSrc(src)}
-          onError={() => setFailedSrc(src)}
-          className={cn(
-            'h-full w-full transition-opacity duration-300',
-            fit === 'contain' ? 'object-contain' : 'object-cover',
-            loaded ? 'opacity-100' : 'opacity-0',
-            imgClassName,
-          )}
-        />
+        <>
+          {fit === 'contain' ? (
+            // The same picture, enlarged and blurred, fills the bands `contain` leaves, so they
+            // take the photo's own colours instead of flat grey. Same URL: one download.
+            <img
+              src={src}
+              alt=""
+              aria-hidden="true"
+              loading={eager ? 'eager' : 'lazy'}
+              decoding="async"
+              className={cn(
+                'pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover blur-xl transition-opacity duration-300',
+                loaded ? 'opacity-60' : 'opacity-0',
+              )}
+            />
+          ) : null}
+          <img
+            src={src}
+            alt={alt}
+            loading={eager ? 'eager' : 'lazy'}
+            decoding="async"
+            onLoad={() => setLoadedSrc(src)}
+            onError={() => setFailedSrc(src)}
+            className={cn(
+              'relative h-full w-full transition-opacity duration-300',
+              fit === 'contain' ? 'object-contain' : 'object-cover',
+              loaded ? 'opacity-100' : 'opacity-0',
+              imgClassName,
+            )}
+          />
+        </>
       )}
     </span>
   );
