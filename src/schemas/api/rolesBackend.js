@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { amountSchema, idSchema } from './common';
+import { amountSchema, idSchema, rateSchema } from './common';
 
 /**
  * Technician requests and owner earnings on the backend («Khan API — Full»,
@@ -69,7 +69,7 @@ export const beAssignmentSchema = z
     id: idSchema,
     status: z.string().min(1),
     technicianFee: money,
-    commissionRateAtBooking: z.number().nullish(),
+    commissionRateAtBooking: rateSchema.nullish(),
     technicianShare: money,
     acceptedAt: when,
     completedAt: when,

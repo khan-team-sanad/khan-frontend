@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { TOOL_UNIT_STATUS } from '@/constants/toolUnitStatus';
-import { amountSchema, enumOf, idSchema } from './common';
+import { amountSchema, enumOf, idSchema, rateSchema } from './common';
 
 /**
  * The backend's admin dashboard contract (khan-api Postman collection, 2026-12-02,
@@ -45,7 +45,7 @@ export const beUnitSchema = z
     code: z.string().min(1),
     status: enumOf(TOOL_UNIT_STATUS),
     ownerId: idSchema.nullish(),
-    ownerCommissionRate: int.nullish(),
+    ownerCommissionRate: rateSchema.nullish(),
     owner: bePersonSchema.nullish(),
     toolId: idSchema.nullish(),
     tool: z.object({ id: idSchema, name: z.string() }).passthrough().nullish(),
