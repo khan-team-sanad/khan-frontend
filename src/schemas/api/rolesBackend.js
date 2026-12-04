@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { amountSchema, idSchema, rateSchema } from './common';
+import { amountSchema, coordSchema, idSchema, rateSchema } from './common';
 
 /**
  * Technician requests and owner earnings on the backend («Khan API — Full»,
@@ -53,8 +53,8 @@ export const beAssignmentBookingSchema = z
     delivery: z
       .object({
         addressText: text,
-        latitude: z.number().nullish(),
-        longitude: z.number().nullish(),
+        latitude: coordSchema.nullish(),
+        longitude: coordSchema.nullish(),
       })
       .passthrough()
       .nullish(),

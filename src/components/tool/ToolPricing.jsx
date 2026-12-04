@@ -5,13 +5,13 @@ import { PriceDisplay } from '@/components/common/PriceDisplay';
 /** One rate in the strip: plain text, no frame or tint, so it never reads as a choice. */
 function Rate({ icon: Icon, label, amount }) {
   return (
-    <div className="flex-1 px-4 py-1 first:ps-0 last:pe-0">
+    <div className="min-w-0 flex-1 px-0 py-1 sm:px-4 sm:first:ps-0 sm:last:pe-0">
       <dt className="flex items-center gap-1.5 text-caption text-ink-muted">
-        <Icon aria-hidden="true" className="h-4 w-4 text-teal-700" />
+        <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-teal-700" />
         {label}
       </dt>
-      <dd className="mt-1">
-        <PriceDisplay amount={amount} size="lg" className="text-ink" />
+      <dd className="mt-1 min-w-0">
+        <PriceDisplay amount={amount} size="md" className="text-ink sm:text-heading sm:font-bold" />
       </dd>
     </div>
   );
@@ -52,7 +52,7 @@ export function ToolPricing({ hourlyPrice, dailyPrice, depositAmount, protection
     <div className={cn('space-y-5', className)}>
       <div>
         <p className="font-bold">أسعار الإيجار</p>
-        <dl className="mt-2 flex divide-x divide-stone-line rounded-control bg-stone/60 px-4 py-3 rtl:divide-x-reverse">
+        <dl className="mt-2 flex flex-col gap-3 rounded-control bg-stone/60 px-3 py-3 sm:flex-row sm:gap-0 sm:divide-x sm:px-4 sm:rtl:divide-x-reverse sm:divide-stone-line">
           <Rate icon={Clock} label="بالساعة" amount={hourlyPrice} />
           <Rate icon={Sun} label="باليوم" amount={dailyPrice} />
         </dl>

@@ -84,6 +84,8 @@ function cartView(c) {
           addressText: c.delivery.addressText ?? null,
           lat: c.delivery.latitude ?? null,
           lng: c.delivery.longitude ?? null,
+          deliveryAmount: c.delivery.deliveryAmount ?? c.delivery.deliveryFee ?? null,
+          collectionAmount: c.delivery.collectionAmount ?? c.delivery.collectionFee ?? null,
         }
       : null,
     tools,

@@ -22,6 +22,13 @@ export const rateSchema = z
   .union([z.number().finite(), z.string().regex(/^\d+(\.\d+)?$/)])
   .transform(Number);
 
+/**
+ * Geo coordinates. Prisma Decimal becomes a JSON string ("36.1725882"); numbers are accepted too.
+ */
+export const coordSchema = z
+  .union([z.number().finite(), z.string().regex(/^-?\d+(\.\d+)?$/)])
+  .transform(Number);
+
 /** Syrian mobile number as stored (C67). */
 export const phoneSchema = z.string().regex(/^09\d{8}$/);
 

@@ -33,20 +33,22 @@ export function Header({ actions }) {
         تخطَّ إلى المحتوى
       </a>
       {/* From lg: three columns (brand | links centred | actions); below: one row + menu. */}
-      <div className="container-page flex h-16 items-center gap-3 lg:grid lg:grid-cols-[1fr_auto_1fr]">
-        <div className="flex items-center gap-3">
+      <div className="container-page flex h-16 min-w-0 items-center gap-2 sm:gap-3 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
           <IconButton
             className="lg:hidden"
+            size="sm"
             label="فتح القائمة"
-            icon={<Menu className="h-6 w-6" />}
+            icon={<Menu className="h-5 w-5" />}
             onClick={() => setMobileMenuOpen(true)}
           />
           <Link
             to={paths.home}
-            className="no-underline hover:no-underline"
+            className="min-w-0 no-underline hover:no-underline"
             aria-label="خان: الصفحة الرئيسية"
           >
-            <Logo variant="horizontal" animated className="h-12" />
+            <Logo variant="mark" animated className="h-9 sm:hidden" />
+            <Logo variant="horizontal" animated className="hidden h-12 sm:block" />
           </Link>
         </div>
         <nav aria-label="القائمة الرئيسية" className="hidden items-center gap-1 lg:flex">
@@ -69,7 +71,7 @@ export function Header({ actions }) {
             </NavLink>
           ))}
         </nav>
-        <div className="ms-auto flex items-center gap-2 lg:justify-self-end">
+        <div className="ms-auto flex shrink-0 items-center gap-1.5 sm:gap-2 lg:justify-self-end">
           {actions}
           <CartIndicator />
           {user ? (
@@ -88,15 +90,17 @@ export function Header({ actions }) {
                 to={paths.accountProfile}
                 variant="quiet"
                 size="sm"
+                className="px-2 sm:px-3"
                 startIcon={<UserRound className="h-4 w-4" aria-hidden="true" />}
+                aria-label="حسابي"
               >
-                حسابي
+                <span className="hidden sm:inline">حسابي</span>
               </Button>
             </>
           ) : (
             <>
-              <Button to={paths.login} variant="quiet" size="sm">
-                تسجيل الدخول
+              <Button to={paths.login} variant="quiet" size="sm" className="px-2 sm:px-3">
+                دخول
               </Button>
               <Button
                 to={paths.register}

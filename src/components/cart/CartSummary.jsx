@@ -4,11 +4,16 @@ import { cn } from '@/utils/cn';
 
 function Line({ label, children, muted = false }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 py-1.5">
-      <dt className={cn('text-caption', muted ? 'font-normal text-ink-muted' : 'text-ink')}>
+    <div className="flex min-w-0 items-baseline justify-between gap-3 py-1.5">
+      <dt
+        className={cn(
+          'min-w-0 flex-1 text-caption',
+          muted ? 'font-normal text-ink-muted' : 'text-ink',
+        )}
+      >
         {label}
       </dt>
-      <dd className="text-end">{children}</dd>
+      <dd className="shrink-0 text-end">{children}</dd>
     </div>
   );
 }

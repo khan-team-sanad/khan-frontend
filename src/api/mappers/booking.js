@@ -67,8 +67,8 @@ export function bookingView(b) {
           addressText: b.delivery.addressText ?? null,
           lat: b.delivery.latitude ?? null,
           lng: b.delivery.longitude ?? null,
-          deliveryAmount: b.delivery.deliveryFee ?? null,
-          collectionAmount: b.delivery.collectionFee ?? null,
+          deliveryAmount: b.delivery.deliveryAmount ?? b.delivery.deliveryFee ?? null,
+          collectionAmount: b.delivery.collectionAmount ?? b.delivery.collectionFee ?? null,
           driverName: b.delivery.driverName ?? null,
           driverPhone: b.delivery.driverPhone ?? null,
         }

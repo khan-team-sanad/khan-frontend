@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { amountSchema, idSchema } from './common';
+import { amountSchema, coordSchema, idSchema } from './common';
 
 /**
  * The customer's cart and bookings on the backend («Khan API — Full» collection and
@@ -51,10 +51,13 @@ export const beCartPackageSchema = z
 export const beDeliverySchema = z
   .object({
     addressText: text,
-    latitude: z.number().nullish(),
-    longitude: z.number().nullish(),
+    latitude: coordSchema.nullish(),
+    longitude: coordSchema.nullish(),
+    // Live API uses *Amount; older docs used *Fee — accept both.
     deliveryFee: money.nullish(),
     collectionFee: money.nullish(),
+    deliveryAmount: money.nullish(),
+    collectionAmount: money.nullish(),
     distanceKm: z.number().nullish(),
     driverName: text,
     driverPhone: text,
