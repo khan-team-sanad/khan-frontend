@@ -1,3 +1,4 @@
+import { m } from 'framer-motion';
 import { cn } from '@/utils/cn';
 import {
   LOGO_FULL_PATHS,
@@ -28,6 +29,32 @@ const HORIZONTAL_BOX = {
   word: { width: 350, height: 150, y: 125, yWithTagline: 70 },
   tagline: { baseline: 335, fontSize: 52 },
 };
+
+/**
+ * Motion for the animated horizontal logo (header): on arrival the mark springs up and the
+ * name slides out from it; on hover the mark sways and its diamond pulses. Only transforms
+ * and opacity, so reduced motion (MotionConfig) leaves just a fade.
+ */
+const MARK_MOTION = {
+  hidden: { opacity: 0, scale: 0.6, rotate: -14 },
+  shown: {
+    opacity: 1,
+    scale: 1,
+    rotate: 0,
+    transition: { type: 'spring', stiffness: 260, damping: 16 },
+  },
+  hover: { rotate: [0, -7, 5, 0], transition: { duration: 0.6, ease: 'easeInOut' } },
+};
+const DIAMOND_MOTION = {
+  hidden: { scale: 0 },
+  shown: { scale: 1, transition: { delay: 0.25, type: 'spring', stiffness: 400, damping: 12 } },
+  hover: { scale: [1, 1.45, 1], transition: { duration: 0.5 } },
+};
+const WORD_MOTION = {
+  hidden: { opacity: 0, x: 70 },
+  shown: { opacity: 1, x: 0, transition: { delay: 0.18, duration: 0.5, ease: [0.22, 1, 0.36, 1] } },
+};
+const SVG_ORIGIN = { transformBox: 'fill-box', transformOrigin: 'center' };
 
 /** cn() does not merge classes, so the default colour applies only if none is passed. */
 const hasTextColor = (className) =>
@@ -65,13 +92,16 @@ function LogoSvg({ viewBox, paths, className }) {
  * - Color: teal on light by default (approved pair, 3.6:1). Pass a `text-*` class for
  *   the other approved pairs (ink on orange or teal, stone on ink).
  *
- * @param {{ variant?: 'mark' | 'horizontal' | 'full', width?: number, withTagline?: boolean, className?: string, taglineClassName?: string }} props
+ * - `animated` (horizontal only): the arrival and hover motion above (header).
+ *
+ * @param {{ variant?: 'mark' | 'horizontal' | 'full', width?: number, withTagline?: boolean, animated?: boolean, className?: string, taglineClassName?: string }} props
  *   `taglineClassName` recolours the tagline on dark or teal grounds (default teal-700 on light).
  */
 export function Logo({
   variant = 'full',
   width = LOGO_FULL_MIN_WIDTH,
   withTagline = false,
+  animated = false,
   className,
   taglineClassName = 'text-teal-700',
 }) {
@@ -82,8 +112,14 @@ export function Logo({
     // Size it with a height class. Pass `withTagline` only where the lockup is at least
     // LOGO_TAGLINE_MIN_WIDTH px wide (about 100 px tall): below that the tagline is unreadable.
     const H = HORIZONTAL_BOX;
+    // Static: plain elements. Animated: the same tree with motion variants.
+    const Root = animated ? m.svg : 'svg';
+    const G = animated ? m.g : 'g';
+    const P = animated ? m.path : 'path';
+    const motion = (variants) => (animated ? { variants, style: SVG_ORIGIN } : {});
     return (
-      <svg
+      <Root
+        {...(animated ? { initial: 'hidden', animate: 'shown', whileHover: 'hover' } : {})}
         viewBox={`0 0 ${H.width} ${H.height}`}
         fill="currentColor"
         role="img"
@@ -92,9 +128,12 @@ export function Logo({
         className={cn('h-10 w-auto shrink-0', withColor(className))}
       >
         <svg x={H.mark.x} y={0} width={H.mark.width} height={H.height} viewBox={LOGO_MARK_VIEWBOX}>
-          {LOGO_MARK_PATHS.map((d, i) => (
-            <path key={i} d={d} />
-          ))}
+          <G {...motion(MARK_MOTION)}>
+            {LOGO_MARK_PATHS.map((d, i) =>
+              // The second outline is the diamond in the arch.
+              i === 1 ? <P key={i} d={d} {...motion(DIAMOND_MOTION)} /> : <path key={i} d={d} />,
+            )}
+          </G>
         </svg>
         <svg
           x={0}
@@ -103,9 +142,11 @@ export function Logo({
           height={H.word.height}
           viewBox={LOGO_WORDMARK_VIEWBOX}
         >
-          {LOGO_WORDMARK_PATHS.map((d, i) => (
-            <path key={i} d={d} />
-          ))}
+          <G {...motion(WORD_MOTION)}>
+            {LOGO_WORDMARK_PATHS.map((d, i) => (
+              <path key={i} d={d} />
+            ))}
+          </G>
         </svg>
         {withTagline ? (
           <text
@@ -122,7 +163,7 @@ export function Logo({
             {BRAND_TAGLINE}
           </text>
         ) : null}
-      </svg>
+      </Root>
     );
   }
   if (variant === 'mark') {
