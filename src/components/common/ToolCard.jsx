@@ -47,6 +47,7 @@ export function ToolCard({ tool, categoryName, eagerImage = false, className }) 
           src={tool.imageUrl}
           alt=""
           eager={eagerImage}
+          fit="contain"
           className="h-[208px]"
           imgClassName="transition-transform duration-500 group-hover:scale-[1.04] motion-reduce:group-hover:scale-100"
         />
