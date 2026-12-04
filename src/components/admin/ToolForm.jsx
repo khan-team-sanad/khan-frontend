@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAdminCategories } from '@/hooks/queries/useAdminManage';
+import { OwnerUserPicker } from '@/components/admin/OwnerUserPicker';
 import { FormAlert } from '@/components/common/FormAlert';
 import { MoneyInput } from '@/components/common/MoneyInput';
 import { Button } from '@/components/ui/Button';
@@ -80,9 +81,12 @@ export function ToolForm({
   }));
   const [image, setImage] = useState(null);
   const [codes, setCodes] = useState('');
+  const [ownerId, setOwnerId] = useState('');
+  const [ownerRate, setOwnerRate] = useState('');
   const [local, setLocal] = useState({});
   const set = (patch) => setValues((v) => ({ ...v, ...patch }));
   const fields = { ...(error?.fields ?? {}), ...local };
+  const hasOwner = Boolean(ownerId);
 
   const submit = (e) => {
     e.preventDefault();
@@ -97,10 +101,23 @@ export function ToolForm({
       else if (!IMAGE_TYPES.includes(image.type)) missing.image = 'JPG أو PNG أو WebP فقط.';
       else if (image.size > IMAGE_MAX_BYTES) missing.image = 'الصورة 5 ميغابايت على الأكثر.';
       if (!splitCodes(codes).length) missing.units = 'اكتب كود قطعة واحدة على الأقل.';
+      if (hasOwner && !(Number.isInteger(ownerRate) && ownerRate >= 0 && ownerRate <= 100)) {
+        missing.ownerCommissionRate = 'نسبة صحيحة من 0 إلى 100.';
+      }
     }
     setLocal(missing);
     if (Object.keys(missing).length) return;
-    onSubmit(isNew ? { ...toBody(values), image, unitCodes: splitCodes(codes) } : toBody(values));
+    onSubmit(
+      isNew
+        ? {
+            ...toBody(values),
+            image,
+            unitCodes: splitCodes(codes),
+            ownerId: hasOwner ? Number(ownerId) : null,
+            ownerCommissionRate: hasOwner ? ownerRate : null,
+          }
+        : toBody(values),
+    );
   };
 
   return (
@@ -148,27 +165,55 @@ export function ToolForm({
       </p>
 
       {isNew ? (
-        <div className="grid gap-4 md:grid-cols-2">
-          <Input
-            label="الصورة الأساسية"
-            type="file"
-            accept={IMAGE_TYPES.join(',')}
-            required
-            onChange={(e) => setImage(e.target.files?.[0] ?? null)}
-            error={fields.image}
-            hint="JPG أو PNG أو WebP، حتى 5 ميغابايت. تظهر في الكتالوج."
-          />
-          <Textarea
-            label="أكواد القطع"
-            rows={3}
-            dir="ltr"
-            required
-            value={codes}
-            onChange={(e) => setCodes(e.target.value)}
-            error={fields.units}
-            placeholder={'DRL-01\nDRL-02'}
-            hint="كود لكل سطر (قطع الشركة). أضف قطع المالكين بعد الإنشاء."
-          />
+        <div className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Input
+              label="الصورة الأساسية"
+              type="file"
+              accept={IMAGE_TYPES.join(',')}
+              required
+              onChange={(e) => setImage(e.target.files?.[0] ?? null)}
+              error={fields.image}
+              hint="JPG أو PNG أو WebP، حتى 5 ميغابايت. تظهر في الكتالوج."
+            />
+            <Textarea
+              label="أكواد القطع"
+              rows={3}
+              dir="ltr"
+              required
+              value={codes}
+              onChange={(e) => setCodes(e.target.value)}
+              error={fields.units}
+              placeholder={'DRL-01\nDRL-02'}
+              hint="كود لكل سطر. المالك أدناه يُطبَّق على كل هذه القطع."
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <OwnerUserPicker
+              label="مالك القطع"
+              value={ownerId}
+              onChange={setOwnerId}
+              error={fields.ownerId}
+            />
+            {hasOwner ? (
+              <Input
+                label="نسبة المالك من الإيجار (%)"
+                type="number"
+                inputMode="numeric"
+                dir="ltr"
+                min={0}
+                max={100}
+                step={1}
+                required
+                value={ownerRate}
+                onChange={(e) =>
+                  setOwnerRate(e.target.value === '' ? '' : Number(e.target.value))
+                }
+                error={fields.ownerCommissionRate}
+                hint="عدد صحيح من 0 إلى 100."
+              />
+            ) : null}
+          </div>
         </div>
       ) : null}
 

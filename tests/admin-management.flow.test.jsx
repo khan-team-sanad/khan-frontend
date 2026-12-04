@@ -291,9 +291,9 @@ describe('Tools, images, users (P7.1, P7.6)', () => {
   it('creates a technician account with first and last name (G9)', async () => {
     signInAs(ADMIN);
     const { user } = renderApp('/admin/users');
-    await user.click(await screen.findByRole('button', { name: 'حساب جديد' }));
+    await user.click(await screen.findByRole('button', { name: 'إضافة فني' }));
     const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('radio', { name: /فني/ }));
+    expect(within(dialog).getByRole('radio', { name: /فني/ })).toHaveProperty('checked', true);
     await user.type(within(dialog).getByLabelText(/الاسم الأول/), 'نزار');
     await user.type(within(dialog).getByLabelText(/اسم العائلة/), 'الحمصي');
     await user.type(within(dialog).getByLabelText(/رقم الموبايل/), '0988123456');

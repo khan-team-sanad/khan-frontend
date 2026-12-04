@@ -24,21 +24,24 @@ const ROLE_TABS = [
   ...ROLES.values.map((r) => ({ value: r, label: ROLES.label(r) })),
 ];
 
+const PASSWORD_OK = /^(?=.*[A-Za-z\u0600-\u06FF])(?=.*\d).{8,}$/;
+
 /** Create an owner (C2) or a technician (G9) account. */
-function CreateUserDialog({ onClose }) {
+function CreateUserDialog({ onClose, initialRole = ROLES.OWNER }) {
   const navigate = useNavigate();
   const create = useCreateUser();
-  const [role, setRole] = useState(ROLES.OWNER);
+  const [role, setRole] = useState(initialRole);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
-  const fields = create.error?.fields ?? {};
+  const [local, setLocal] = useState({});
+  const fields = { ...(create.error?.fields ?? {}), ...local };
   return (
     <Modal
       open
       onClose={onClose}
-      title="حساب جديد"
+      title={initialRole === ROLES.TECHNICIAN ? 'إضافة فني' : 'حساب جديد'}
       description="الزبائن يسجلون بأنفسهم. هنا تنشئ حساب صاحب أداة أو فنّي."
       size="md"
     >
@@ -47,6 +50,14 @@ function CreateUserDialog({ onClose }) {
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
+          const errs = {};
+          if (!firstName.trim()) errs.firstName = 'الاسم الأول مطلوب.';
+          if (!lastName.trim()) errs.lastName = 'اسم العائلة مطلوب.';
+          if (!phone.trim()) errs.phone = 'رقم الموبايل مطلوب.';
+          if (!PASSWORD_OK.test(password))
+            errs.password = 'كلمة السر 8 أحرف على الأقل، وفيها حرف ورقم.';
+          setLocal(errs);
+          if (Object.keys(errs).length) return;
           create.mutate(
             {
               role,
@@ -118,9 +129,9 @@ function CreateUserDialog({ onClose }) {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           error={fields.password}
-          hint="يسلّمها الأدمن لصاحب الحساب، ويغيّرها من «نسيت كلمة السر»."
+          hint="8 أحرف على الأقل، وفيها حرف ورقم. يسلّمها الأدمن لصاحب الحساب."
         />
-        {create.error && !Object.keys(fields).length ? (
+        {create.error && !Object.keys(create.error.fields ?? {}).length ? (
           <FormAlert>{create.error.message}</FormAlert>
         ) : null}
         <div className="flex justify-end gap-2">
@@ -143,7 +154,7 @@ export default function AdminUsersPage() {
   const q = params.get('q') ?? '';
   const page = Number.parseInt(params.get('page') ?? '1', 10) || 1;
   const query = useAdminUsers({ role, q: useDebounce(q, 300), page });
-  const [creating, setCreating] = useState(false);
+  const [creatingRole, setCreatingRole] = useState(null);
   const set = (key, value, replace = false) =>
     setParams(
       (prev) => {
@@ -162,12 +173,21 @@ export default function AdminUsersPage() {
         title="المستخدمون"
         subtitle={query.data ? `${formatNumber(query.data.total)} مستخدماً` : ' '}
         actions={
-          <Button
-            onClick={() => setCreating(true)}
-            startIcon={<UserPlus aria-hidden="true" className="h-5 w-5" />}
-          >
-            حساب جديد
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => setCreatingRole(ROLES.TECHNICIAN)}
+              startIcon={<UserPlus aria-hidden="true" className="h-5 w-5" />}
+            >
+              إضافة فني
+            </Button>
+            <Button
+              onClick={() => setCreatingRole(ROLES.OWNER)}
+              startIcon={<UserPlus aria-hidden="true" className="h-5 w-5" />}
+            >
+              حساب جديد
+            </Button>
+          </div>
         }
       />
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -274,7 +294,12 @@ export default function AdminUsersPage() {
           className="pt-6"
         />
       ) : null}
-      {creating ? <CreateUserDialog onClose={() => setCreating(false)} /> : null}
+      {creatingRole ? (
+        <CreateUserDialog
+          initialRole={creatingRole}
+          onClose={() => setCreatingRole(null)}
+        />
+      ) : null}
     </div>
   );
 }

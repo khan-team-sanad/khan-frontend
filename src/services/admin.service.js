@@ -179,15 +179,24 @@ export const adminService = {
   /**
    * Creates a tool with its main image and first units in one multipart request. The copy
    * count is the length of `units` (FRONTEND_BREAKING_CHANGES 1.4: no `availableUnits`).
-   * @param {{ image: File, unitCodes: string[] } & Record<string, unknown>} body
+   * Optional `ownerId` + `ownerCommissionRate` apply to every first unit.
+   * @param {{ image: File, unitCodes: string[], ownerId?: number | null, ownerCommissionRate?: number | null } & Record<string, unknown>} body
    */
-  createTool: ({ image, unitCodes = [], ...fields }) =>
+  createTool: ({ image, unitCodes = [], ownerId = null, ownerCommissionRate = null, ...fields }) =>
     http
       .post(
         endpoints.admin.tools,
         formData({
           ...fields,
-          units: JSON.stringify(unitCodes.map((code) => ({ code, isOwnedByOwner: false }))),
+          units: JSON.stringify(
+            unitCodes.map((code) => ({
+              code,
+              isOwnedByOwner: Boolean(ownerId),
+              ...(ownerId
+                ? { ownerId: Number(ownerId), ownerCommissionRate: Number(ownerCommissionRate) }
+                : {}),
+            })),
+          ),
           image,
         }),
       )
@@ -219,10 +228,18 @@ export const adminService = {
         }),
       )
       .then((d) => mapUnit(d, toolId)),
-  /** Only the code and the owner's rate can change (the backend refuses a RENTED unit). */
-  updateUnit: (unitId, { code, ownerCommissionRate }) =>
+  /** Code, owner, and commission (the backend refuses a RENTED unit). */
+  updateUnit: (unitId, { code, ownerId, ownerCommissionRate }) =>
     http
-      .patch(endpoints.admin.unit(unitId), clean({ code, ownerCommissionRate }))
+      .patch(
+        endpoints.admin.unit(unitId),
+        clean({
+          code,
+          isOwnedByOwner: Boolean(ownerId),
+          ownerId: ownerId || undefined,
+          ownerCommissionRate: ownerId ? ownerCommissionRate : undefined,
+        }),
+      )
       .then((d) => mapUnit(d)),
   /** AVAILABLE | MAINTENANCE | LOST, by hand only (C83, C98); refused while RENTED. */
   setUnitStatus: (unitId, status) =>

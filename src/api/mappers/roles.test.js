@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapPayoutList, mapTechnicianSummary } from './roles';
+import { mapOwnerSummary, mapPayoutList, mapTechnicianSummary } from './roles';
 
 describe('technician summary and payouts (OQ-56: shapes read leniently)', () => {
   it('reads totals and counts under the names it knows, "—" (null) otherwise', () => {
@@ -10,6 +10,29 @@ describe('technician summary and payouts (OQ-56: shapes read leniently)', () => 
       completedCount: 3,
     });
     expect(mapTechnicianSummary(null).pendingTotal).toBeNull();
+  });
+
+  it('reads the live nested pending/paid.amount and completedJobs shape', () => {
+    expect(
+      mapTechnicianSummary({
+        completedJobs: 2,
+        pending: { count: 1, amount: 720 },
+        paid: { count: 1, amount: 500 },
+      }),
+    ).toEqual({
+      pendingTotal: 720,
+      paidTotal: 500,
+      acceptedCount: null,
+      completedCount: 2,
+    });
+    expect(
+      mapOwnerSummary({
+        totalRentals: 4,
+        totalEarned: 900,
+        pending: { count: 2, amount: 300 },
+        paid: { count: 2, amount: 600 },
+      }),
+    ).toEqual({ pendingTotal: 300, paidTotal: 600 });
   });
 
   it('maps a paged or plain list of payouts, amounts untouched', () => {

@@ -67,7 +67,8 @@ export const beAssignmentBookingSchema = z
 export const beAssignmentSchema = z
   .object({
     id: idSchema,
-    status: z.string().min(1),
+    // Open-list responses may omit status (all are OPEN); visits always send it.
+    status: z.string().min(1).nullish(),
     technicianFee: money,
     commissionRateAtBooking: rateSchema.nullish(),
     technicianShare: money,

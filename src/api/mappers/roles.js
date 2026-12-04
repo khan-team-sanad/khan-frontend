@@ -59,6 +59,7 @@ function bookingFacts(a) {
 function openRequestView(a) {
   return {
     id: a.id,
+    status: a.status ?? 'OPEN',
     ...bookingFacts(a),
     areaHint: null,
     tools: toolsOf(a),
@@ -72,7 +73,7 @@ function visitView(a) {
   return {
     id: a.id,
     ...bookingFacts(a),
-    status: a.status,
+    status: a.status ?? null,
     address: d?.addressText ?? null,
     lat: d?.latitude ?? null,
     lng: d?.longitude ?? null,
@@ -110,6 +111,12 @@ function pick(obj, names) {
   return null;
 }
 
+/** Live BE nests totals as `{ pending: { amount, count }, paid: { amount, count } }`. */
+function nestedAmount(obj, key) {
+  const box = obj?.[key];
+  return typeof box?.amount === 'number' ? box.amount : null;
+}
+
 function earningView(e) {
   const item = e.bookingItem ?? {};
   return {
@@ -138,8 +145,10 @@ export function mapEarningList(data, opts) {
 export function mapOwnerSummary(data) {
   const s = parseResponse(beSummarySchema, data ?? {}, 'ownerSummary');
   return {
-    pendingTotal: pick(s, ['pendingTotal', 'unpaidTotal', 'pendingAmount', 'balance', 'due']),
-    paidTotal: pick(s, ['paidTotal', 'paidAmount', 'totalPaid']),
+    pendingTotal:
+      pick(s, ['pendingTotal', 'unpaidTotal', 'pendingAmount', 'balance', 'due']) ??
+      nestedAmount(s, 'pending'),
+    paidTotal: pick(s, ['paidTotal', 'paidAmount', 'totalPaid']) ?? nestedAmount(s, 'paid'),
   };
 }
 
@@ -147,10 +156,12 @@ export function mapOwnerSummary(data) {
 export function mapTechnicianSummary(data) {
   const s = parseResponse(beSummarySchema, data ?? {}, 'technicianSummary');
   return {
-    pendingTotal: pick(s, ['pendingTotal', 'unpaidTotal', 'pendingAmount', 'balance', 'due']),
-    paidTotal: pick(s, ['paidTotal', 'paidAmount', 'totalPaid']),
+    pendingTotal:
+      pick(s, ['pendingTotal', 'unpaidTotal', 'pendingAmount', 'balance', 'due']) ??
+      nestedAmount(s, 'pending'),
+    paidTotal: pick(s, ['paidTotal', 'paidAmount', 'totalPaid']) ?? nestedAmount(s, 'paid'),
     acceptedCount: pick(s, ['acceptedCount', 'upcomingCount', 'accepted']),
-    completedCount: pick(s, ['completedCount', 'completed', 'doneCount']),
+    completedCount: pick(s, ['completedCount', 'completedJobs', 'completed', 'doneCount']),
   };
 }
 
