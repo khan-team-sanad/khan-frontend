@@ -28,11 +28,20 @@ describe('Logo (brand guide 1.1)', () => {
     expect(container.firstElementChild.className).toMatch(/\btext-stone\b/);
   });
 
-  it('horizontal: one image named «خان», symbol and wordmark side by side, no tagline', () => {
-    const { container } = render(<Logo variant="horizontal" withTagline />);
+  it('horizontal: one image named «خان», symbol and wordmark side by side, no tagline by default', () => {
+    const { container } = render(<Logo variant="horizontal" />);
     expect(screen.getByRole('img', { name: 'خان' })).toBeTruthy();
-    expect(container.querySelectorAll('svg')).toHaveLength(2);
+    expect(container.firstElementChild.querySelectorAll('svg')).toHaveLength(2);
     expect(screen.queryByText(BRAND_TAGLINE)).toBeNull();
+  });
+
+  it('horizontal: the tagline sits under the name, as wide as it (approved lockup)', () => {
+    const { container } = render(<Logo variant="horizontal" withTagline />);
+    const text = container.querySelector('text');
+    expect(text.textContent).toBe(BRAND_TAGLINE);
+    expect(text.getAttribute('textLength')).toBe(
+      container.querySelectorAll('svg svg')[1].getAttribute('width'),
+    );
   });
 
   it('writes the tagline with the Arabic comma and the kasra', () => {

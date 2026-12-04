@@ -37,10 +37,11 @@ export function Footer() {
         <div className="sm:col-span-2 lg:col-span-1">
           <Link
             to={paths.home}
-            className="flex h-10 w-fit items-center no-underline hover:no-underline"
+            className="flex w-fit items-center no-underline hover:no-underline"
             aria-label="خان: الصفحة الرئيسية"
           >
-            <Logo variant="horizontal" className="h-10 text-stone" />
+            {/* 104 px tall = about 212 px wide: large enough for the tagline (brand guide p. 4). */}
+            <Logo variant="horizontal" withTagline className="h-[104px] text-stone" />
           </Link>
           <p className="mt-5 font-bold leading-7">{copy.slogan}</p>
           <p className="mt-2 max-w-xs text-caption font-normal leading-7 text-stone/80">

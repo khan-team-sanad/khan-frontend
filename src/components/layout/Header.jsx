@@ -48,7 +48,7 @@ export function Header({ actions }) {
             className="no-underline hover:no-underline"
             aria-label="خان: الصفحة الرئيسية"
           >
-            <Logo variant="horizontal" className="h-10" />
+            <Logo variant="horizontal" className="h-12" />
           </Link>
         </div>
         <nav aria-label="القائمة الرئيسية" className="hidden items-center gap-1 lg:flex">

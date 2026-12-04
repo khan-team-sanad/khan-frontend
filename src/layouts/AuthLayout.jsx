@@ -22,7 +22,7 @@ export function AuthLayout() {
           className="no-underline hover:no-underline"
           aria-label="خان: الصفحة الرئيسية"
         >
-          <Logo variant="horizontal" className="h-10" />
+          <Logo variant="horizontal" className="h-12" />
         </Link>
         <Link
           to={paths.home}
