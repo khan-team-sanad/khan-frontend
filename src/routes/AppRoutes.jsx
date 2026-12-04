@@ -1,5 +1,11 @@
 import { Suspense, lazy } from 'react';
-import { Navigate, Outlet, createBrowserRouter, useRouteError } from 'react-router-dom';
+import {
+  Navigate,
+  Outlet,
+  ScrollRestoration,
+  createBrowserRouter,
+  useRouteError,
+} from 'react-router-dom';
 import { MainLayout } from '@/layouts/MainLayout';
 import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { AuthLayout } from '@/layouts/AuthLayout';
@@ -87,11 +93,16 @@ function RouteError() {
   );
 }
 
-/** Root element: validates the stored session once per load (P2.8), then renders the page. */
+/**
+ * Root element: validates the stored session once per load (P2.8), then renders the page.
+ * A new page opens at the top, and «back» returns to where the reader was. The key is the
+ * path, so changing the catalog's filters or page (the query string) keeps the position.
+ */
 function Root() {
   return (
     <>
       <SessionBootstrap />
+      <ScrollRestoration getKey={(location) => location.pathname} />
       <Outlet />
     </>
   );
