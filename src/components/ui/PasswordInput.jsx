@@ -41,7 +41,9 @@ export const PasswordInput = forwardRef(function PasswordInput(
           required={required}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy({ hint, error, hintId, errorId })}
-          className={cn(controlClasses(Boolean(error)), 'min-h-11 pe-12 text-start')}
+          // The field is LTR inside an RTL form: the toggle sits at the form's end (the left),
+          // which is the field's own start, so the room for it is start padding, not end.
+          className={cn(controlClasses(Boolean(error)), 'min-h-11 ps-12 text-start')}
           {...rest}
         />
         <button
