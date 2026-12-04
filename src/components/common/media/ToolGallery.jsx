@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Expand } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { formatNumber } from '@/utils/formatPrice';
-import { Modal } from '@/components/ui/Modal';
+import { ImageViewer } from './ImageViewer';
 import { SmartImage } from './SmartImage';
 
 /**
@@ -88,14 +88,14 @@ export function ToolGallery({ images, name }) {
         </ul>
       ) : null}
 
-      <Modal open={viewerOpen} onClose={() => setViewerOpen(false)} title={name} size="xl">
-        <SmartImage
-          src={current?.url}
-          alt={many ? `${name}، ${position}` : name}
-          className="aspect-[4/3] rounded-control"
-          fit="contain"
-        />
-      </Modal>
+      <ImageViewer
+        open={viewerOpen}
+        onClose={() => setViewerOpen(false)}
+        images={images}
+        index={index}
+        onIndexChange={setIndex}
+        name={name}
+      />
     </section>
   );
 }
