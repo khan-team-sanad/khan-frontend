@@ -14,10 +14,6 @@ export function json(body, { status = 200, headers: extra } = {}) {
   return HttpResponse.json(body, { status, headers: headers(extra) });
 }
 
-export function noContent() {
-  return new HttpResponse(null, { status: 204, headers: headers() });
-}
-
 /** Error body per §6.1: { code, message, fields? }. */
 export function error(status, code, message, fields) {
   return HttpResponse.json(fields ? { code, message, fields } : { code, message }, {

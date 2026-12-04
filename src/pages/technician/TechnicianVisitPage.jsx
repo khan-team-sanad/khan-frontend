@@ -17,6 +17,7 @@ import { paths } from '@/routes/routePaths';
 import { useCompleteVisit, useVisit } from '@/hooks/queries/useRoles';
 import { toast } from '@/store/uiStore';
 import { formatDate } from '@/utils/formatDate';
+import { rentalScheduleText } from '@/utils/rentalSchedule';
 import { telLink, whatsappLink } from '@/utils/contactLinks';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
@@ -55,7 +56,10 @@ export default function TechnicianVisitPage() {
   }
   const v = query.data;
   const accepted = v.status === TECHNICIAN_REQUEST_STATUS.ACCEPTED;
-  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${v.lat},${v.lng}`;
+  const located = Number.isFinite(v.lat) && Number.isFinite(v.lng);
+  const mapsUrl = located
+    ? `https://www.google.com/maps/search/?api=1&query=${v.lat},${v.lng}`
+    : null;
 
   return (
     <div className="max-w-3xl">
@@ -85,18 +89,22 @@ export default function TechnicianVisitPage() {
             </span>
             <div className="flex-1">
               <p className="text-caption text-ink-muted">العنوان</p>
-              <p className="font-bold">{v.address}</p>
+              <p className="font-bold">
+                {v.address ?? 'يستلم الزبون الأدوات من المقر. تواصل معه لتحديد مكان الزيارة.'}
+              </p>
             </div>
           </div>
-          <a
-            href={mapsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center justify-center gap-2 border-t border-stone-line/70 bg-stone/50 py-3 font-semibold no-underline hover:bg-teal-50 hover:no-underline"
-          >
-            <Navigation aria-hidden="true" className="h-4 w-4" />
-            افتح الموقع في الخرائط
-          </a>
+          {mapsUrl ? (
+            <a
+              href={mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2 border-t border-stone-line/70 bg-stone/50 py-3 font-semibold no-underline hover:bg-teal-50 hover:no-underline"
+            >
+              <Navigation aria-hidden="true" className="h-4 w-4" />
+              افتح الموقع في الخرائط
+            </a>
+          ) : null}
         </section>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -105,40 +113,43 @@ export default function TechnicianVisitPage() {
               <CalendarClock aria-hidden="true" className="h-4 w-4" />
               الموعد
             </p>
-            <p className="mt-1 font-bold">{formatDate(v.startTime, 'weekdayDateTime')}</p>
+            <p className="mt-1 font-bold">{rentalScheduleText(v)}</p>
           </section>
           <section className="rounded-card border border-stone-line/70 bg-white p-5 shadow-soft">
             <p className="flex items-center gap-1.5 text-caption text-ink-muted">
               <Phone aria-hidden="true" className="h-4 w-4" />
               الزبون
             </p>
-            <p className="ltr-nums mt-1 font-bold">{v.customerPhone}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <a
-                href={telLink(v.customerPhone)}
-                className={buttonClasses({
-                  variant: 'secondary',
-                  size: 'sm',
-                  className: 'no-underline hover:no-underline',
-                })}
-              >
-                <Phone aria-hidden="true" className="h-4 w-4" />
-                <span>اتصال</span>
-              </a>
-              <a
-                href={whatsappLink(v.customerPhone)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={buttonClasses({
-                  variant: 'quiet',
-                  size: 'sm',
-                  className: 'no-underline hover:no-underline',
-                })}
-              >
-                <MessageCircle aria-hidden="true" className="h-4 w-4" />
-                <span>واتساب</span>
-              </a>
-            </div>
+            {v.customerName ? <p className="mt-1 font-bold">{v.customerName}</p> : null}
+            <p className="ltr-nums mt-1 font-bold">{v.customerPhone ?? '—'}</p>
+            {v.customerPhone ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                <a
+                  href={telLink(v.customerPhone)}
+                  className={buttonClasses({
+                    variant: 'secondary',
+                    size: 'sm',
+                    className: 'no-underline hover:no-underline',
+                  })}
+                >
+                  <Phone aria-hidden="true" className="h-4 w-4" />
+                  <span>اتصال</span>
+                </a>
+                <a
+                  href={whatsappLink(v.customerPhone)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonClasses({
+                    variant: 'quiet',
+                    size: 'sm',
+                    className: 'no-underline hover:no-underline',
+                  })}
+                >
+                  <MessageCircle aria-hidden="true" className="h-4 w-4" />
+                  <span>واتساب</span>
+                </a>
+              </div>
+            ) : null}
           </section>
         </div>
 

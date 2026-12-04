@@ -1,0 +1,65 @@
+{
+  "success": true,
+  "data": {
+    "id": 4,
+    "code": "KH-000004",
+    "status": "CONFIRMED",
+    "rentalType": "HOURLY",
+    "duration": 1,
+    "rentalTotal": 250,
+    "startTime": null,
+    "endTime": null,
+    "confirmedAt": "2026-12-03T18:53:12.578Z",
+    "createdAt": "2026-12-03T18:51:46.202Z",
+    "_count": {
+      "bookingItems": 1
+    },
+    "deliveryMethod": "PICKUP",
+    "returnMethod": "SELF",
+    "cancelReason": null,
+    "cancelledAt": null,
+    "delivery": null,
+    "bookingPackages": [],
+    "bookingItems": [
+      {
+        "id": 4,
+        "packageId": null,
+        "priceAtBooking": 250,
+        "depositAmountAtBooking": 1000,
+        "protectionFeeAtBooking": 0,
+        "lateFee": 0,
+        "damageLevel": null,
+        "actualReturnTime": null,
+        "tool": {
+          "id": 2,
+          "name": "مكنسة كهربائية",
+          "images": [
+            {
+              "id": 2,
+              "imageUrl": "uploads/tools/images/b9cc5fe5-90e7-46ef-b9c8-c92008bbf1c6.jpg"
+            }
+          ]
+        },
+        "toolUnit": {
+          "id": 3,
+          "code": "K-01",
+          "status": "RENTED",
+          "owner": null
+        },
+        "inspection": null
+      }
+    ],
+    "technicianAssignment": null,
+    "customer": {
+      "id": 5,
+      "firstName": "زبون",
+      "lastName": "تجريبي",
+      "phone": "+963900000000"
+    },
+    "cancelledByUser": null,
+    "payments": [],
+    "isOverdue": false,
+    "noShowCount": 0,
+    "amountDueAtHandover": 1250
+  }
+}

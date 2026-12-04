@@ -14,7 +14,7 @@ export function useAdminDashboard() {
   });
 }
 
-/** @param {{ status?: string, from?: string, to?: string, code?: string, phone?: string, page?: number }} filters */
+/** @param {{ status?: string, deliveryMethod?: string, search?: string, overdue?: boolean, from?: string, to?: string, page?: number }} filters */
 export function useAdminBookings(filters) {
   const params = { ...filters, pageSize: appConfig.pageSize };
   return useQuery({
@@ -32,12 +32,20 @@ export function useAdminBooking(id) {
   });
 }
 
-/** @param {{ status?: string, page?: number }} filters */
-export function useAdminTechRequests(filters) {
+/** @param {{ status?: string, technicianId?: string, page?: number }} filters */
+export function useAdminAssignments(filters) {
   const params = { ...filters, pageSize: appConfig.pageSize };
   return useQuery({
     queryKey: qk.admin.techRequests(params),
-    queryFn: () => adminService.techRequests(params),
+    queryFn: () => adminService.assignments(params),
     placeholderData: keepPreviousData,
+  });
+}
+
+/** What each technician is owed (the server's totals). */
+export function useTechnicianBalances() {
+  return useQuery({
+    queryKey: ['admin', 'techRequests', 'balances'],
+    queryFn: adminService.technicianBalances,
   });
 }

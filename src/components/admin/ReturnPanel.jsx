@@ -1,21 +1,20 @@
-import { useEffect, useState } from 'react';
-import { CheckCircle2, PackageCheck, X } from 'lucide-react';
+import { useState } from 'react';
+import { CheckCircle2, PackageCheck, PackageX, SearchX, X } from 'lucide-react';
 import { DAMAGE_LEVEL } from '@/constants/damageLevel';
 import { RETURN_METHOD } from '@/constants/returnMethod';
-import { useReturnBooking, useReturnPreview } from '@/hooks/mutations/useAdminMutations';
+import { STATUS_DOMAIN } from '@/constants/statusStyles';
+import { useMarkLost, useReturnItem } from '@/hooks/mutations/useAdminMutations';
 import { useServerClock } from '@/hooks/ui/useServerClock';
-import { useDebounce } from '@/hooks/ui/useDebounce';
 import { toast } from '@/store/uiStore';
 import { formatDate } from '@/utils/formatDate';
-import { formatDuration } from '@/utils/formatDuration';
 import { cn } from '@/utils/cn';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { FormAlert } from '@/components/common/FormAlert';
 import { PhotoCapture } from '@/components/common/PhotoCapture';
 import { PriceDisplay } from '@/components/common/PriceDisplay';
+import { StatusBadge } from '@/components/common/StatusBadge';
 import { Button } from '@/components/ui/Button';
 import { DateTimePicker } from '@/components/ui/DateTimePicker';
-import { AffectedBookingsList } from './AffectedBookingsList';
-import { SettlementPreview } from './SettlementPreview';
 
 const DAMAGE_STYLE = {
   NONE: 'border-status-available bg-status-availableBg text-status-available',
@@ -54,17 +53,122 @@ function DamagePicker({ name, value, onChange }) {
   );
 }
 
-function ReturnItemForm({
-  index,
-  item,
-  value,
-  onChange,
-  previewLine,
-  collection,
-  nowIso,
-  photoError,
-  timeError,
-}) {
+/** A closed line: what the server recorded (late fee and refund are its figures). */
+function ClosedLine({ index, item }) {
+  return (
+    <li className="flex flex-wrap items-center gap-3 rounded-card border border-stone-line/70 bg-white/70 p-4">
+      <span className="ltr-nums inline-flex h-6 w-6 items-center justify-center rounded-full bg-status-available text-caption text-white">
+        {index + 1}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-bold">
+          {item.toolName}
+          {item.unitCode ? (
+            <span className="ltr-nums ms-2 text-caption font-normal text-ink-muted">
+              {item.unitCode}
+            </span>
+          ) : null}
+        </span>
+        <span className="block text-caption font-normal text-ink-muted">
+          {item.lost
+            ? 'سُجّلت مفقودة: احتُجزت وديعتها.'
+            : `أُرجعت ${formatDate(item.actualReturnTime)}`}
+        </span>
+      </span>
+      {item.damageLevel ? (
+        <StatusBadge domain={STATUS_DOMAIN.DAMAGE} value={item.damageLevel} />
+      ) : null}
+      <span className="flex flex-wrap gap-3 text-caption font-normal">
+        <span>
+          غرامة:{' '}
+          <PriceDisplay amount={item.lateFee ?? 0} size="sm" className="font-bold text-ink" />
+        </span>
+        <span>
+          مسترد:{' '}
+          <PriceDisplay
+            amount={item.depositRefund ?? 0}
+            size="sm"
+            className="font-bold text-status-available"
+          />
+        </span>
+      </span>
+    </li>
+  );
+}
+
+function LostDialog({ booking, item, onClose }) {
+  const markLost = useMarkLost(booking.id);
+  const [notes, setNotes] = useState('');
+  const [photo, setPhoto] = useState(null);
+  return (
+    <ConfirmDialog
+      open
+      onClose={onClose}
+      onConfirm={() =>
+        markLost.mutate(
+          { itemId: item.id, notes: notes.trim() || undefined, photo: photo?.file },
+          {
+            onSuccess: () => {
+              toast.success('سُجّلت الأداة مفقودة', item.toolName);
+              onClose();
+            },
+          },
+        )
+      }
+      title={`${item.toolName}: مفقودة أو مسروقة؟`}
+      description="تُحتجز وديعة هذه النسخة كاملة، وتصبح القطعة «مفقودة»، ولا غرامة تأخير عليها."
+      confirmLabel="تسجيلها مفقودة"
+      tone="danger"
+      loading={markLost.isPending}
+      error={markLost.error}
+    >
+      <div className="space-y-3">
+        <label className="block space-y-1.5">
+          <span className="block text-caption">ملاحظات</span>
+          <textarea
+            rows={2}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="ما الذي حدث؟"
+            className="w-full rounded-control border border-stone-line bg-white px-3 py-2 outline-none focus:border-teal-700"
+          />
+        </label>
+        <PhotoCapture label="صورة إثبات" value={photo} onChange={setPhoto} required={false} />
+      </div>
+    </ConfirmDialog>
+  );
+}
+
+function ReturnItemForm({ booking, index, item, collection, nowIso, onLost }) {
+  const submit = useReturnItem(booking.id);
+  const [value, setValue] = useState({
+    damageLevel: null,
+    notes: '',
+    photo: null,
+    actualReturnTime: nowIso,
+  });
+  const [showErrors, setShowErrors] = useState(false);
+  const set = (patch) => setValue((v) => ({ ...v, ...patch }));
+  const fields = submit.error?.fields ?? {};
+
+  const confirm = () => {
+    if (!value.damageLevel || !value.photo) {
+      setShowErrors(true);
+      return;
+    }
+    submit.mutate(
+      {
+        itemId: item.id,
+        damageLevel: value.damageLevel,
+        notes: value.notes.trim() || undefined,
+        // Only the driver's pickup time is sent (C56); otherwise the server uses «now».
+        actualReturnTime: collection ? value.actualReturnTime : undefined,
+        photo: value.photo.file,
+      },
+      { onSuccess: () => toast.success('سُجّل الإرجاع', item.toolName) },
+    );
+  };
+
   return (
     <li className="rounded-card border border-stone-line/70 bg-white p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -79,22 +183,10 @@ function ReturnItemForm({
             </span>
           ) : null}
         </p>
-        {previewLine ? (
-          <span className="flex flex-wrap items-center gap-3 text-caption font-normal">
-            <span>
-              غرامة:{' '}
-              <PriceDisplay amount={previewLine.lateFee} size="sm" className="font-bold text-ink" />
-            </span>
-            <span>
-              استرداد:{' '}
-              <PriceDisplay
-                amount={previewLine.depositRefund}
-                size="sm"
-                className="font-bold text-status-available"
-              />
-            </span>
-          </span>
-        ) : null}
+        <span className="text-caption font-normal text-ink-muted">
+          وديعة محصّلة:{' '}
+          <PriceDisplay amount={item.depositAmountAtBooking} size="sm" className="text-ink" />
+        </span>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-4">
@@ -102,139 +194,88 @@ function ReturnItemForm({
             <DateTimePicker
               label="وقت الاستلام الفعلي"
               value={value.actualReturnTime}
-              onChange={(actualReturnTime) => onChange({ actualReturnTime })}
+              onChange={(actualReturnTime) => set({ actualReturnTime })}
               max={nowIso}
               hint="الوقت الذي استلم فيه السائق الأداة. يمكن أن يكون أبكر من الآن."
-              error={timeError}
+              error={fields.actualReturnTime}
               required
             />
           ) : (
             <div>
               <p className="text-caption">وقت الإرجاع الفعلي</p>
-              <p className="font-semibold">الآن · {formatDate(value.actualReturnTime, 'time')}</p>
+              <p className="font-semibold">الآن · {formatDate(nowIso, 'time')}</p>
             </div>
           )}
-          {previewLine && previewLine.lateMinutes > 0 ? (
-            <p className="text-caption text-orange-700">
-              تأخر {formatDuration(previewLine.lateMinutes, 'MINUTE')} عن موعد النهاية.
-            </p>
-          ) : null}
           <DamagePicker
             name={`damage-${item.id}`}
             value={value.damageLevel}
-            onChange={(damageLevel) => onChange({ damageLevel })}
+            onChange={(damageLevel) => set({ damageLevel })}
           />
+          {showErrors && !value.damageLevel ? (
+            <p role="alert" className="text-caption text-status-danger">
+              اختر مستوى الضرر.
+            </p>
+          ) : null}
           <label className="block space-y-1.5">
             <span className="block text-caption">ملاحظات (اختياري)</span>
             <textarea
               rows={2}
               value={value.notes}
-              onChange={(e) => onChange({ notes: e.target.value })}
+              onChange={(e) => set({ notes: e.target.value })}
               className="w-full rounded-control border border-stone-line bg-white px-3 py-2 outline-none focus:border-teal-700"
             />
           </label>
         </div>
         <PhotoCapture
           label={`صورة إرجاع ${item.toolName}`}
-          value={value.media}
-          onChange={(media) => onChange({ media })}
-          error={photoError}
+          value={value.photo}
+          onChange={(photo) => set({ photo })}
+          error={showErrors && !value.photo ? 'صورة الإرجاع مطلوبة.' : fields.image}
         />
+      </div>
+      {submit.error && !Object.keys(fields).length ? (
+        <div className="mt-3">
+          <FormAlert>{submit.error.message}</FormAlert>
+        </div>
+      ) : null}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-stone-line/70 pt-4">
+        <button
+          type="button"
+          onClick={onLost}
+          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-caption text-status-danger hover:bg-status-dangerBg"
+        >
+          <SearchX aria-hidden="true" className="h-4 w-4" />
+          مفقودة أو مسروقة
+        </button>
+        <Button
+          variant="secondary"
+          onClick={confirm}
+          loading={submit.isPending}
+          loadingText="جارٍ التسجيل…"
+          startIcon={<CheckCircle2 aria-hidden="true" className="h-4 w-4" />}
+        >
+          تسجيل إرجاع هذه الأداة
+        </Button>
       </div>
     </li>
   );
 }
 
 /**
- * Return and settlement (P6.6, C13, C23, C30, C31, C35, C36, C53, C56). One operation for
- * all lines (OQ-11), each with its own time and damage. The late fee and refund per line
- * come from return/preview as the server computes them; there is no field to type a refund
- * (§2.4, P6 acceptance 2).
+ * Return (C13, C23, C30, C31, C35, C36, C53, C56, C72, C83): one copy at a time, as the
+ * backend records it. The late fee and the refund are the server's, shown on the line once
+ * recorded; there is no field to type an amount (§2.4). The booking becomes RETURNED when
+ * its last copy is closed; the unit goes back to AVAILABLE (the admin changes it by hand
+ * afterwards if needed, C98).
  *
  * @param {{ booking: object, onClose: () => void }} props
  */
 export function ReturnPanel({ booking, onClose }) {
   const { now } = useServerClock();
-  // «Now» on the server clock, captured once when the panel opens.
   const [nowIso] = useState(() => new Date(now()).toISOString());
+  const [lostItem, setLostItem] = useState(null);
   const collection = booking.returnMethod === RETURN_METHOD.COLLECTION;
-  const preview = useReturnPreview(booking.id);
-  const submit = useReturnBooking(booking.id);
-  const [lines, setLines] = useState(() =>
-    Object.fromEntries(
-      booking.items.map((i) => [
-        i.id,
-        { actualReturnTime: nowIso, damageLevel: null, notes: '', media: null },
-      ]),
-    ),
-  );
-  const [settled, setSettled] = useState(false);
-  const [showErrors, setShowErrors] = useState(false);
-  const [affected, setAffected] = useState(null);
-
-  const ready = booking.items.every((i) => lines[i.id].damageLevel && lines[i.id].actualReturnTime);
-  const previewBody = ready
-    ? JSON.stringify({
-        items: booking.items.map((i) => ({
-          bookingItemId: i.id,
-          actualReturnTime: lines[i.id].actualReturnTime,
-          damageLevel: lines[i.id].damageLevel,
-        })),
-      })
-    : null;
-  const debouncedBody = useDebounce(previewBody, 250);
-  const runPreview = preview.mutate;
-  useEffect(() => {
-    if (debouncedBody) runPreview(JSON.parse(debouncedBody));
-  }, [debouncedBody, runPreview]);
-
-  const update = (id, patch) => setLines((s) => ({ ...s, [id]: { ...s[id], ...patch } }));
-  const data = ready ? preview.data : null;
-  const lineOf = (id) => data?.items.find((l) => String(l.bookingItemId) === String(id));
-  const fields = { ...(preview.error?.fields ?? {}), ...(submit.error?.fields ?? {}) };
-  const missingPhotos = booking.items.filter((i) => !lines[i.id].media).length;
-
-  const confirm = () => {
-    if (!ready || missingPhotos || !settled || !data) {
-      setShowErrors(true);
-      return;
-    }
-    submit.mutate(
-      {
-        items: booking.items.map((i) => ({
-          bookingItemId: i.id,
-          actualReturnTime: lines[i.id].actualReturnTime,
-          damageLevel: lines[i.id].damageLevel,
-          imageId: lines[i.id].media.id,
-          ...(lines[i.id].notes.trim() ? { notes: lines[i.id].notes.trim() } : {}),
-        })),
-        confirmSettlement: true,
-      },
-      {
-        onSuccess: (result) => {
-          toast.success('تم الإرجاع', `الحجز ${booking.code} صار مُعاداً.`);
-          if (result.affectedBookings.length) setAffected(result.affectedBookings);
-          else onClose();
-        },
-      },
-    );
-  };
-
-  if (affected) {
-    return (
-      <section className="space-y-4 rounded-card border-2 border-status-danger/40 bg-white p-5 shadow-lift">
-        <h2 className="text-heading">حجوزات تأثرت بهذا الإرجاع</h2>
-        <p className="text-ink-muted">
-          حُوّلت قطعة إلى الصيانة بسبب ضرر كبير، وهذه حجوزاتها القادمة. عالجها يدوياً، فلا إلغاء
-          تلقائياً.
-        </p>
-        <AffectedBookingsList bookings={affected} />
-        <Button variant="secondary" onClick={onClose}>
-          تم
-        </Button>
-      </section>
-    );
-  }
+  const open = booking.items.filter((i) => !i.closed && !i.lost);
 
   return (
     <section
@@ -244,7 +285,7 @@ export function ReturnPanel({ booking, onClose }) {
       <header className="mb-4 flex items-center justify-between gap-3">
         <h2 id="return-title" className="flex items-center gap-2 text-heading">
           <PackageCheck aria-hidden="true" className="h-6 w-6 text-teal-700" />
-          الإرجاع والتسوية
+          تسجيل الإرجاع
         </h2>
         <button
           type="button"
@@ -255,85 +296,44 @@ export function ReturnPanel({ booking, onClose }) {
           <X aria-hidden="true" className="h-5 w-5" />
         </button>
       </header>
+      <p className="mb-4 text-caption font-normal text-ink-muted">
+        سجّل كل أداة على حدة عند وصولها. يحسب الخادم غرامة التأخير والوديعة المستردة، وتظهر على السطر
+        بعد التسجيل.
+      </p>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <ol className="space-y-3">
-          {booking.items.map((item, idx) => (
+      <ol className="space-y-3">
+        {booking.items.map((item, idx) =>
+          item.closed || item.lost ? (
+            <ClosedLine key={item.id} index={idx} item={item} />
+          ) : (
             <ReturnItemForm
               key={item.id}
+              booking={booking}
               index={idx}
               item={item}
-              value={lines[item.id]}
-              onChange={(patch) => update(item.id, patch)}
-              previewLine={lineOf(item.id)}
               collection={collection}
               nowIso={nowIso}
-              photoError={
-                (showErrors && !lines[item.id].media ? 'صورة الإرجاع مطلوبة لكل أداة.' : null) ??
-                fields[`items.${idx}.imageId`]
-              }
-              timeError={fields[`items.${idx}.actualReturnTime`]}
+              onLost={() => setLostItem(item)}
             />
-          ))}
-        </ol>
+          ),
+        )}
+      </ol>
 
-        <div className="space-y-4 xl:sticky xl:top-24">
-          {data ? (
-            <SettlementPreview
-              title="التسوية كما حسبها الخادم"
-              payments={data.payments}
-              totals={[
-                { label: 'غرامة تُقبض', amount: data.lateFeeToCollect },
-                { label: 'وديعة تُعاد', amount: data.depositToRefund, tone: 'out' },
-              ]}
-              loading={preview.isPending}
-            />
-          ) : (
-            <div className="rounded-card border border-dashed border-stone-line bg-white p-5 text-caption font-normal text-ink-muted">
-              {preview.isError && !Object.keys(fields).length
-                ? preview.error.message
-                : 'اختر مستوى الضرر لكل أداة لتظهر الغرامة والاسترداد.'}
-            </div>
-          )}
-
-          <label className="grid grid-cols-[auto_1fr] items-start gap-x-3 rounded-card border border-stone-line bg-white p-4">
-            <input
-              type="checkbox"
-              checked={settled}
-              onChange={(e) => setSettled(e.target.checked)}
-              className="row-span-2 mt-1 h-5 w-5 accent-teal-700"
-            />
-            <span className="block font-bold">قبضت الغرامة وأعدت الوديعة</span>
-            <span className="block text-caption font-normal text-ink-muted">
-              بالتأكيد تُسجَّل الحركتان، ويصبح الحجز مُعاداً.
-            </span>
-          </label>
-          {showErrors && !ready ? (
-            <p role="alert" className="text-caption text-status-danger">
-              اختر مستوى الضرر لكل أداة.
-            </p>
-          ) : null}
-          {showErrors && ready && !settled ? (
-            <p role="alert" className="text-caption text-status-danger">
-              أكّد التسوية.
-            </p>
-          ) : null}
-          {submit.error && !Object.keys(submit.error.fields ?? {}).length ? (
-            <FormAlert>{submit.error.message}</FormAlert>
-          ) : null}
-
-          <Button
-            size="lg"
-            fullWidth
-            onClick={confirm}
-            loading={submit.isPending}
-            loadingText="جارٍ التسجيل…"
-            startIcon={<CheckCircle2 aria-hidden="true" className="h-5 w-5" />}
-          >
-            تأكيد الإرجاع
+      {!open.length ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-card bg-status-availableBg/70 p-4">
+          <p className="flex items-center gap-2 font-bold text-status-available">
+            <PackageX aria-hidden="true" className="h-5 w-5" />
+            أُغلقت كل أدوات الحجز.
+          </p>
+          <Button variant="secondary" onClick={onClose}>
+            تم
           </Button>
         </div>
-      </div>
+      ) : null}
+
+      {lostItem ? (
+        <LostDialog booking={booking} item={lostItem} onClose={() => setLostItem(null)} />
+      ) : null}
     </section>
   );
 }

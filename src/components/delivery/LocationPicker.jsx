@@ -30,14 +30,14 @@ function FollowCenter({ center }) {
 
 /**
  * Pick the delivery/collection point (C51): a draggable pin, tap to move it, and
- * «موقعي الحالي». Starts on the saved point, else on the HQ from /config/public (C44).
+ * «موقعي الحالي». Starts on the saved point, else on a neutral viewport (appConfig.map, OQ-54).
  * Coordinates are rounded for display only; the exact values are sent.
  *
- * @param {{ value: { lat: number, lng: number } | null, onChange: (p: { lat: number, lng: number }) => void, hq: { lat: number, lng: number } }} props
+ * @param {{ value: { lat: number, lng: number } | null, onChange: (p: { lat: number, lng: number }) => void, initialCenter: { lat: number, lng: number } }} props
  */
-export default function LocationPicker({ value, onChange, hq }) {
+export default function LocationPicker({ value, onChange, initialCenter }) {
   const { locate, loading, error } = useGeolocation();
-  const center = value ?? hq;
+  const center = value ?? initialCenter;
   const handlers = useMemo(
     () => ({
       dragend: (e) => {

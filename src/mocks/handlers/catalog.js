@@ -1,15 +1,19 @@
 import { http } from 'msw';
 import { db } from '../db';
-import { MOCK_ENV } from '../mockEnv';
 import { matchesQuery, orderedImages } from '../rules/catalog';
 import { toolAvailabilityNow } from '../rules/booking';
 import { mockClock } from '../devState';
-import { API, error, json, paged, withMockBehaviour } from './respond';
+import { API, error, json, withMockBehaviour } from './respond';
 
 /**
- * Public configuration and catalog (docs/api-contract.md §3.2; C7, G3, G4, OQ-08).
+ * Public configuration and catalog. The catalog follows the backend's published shape
+ * (khan-api, P10; docs/api-contract.md §3.2): `{ success, data }`, `search` and `limit`,
+ * `{ items, total, totalPages }` for tools and a plain array for packages. `/config/public`
+ * is not on the backend and keeps the proposed shape (C7, G3, G4, OQ-08).
  * Only active tools (isActive = true) are visible (P3 acceptance 2).
  */
+
+const ok = (data) => json({ success: true, data });
 
 function activeTool(id) {
   const tool = db.findById('tools', Number(id));
@@ -17,19 +21,34 @@ function activeTool(id) {
 }
 
 function imagesOf(toolId) {
-  return orderedImages(db.filter('toolImages', (img) => img.toolId === toolId));
+  return orderedImages(db.filter('toolImages', (img) => img.toolId === toolId)).map((img) => ({
+    id: img.id,
+    imageUrl: img.imageUrl,
+    isPrimary: img.isPrimary,
+  }));
+}
+
+function categoryRef(categoryId) {
+  const category = db.findById('categories', categoryId);
+  return category ? { id: category.id, name: category.name } : null;
+}
+
+function availabilityFields({ status, availableAt }) {
+  return availableAt ? { availabilityStatus: status, availableAt } : { availabilityStatus: status };
 }
 
 function toolCard(tool) {
-  const primary = imagesOf(tool.id)[0];
   return {
     id: tool.id,
     name: tool.name,
-    categoryId: tool.categoryId,
-    primaryImageUrl: primary?.imageUrl ?? null,
     hourlyPrice: tool.hourlyPrice,
     dailyPrice: tool.dailyPrice,
-    availability: toolAvailabilityNow(db, tool.id, mockClock.nowMs()), // OQ-37
+    depositAmount: tool.depositAmount,
+    technicianFee: tool.technicianFee ?? 0,
+    category: categoryRef(tool.categoryId),
+    images: imagesOf(tool.id),
+    // OQ-37: flat, as the backend sends it (availabilityStatus, 2026-12-04).
+    ...availabilityFields(toolAvailabilityNow(db, tool.id, mockClock.nowMs())),
   };
 }
 
@@ -37,25 +56,21 @@ function toolDetails(tool) {
   return {
     ...toolCard(tool),
     description: tool.description || null,
-    images: imagesOf(tool.id).map((img) => ({
-      id: img.id,
-      url: img.imageUrl,
-      isPrimary: img.isPrimary,
-    })),
-    depositAmount: tool.depositAmount,
-    protectionFee: tool.protectionFee,
     safetyVideoUrl: tool.safetyVideoUrl ?? null,
-    // OQ-08: a per-tool number is optional; the general number comes from /config/public.
+    // OQ-08: a per-tool number is optional (the backend has no general number, OQ-54).
     consultPhone: tool.consultPhone ?? null,
   };
 }
 
 function packageView(pkg) {
-  const tools = db
+  const packageTools = db
     .filter('packageTools', (pt) => pt.packageId === pkg.id)
-    .map((pt) => db.findById('tools', pt.toolId))
-    .filter(Boolean)
-    .map((t) => ({ id: t.id, name: t.name }));
+    .map((pt) => ({ pt, tool: db.findById('tools', pt.toolId) }))
+    .filter(({ tool }) => tool)
+    .map(({ pt, tool }) => ({
+      quantity: pt.quantity ?? 1,
+      tool: { id: tool.id, name: tool.name, images: imagesOf(tool.id) },
+    }));
   return {
     id: pkg.id,
     name: pkg.name,
@@ -63,7 +78,7 @@ function packageView(pkg) {
     imageUrl: pkg.imageUrl ?? null,
     hourlyPrice: pkg.hourlyPrice,
     dailyPrice: pkg.dailyPrice,
-    tools,
+    packageTools,
   };
 }
 
@@ -71,23 +86,9 @@ const notFound = () => error(404, 'NOT_FOUND', 'لم نجد ما تبحث عنه
 
 export const catalogHandlers = [
   http.get(
-    `${API}/config/public`,
-    withMockBehaviour(() =>
-      json({
-        customerCancelWindowMinutes: MOCK_ENV.customerCancelWindowMinutes,
-        hq: MOCK_ENV.hq,
-        consultPhone: MOCK_ENV.consultPhone,
-        maxAdvanceDays: MOCK_ENV.maxAdvanceDays,
-        minLeadMinutes: MOCK_ENV.minLeadMinutes,
-        maxDuration: MOCK_ENV.maxDuration,
-      }),
-    ),
-  ),
-
-  http.get(
     `${API}/categories`,
     withMockBehaviour(() =>
-      json(
+      ok(
         db.table('categories').map((c) => ({
           id: c.id,
           name: c.name,
@@ -101,19 +102,19 @@ export const catalogHandlers = [
     `${API}/tools`,
     withMockBehaviour(({ request }) => {
       const url = new URL(request.url);
-      const q = url.searchParams.get('q');
+      const search = url.searchParams.get('search');
       const categoryId = url.searchParams.get('categoryId');
+      const page = Math.max(1, Number(url.searchParams.get('page')) || 1);
+      const limit = Math.max(1, Number(url.searchParams.get('limit')) || 10);
       const tools = db
         .filter('tools', (t) => t.isActive)
         .filter((t) => !categoryId || String(t.categoryId) === categoryId)
-        .filter((t) => matchesQuery(t, q))
-        .map(toolCard);
-      return json(
-        paged(tools, {
-          page: url.searchParams.get('page'),
-          pageSize: url.searchParams.get('pageSize'),
-        }),
-      );
+        .filter((t) => matchesQuery(t, search));
+      return ok({
+        items: tools.slice((page - 1) * limit, page * limit).map(toolCard),
+        total: tools.length,
+        totalPages: Math.ceil(tools.length / limit),
+      });
     }),
   ),
 
@@ -121,28 +122,20 @@ export const catalogHandlers = [
     `${API}/tools/:id`,
     withMockBehaviour(({ params }) => {
       const tool = activeTool(params.id);
-      return tool ? json(toolDetails(tool)) : notFound();
+      return tool ? ok(toolDetails(tool)) : notFound();
     }),
   ),
 
   http.get(
     `${API}/packages`,
-    withMockBehaviour(({ request }) => {
-      const url = new URL(request.url);
-      return json(
-        paged(db.table('packages').map(packageView), {
-          page: url.searchParams.get('page'),
-          pageSize: url.searchParams.get('pageSize'),
-        }),
-      );
-    }),
+    withMockBehaviour(() => ok(db.table('packages').map(packageView))),
   ),
 
   http.get(
     `${API}/packages/:id`,
     withMockBehaviour(({ params }) => {
       const pkg = db.findById('packages', Number(params.id));
-      return pkg ? json(packageView(pkg)) : notFound();
+      return pkg ? ok(packageView(pkg)) : notFound();
     }),
   ),
 ];

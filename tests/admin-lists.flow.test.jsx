@@ -28,9 +28,9 @@ describe('Admin bookings table (P6.2)', () => {
 
   it('a URL filter is restored on load, and «مسح الفلاتر» clears it', async () => {
     signInAs(ADMIN);
-    const { user, router } = renderApp('/admin/bookings?code=KH-1006');
+    const { user, router } = renderApp('/admin/bookings?search=KH-1006');
     expect(await screen.findByText('KH-1006')).toBeTruthy();
-    expect(screen.getByLabelText('رمز الحجز').value).toBe('KH-1006');
+    expect(screen.getByLabelText('رمز الحجز أو هاتف الزبون').value).toBe('KH-1006');
     expect(screen.queryByText('KH-1004')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'مسح الفلاتر' }));
     await waitFor(() => expect(currentPath(router)).toBe('/admin/bookings'));
@@ -39,14 +39,14 @@ describe('Admin bookings table (P6.2)', () => {
 
   it('no match shows the empty state with a hint to change the filters', async () => {
     signInAs(ADMIN);
-    renderApp('/admin/bookings?phone=0999999999');
+    renderApp('/admin/bookings?search=0999999999');
     expect(await screen.findByText('لا حجوزات مطابقة')).toBeTruthy();
     expect(screen.getByText('غيّر الفلاتر أو امسحها.')).toBeTruthy();
   });
 
   it('a row links to the booking page', async () => {
     signInAs(ADMIN);
-    const { user, router } = renderApp('/admin/bookings?code=KH-1004');
+    const { user, router } = renderApp('/admin/bookings?search=KH-1004');
     await user.click(await screen.findByRole('link', { name: 'KH-1004' }));
     await waitFor(() => expect(currentPath(router)).toMatch(/^\/admin\/bookings\/\d+$/));
   });

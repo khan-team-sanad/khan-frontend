@@ -1,7 +1,6 @@
 /**
  * Frontend-only configuration (P1.5). Business values owned by the backend env
- * (buffer, grace period, cancel window, HQ location) must NOT be duplicated here (R13):
- * they come from GET /config/public.
+ * (buffer, grace period, cancel window, HQ location) must NOT be duplicated here (R13).
  */
 export const appConfig = Object.freeze({
   timeZone: 'Asia/Damascus',
@@ -21,6 +20,13 @@ export const appConfig = Object.freeze({
     technicianOpenRequests: 30_000,
     adminDashboard: 30_000,
   }),
+
+  /**
+   * Where the delivery map opens before the customer drops a pin: the centre of Damascus,
+   * a viewport only. The backend has no public HQ location (no /config/public, OQ-54) and
+   * computes the fees from the pin, never from this point.
+   */
+  map: Object.freeze({ initialCenter: Object.freeze({ lat: 33.5138, lng: 36.2765 }) }),
 
   /** Debounce for quote requests (P4.5). */
   quoteDebounceMs: 400,

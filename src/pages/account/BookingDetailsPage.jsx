@@ -19,10 +19,9 @@ import { RETURN_METHOD } from '@/constants/returnMethod';
 import { STATUS_DOMAIN } from '@/constants/statusStyles';
 import { paths } from '@/routes/routePaths';
 import { useBooking } from '@/hooks/queries/useBookings';
-import { useConfigPublic } from '@/hooks/queries/useCatalog';
 import { formatDate } from '@/utils/formatDate';
 import { telLink } from '@/utils/contactLinks';
-import { breakdownSections } from '@/utils/quoteBreakdown';
+import { formatDuration } from '@/utils/formatDuration';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import { PriceBreakdown } from '@/components/common/PriceBreakdown';
 import { StatusBadge } from '@/components/common/StatusBadge';
@@ -33,6 +32,7 @@ import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { bookingSections } from '@/utils/bookingBreakdown';
 
 function Panel({ title, icon: Icon, children }) {
   return (
@@ -64,7 +64,6 @@ function Row({ label, children }) {
 export default function BookingDetailsPage() {
   const { id } = useParams();
   const query = useBooking(id);
-  const config = useConfigPublic();
 
   if (query.isPending) {
     return (
@@ -159,11 +158,18 @@ export default function BookingDetailsPage() {
             </section>
           ) : null}
 
-          <Panel title="الموعد" icon={CalendarDays}>
+          <Panel title="الإيجار" icon={CalendarDays}>
             <dl className="divide-y divide-stone-line/60">
               <Row label="نوع الإيجار">{RENTAL_TYPE.label(b.rentalType)}</Row>
-              <Row label="من">{formatDate(b.startTime, 'weekdayDateTime')}</Row>
-              <Row label="إلى">{formatDate(b.endTime, 'weekdayDateTime')}</Row>
+              <Row label="المدة">{formatDuration(b.duration, b.rentalType)}</Row>
+              {b.startTime ? (
+                <>
+                  <Row label="من">{formatDate(b.startTime, 'weekdayDateTime')}</Row>
+                  <Row label="إلى">{formatDate(b.endTime, 'weekdayDateTime')}</Row>
+                </>
+              ) : (
+                <Row label="البداية">يبدأ الوقت عند التسليم</Row>
+              )}
               {handoverAt ? <Row label="التسليم الفعلي">{formatDate(handoverAt)}</Row> : null}
               {returnedAt ? <Row label="الإرجاع الفعلي">{formatDate(returnedAt)}</Row> : null}
             </dl>
@@ -184,7 +190,7 @@ export default function BookingDetailsPage() {
                   </span>
                 </Row>
               ) : (
-                <Row label="المقر">{config.data?.hq.addressText ?? '—'}</Row>
+                <Row label="المكان">من مقر الشركة</Row>
               )}
               {delivery?.driverName ? (
                 <Row label="السائق">
@@ -218,16 +224,8 @@ export default function BookingDetailsPage() {
         <aside className="lg:sticky lg:top-24">
           <PriceBreakdown
             title="تفاصيل السعر"
-            sections={breakdownSections({
-              ...b,
-              technicianFee: b.technicianRequest ? b.totals.technician : null,
-            })}
-            total={{ label: 'الإجمالي', amount: b.totals.grandTotal }}
-            payable={{
-              label: 'المبلغ المطلوب نقداً عند التسليم',
-              amount: b.payableAtHandover,
-              description: 'مقرّباً لأقرب 5 ليرات.',
-            }}
+            sections={bookingSections(b)}
+            total={{ label: 'إجمالي الإيجار', amount: b.rentalTotal }}
             className="shadow-soft"
           />
         </aside>

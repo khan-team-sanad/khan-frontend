@@ -1,19 +1,18 @@
 /** TanStack Query keys (CLAUDE.md §5.4). Every mutation invalidates the keys it affects. */
 export const qk = {
   me: ['me'],
-  configPublic: ['config', 'public'],
   categories: ['categories'],
   tools: (filters) => ['tools', filters],
   tool: (id) => ['tool', id],
   packages: (filters) => ['packages', filters],
   package: (id) => ['package', id],
-  quote: (input) => ['quote', input],
+  /** The server cart (khan-api Full). */
+  cart: ['cart'],
   bookings: (filters) => ['bookings', filters],
   booking: (id) => ['booking', id],
   techOpen: ['technician', 'open'],
   techVisits: (scope) => ['technician', 'visits', scope],
   techVisit: (id) => ['technician', 'visit', id],
-  ownerUnits: ['owner', 'units'],
   ownerEarnings: ['owner', 'earnings'],
   admin: {
     dashboard: ['admin', 'dashboard'],

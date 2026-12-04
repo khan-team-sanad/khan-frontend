@@ -1,11 +1,11 @@
 import { useId } from 'react';
-import { Search, X } from 'lucide-react';
+import { ArrowLeft, Search, X } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
 /**
  * Search by tool name (G3). Controlled; the page owns the value and syncs it to the URL.
  *
- * @param {{ value: string, onChange: (v: string) => void, onSubmit?: (v: string) => void, size?: 'md' | 'lg', label?: string, placeholder?: string, submitLabel?: string, className?: string }} props
+ * @param {{ value: string, onChange: (v: string) => void, onSubmit?: (v: string) => void, size?: 'md' | 'lg' | 'hero' | 'results', label?: string, placeholder?: string, submitLabel?: string, className?: string }} props
  *   With `onSubmit` the bar is a form with a submit button (used on the home page).
  */
 export function SearchBar({
@@ -20,17 +20,25 @@ export function SearchBar({
 }) {
   const id = useId();
   const large = size === 'lg';
+  // Figma home hero: 58px, 20px corners, frosted white, dark submit button.
+  const hero = size === 'hero';
+  // Figma search results page (S02): the same 58px field on white, a 40px dark «بحث» with an arrow.
+  const results = size === 'results';
+  const tall = hero || results;
 
   const field = (
     <div
       className={cn(
-        'flex w-full items-center gap-2 rounded-control border border-stone-line bg-white ps-4 transition focus-within:border-teal-700 focus-within:ring-4 focus-within:ring-teal-50',
-        large ? 'min-h-14 pe-1.5 shadow-lift' : 'min-h-12 pe-1 shadow-soft',
+        'flex w-full items-center border border-stone-line ps-4 transition focus-within:border-teal-700 focus-within:ring-4 focus-within:ring-teal-50',
+        hero && 'h-[58px] gap-2 rounded-[20px] bg-white/95 pe-2 shadow-lift backdrop-blur',
+        results && 'h-[58px] gap-3 rounded-[20px] bg-white pe-2 shadow-soft',
+        !tall && 'gap-2 rounded-control bg-white',
+        !tall && (large ? 'min-h-14 pe-1.5 shadow-lift' : 'min-h-12 pe-1 shadow-soft'),
       )}
     >
       <Search
         aria-hidden="true"
-        className={cn('shrink-0 text-ink-muted', large ? 'h-6 w-6' : 'h-5 w-5')}
+        className={cn('shrink-0 text-ink-muted', tall ? 'h-4 w-4' : large ? 'h-6 w-6' : 'h-5 w-5')}
       />
       <label htmlFor={id} className="sr-only">
         {label}
@@ -43,7 +51,10 @@ export function SearchBar({
         placeholder={placeholder}
         autoComplete="off"
         enterKeyHint="search"
-        className="min-w-0 flex-1 bg-transparent py-2 text-body outline-none placeholder:text-ink-muted/70 [&::-webkit-search-cancel-button]:hidden"
+        className={cn(
+          'min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-ink-muted/70 [&::-webkit-search-cancel-button]:hidden',
+          tall ? 'text-sm' : 'text-body',
+        )}
       />
       {value ? (
         <button
@@ -58,9 +69,17 @@ export function SearchBar({
       {onSubmit ? (
         <button
           type="submit"
-          className="inline-flex min-h-11 shrink-0 items-center rounded-[10px] bg-teal-700 px-5 font-bold text-white transition hover:bg-teal-700/90"
+          className={cn(
+            'inline-flex shrink-0 items-center font-bold transition',
+            hero && 'h-[42px] gap-2 rounded-[14px] bg-ink px-6 text-sm text-white hover:bg-ink/90',
+            results &&
+              'h-10 w-[140px] justify-center gap-2 rounded-control bg-ink px-4 text-sm leading-6 text-teal-50 hover:bg-ink/90',
+            !tall && 'min-h-11 rounded-[10px] bg-teal-700 px-5 text-white hover:bg-teal-700/90',
+          )}
         >
+          {hero ? <Search aria-hidden="true" className="h-4 w-4" /> : null}
           {submitLabel}
+          {results ? <ArrowLeft aria-hidden="true" className="h-4 w-4" /> : null}
         </button>
       ) : null}
     </div>

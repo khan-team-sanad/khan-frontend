@@ -67,13 +67,15 @@ describe('P7-1: packages (C11, C12)', () => {
 });
 
 describe('P7-2: units (C2, C25, C65, OQ-45)', () => {
-  it('a unit’s status is shown, not edited; its code can change', async () => {
+  it('a unit’s status changes on its own endpoint (C38, C98); its code can change', async () => {
     signInAs(ADMIN);
     const { user } = renderApp('/admin/tools/5');
     await user.click(await screen.findByRole('button', { name: 'تعديل' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).queryByRole('combobox', { name: 'الحالة' })).toBeNull();
-    expect(within(dialog).getByText('متاحة')).toBeTruthy();
+    expect(within(dialog).queryByRole('option', { name: 'مؤجَّرة' })).toBeNull();
+    await user.selectOptions(within(dialog).getByLabelText('تغيير الحالة'), 'MAINTENANCE');
+    await user.click(within(dialog).getByRole('button', { name: 'تطبيق' }));
+    await waitFor(() => expect(db.findById('toolUnits', 6).status).toBe('MAINTENANCE'));
     const code = within(dialog).getByLabelText(/كود القطعة/);
     await user.clear(code);
     await user.type(code, 'SCR-09');
@@ -115,7 +117,9 @@ describe('P7-3: paying out earnings twice is impossible (C59)', () => {
     expect(payout).toMatchObject({ amount: 120, recipientUserId: 4, bookingId: null }); // OQ-29
     expect((await screen.findAllByText('مدفوع')).length).toBeGreaterThan(0);
     expect(screen.queryByRole('checkbox', { name: 'تحديد ربح KH-1007' })).toBeNull();
-    await expect(adminService.payoutEarnings([1])).rejects.toMatchObject({ code: 'ALREADY_PAID' });
+    await expect(adminService.payOwner({ ownerId: 4, earningIds: [1] })).rejects.toMatchObject({
+      status: 409,
+    });
   });
 });
 
@@ -151,7 +155,7 @@ describe('P7-4: settings refuse 101 % and 27 (C65, C66)', () => {
     await user.click(screen.getByRole('button', { name: 'حفظ الإعدادات' }));
     const value = (key) => db.find('settings', (s) => s.key === key).value;
     await waitFor(() => expect(value('PRICE_PER_KM')).toBe(600));
-    expect(value('TECHNICIAN_COMMISSION_RATE')).toBe(55);
+    expect(value('TECHNICIAN_COMMISSION_PERCENT')).toBe(55);
     expect(value('PROTECTION_FEE_PERCENT')).toBe(10);
   });
 });

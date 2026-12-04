@@ -9,46 +9,26 @@ export function needsLocation(draft) {
   );
 }
 
-/** What still blocks a quote, as step-addressable keys. */
-export function missingForQuote(items, draft) {
+/** What blocks the delivery step: a map point and an address text when needed (C51). */
+export function missingForDelivery(draft) {
+  if (!needsLocation(draft)) return [];
   const missing = [];
-  if (!items.length) missing.push('items');
-  if (!draft.startTime) missing.push('startTime');
-  if (!Number.isInteger(draft.duration) || draft.duration < 1) missing.push('duration');
-  if (needsLocation(draft)) {
-    const loc = draft.location;
-    if (!loc || !Number.isFinite(loc.lat) || !Number.isFinite(loc.lng)) missing.push('location');
-    if (!loc?.addressText?.trim()) missing.push('addressText');
-  }
+  const loc = draft.location;
+  if (!loc || !Number.isFinite(loc.lat) || !Number.isFinite(loc.lng)) missing.push('location');
+  if (!loc?.addressText?.trim()) missing.push('addressText');
   return missing;
 }
 
-/**
- * The CheckoutInput sent to POST /bookings/quote and POST /bookings (docs/api-contract.md §3.3).
- * Choices only, no amounts (R3). Returns null while something required is missing.
- *
- * @param {import('@/store/cartStore').CartItem[]} items
- * @param {import('@/store/cartStore').BookingDraft} draft
- */
-export function buildCheckoutInput(items, draft) {
-  if (missingForQuote(items, draft).length) return null;
+/** What blocks the rental step: a whole duration of at least 1. */
+export function missingForRental(draft) {
+  return Number.isInteger(draft.duration) && draft.duration >= 1 ? [] : ['duration'];
+}
+
+/** The delivery choices as the server cart takes them (PUT /bookings/cart/delivery). */
+export function deliveryInput(draft) {
   return {
-    items: items.map(({ kind, id }) => ({ kind, id })),
-    rentalType: draft.rentalType,
-    startTime: draft.startTime,
-    duration: draft.duration,
     deliveryMethod: draft.deliveryMethod,
     returnMethod: draft.returnMethod,
-    ...(needsLocation(draft)
-      ? {
-          location: {
-            lat: draft.location.lat,
-            lng: draft.location.lng,
-            addressText: draft.location.addressText.trim(),
-          },
-        }
-      : {}),
-    protectionSelected: draft.protectionSelected,
-    technicianRequested: draft.technicianRequested,
+    location: needsLocation(draft) ? draft.location : null,
   };
 }

@@ -6,7 +6,7 @@ import {
   otpFormSchema,
   phoneFormSchema,
   profileFormSchema,
-  setPasswordFormSchema,
+  resetPasswordFormSchema,
 } from './auth';
 
 const firstError = (result) => result.error?.issues[0]?.message;
@@ -48,7 +48,7 @@ describe('phone (P2.3, P10: the three forms the backend accepts)', () => {
 
 describe('new password (OQ-03)', () => {
   const parse = (password, confirmPassword = password) =>
-    setPasswordFormSchema.safeParse({ password, confirmPassword });
+    resetPasswordFormSchema.safeParse({ password, confirmPassword });
 
   it('accepts 8+ characters with a letter and a digit, in any script', () => {
     expect(parse('Khan1234').success).toBe(true);
@@ -70,15 +70,6 @@ describe('new password (OQ-03)', () => {
       path: ['confirmPassword'],
       message: AUTH_MESSAGES.passwordMismatch,
     });
-  });
-
-  it('takes an optional trimmed name', () => {
-    const result = setPasswordFormSchema.safeParse({
-      password: 'Khan1234',
-      confirmPassword: 'Khan1234',
-      fullName: '  رنا ',
-    });
-    expect(result.data.fullName).toBe('رنا');
   });
 });
 

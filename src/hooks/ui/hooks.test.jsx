@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { useDebounce } from './useDebounce';
-import { useMediaQuery, BREAKPOINT } from './useMediaQuery';
+import { useMediaQuery } from './useMediaQuery';
 import { usePolling } from './usePolling';
 
 afterEach(() => vi.useRealTimers());
@@ -36,7 +36,7 @@ describe('useMediaQuery', () => {
       removeEventListener: (_e, l) => listeners.delete(l),
     });
     try {
-      const { result, unmount } = renderHook(() => useMediaQuery(BREAKPOINT.xl));
+      const { result, unmount } = renderHook(() => useMediaQuery('(min-width: 1280px)'));
       expect(result.current).toBe(false);
       act(() => {
         matches = true;

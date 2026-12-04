@@ -6,7 +6,7 @@ import { appConfig } from '@/config/appConfig';
 import { paths } from '@/routes/routePaths';
 import { useAcceptRequest, useOpenRequests } from '@/hooks/queries/useRoles';
 import { toast } from '@/store/uiStore';
-import { formatDate } from '@/utils/formatDate';
+import { rentalScheduleText } from '@/utils/rentalSchedule';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { FormAlert } from '@/components/common/FormAlert';
 import { PriceDisplay } from '@/components/common/PriceDisplay';
@@ -24,10 +24,12 @@ function OpenRequestCard({ request, onAccept, accepting, error }) {
           <p className="ltr-nums text-caption text-ink-muted">{request.bookingCode}</p>
           <p className="mt-1 flex items-center gap-1.5 font-bold">
             <CalendarClock aria-hidden="true" className="h-4 w-4 text-teal-700" />
-            {formatDate(request.startTime, 'weekdayDateTime')}
+            {rentalScheduleText(request)}
           </p>
         </div>
-        <PriceDisplay amount={request.technicianFee} className="shrink-0 text-ink" />
+        {typeof request.technicianFee === 'number' ? (
+          <PriceDisplay amount={request.technicianFee} className="shrink-0 text-ink" />
+        ) : null}
       </header>
       {request.areaHint ? (
         <p className="flex items-center gap-1.5 text-caption font-normal">
@@ -85,7 +87,9 @@ export default function TechnicianRequestsPage() {
         navigate(paths.technicianVisit(visit.id));
       },
       onError: (error) => {
+        // The backend answers a taken request with a plain 409 (C1).
         if (
+          error.status === 409 ||
           error.code === ERROR_CODE.REQUEST_ALREADY_TAKEN ||
           error.code === ERROR_CODE.INVALID_STATE
         ) {
@@ -101,7 +105,7 @@ export default function TechnicianRequestsPage() {
     <div>
       <AdminPageHeader
         title="الطلبات المفتوحة"
-        subtitle="أول فنّي يقبل الطلب يأخذه."
+        subtitle="تظهر الطلبات بعد نصف ساعة من تأكيد الحجز، وأول فنّي يقبل الطلب يأخذه."
         meta={
           <p className="flex items-center gap-1.5 text-caption font-normal text-ink-muted">
             <RefreshCw

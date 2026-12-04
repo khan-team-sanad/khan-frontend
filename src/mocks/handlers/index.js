@@ -1,8 +1,8 @@
 import { authHandlers } from './auth';
 import { catalogHandlers } from './catalog';
 import { bookingHandlers } from './bookings';
-import { adminOperationHandlers } from './admin';
-import { adminManageHandlers } from './adminManage';
+import { cartHandlers } from './cart';
+import { adminOpsHandlers } from './adminOps';
 import { adminCatalogHandlers } from './adminCatalog';
 import { roleHandlers } from './roles';
 
@@ -15,9 +15,10 @@ import { roleHandlers } from './roles';
 export const handlers = [
   ...authHandlers,
   ...catalogHandlers,
+  ...cartHandlers,
   ...bookingHandlers,
-  ...adminOperationHandlers,
+  // Before the catalog routes: /admin/tool-units/:id/status and the QR are more specific.
+  ...adminOpsHandlers,
   ...adminCatalogHandlers,
-  ...adminManageHandlers,
   ...roleHandlers,
 ];

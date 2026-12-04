@@ -5,7 +5,8 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Reveal } from '@/components/ui/Reveal';
 
-export const GRID_CLASSES = 'grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4';
+/** Figma (2026-12-03): 384px cards, three per row with 24px gaps in a 1200px container. */
+export const GRID_CLASSES = 'grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3';
 
 /**
  * Tool grid with its three states (R8): skeleton cards, empty, error with retry.

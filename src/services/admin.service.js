@@ -1,14 +1,6 @@
 import { http } from '@/api/client';
 import { endpoints } from '@/api/endpoints';
 import {
-  mapAdminBooking,
-  mapAdminBookingList,
-  mapAdminDashboard,
-  mapAdminTechRequests,
-  mapHandoverPreview,
-  mapReturnPreview,
-  mapReturnResponse,
-  mapTechPayout,
   mapAdminCategories,
   mapAdminCategory,
   mapAdminPackage,
@@ -17,10 +9,6 @@ import {
   mapAdminToolList,
   mapAdminUser,
   mapAdminUserList,
-  mapAffectedBookings,
-  mapEarnings,
-  mapEarningsPayout,
-  mapPayments,
   mapSafetyVideo,
   mapSettings,
   mapToolImages,
@@ -28,6 +16,18 @@ import {
   mapUnit,
   SETTING_KEYS,
 } from '@/api/mappers/admin';
+import {
+  dashboardEntry,
+  mapAdminAssignment,
+  mapAdminAssignments,
+  mapAdminBooking,
+  mapAdminBookingList,
+  mapAdminEarnings,
+  mapBalances,
+  mapPaymentSummary,
+  mapPayments,
+  mapSafetyQr,
+} from '@/api/mappers/adminOps';
 
 const clean = (params) =>
   Object.fromEntries(
@@ -48,36 +48,123 @@ function formData(fields) {
   return form;
 }
 
-/** Admin operations (docs/api-contract.md §3.6). */
-export const adminService = {
-  dashboard: () => http.get(endpoints.admin.dashboard).then(mapAdminDashboard),
+/**
+ * Date filters: the backend reads `to=YYYY-MM-DD` as that day's first instant (live check,
+ * 2026-12-03), so a picked «to» day would be left out. A date-only `to` becomes the end of
+ * that day in Damascus (UTC+3 all year); `from` stays the day's start.
+ * @param {{ from?: string, to?: string }} filters
+ */
+export function withDayRange(filters) {
+  const { to } = filters;
+  return /^\d{4}-\d{2}-\d{2}$/.test(to ?? '')
+    ? { ...filters, to: `${to}T23:59:59.999+03:00` }
+    : filters;
+}
 
-  /** @param {{ status?: string, from?: string, to?: string, code?: string, phone?: string, page?: number }} filters */
-  bookings: (filters) =>
-    http.get(endpoints.admin.bookings, { params: clean(filters) }).then(mapAdminBookingList),
+/** Minutes ahead that count as «ending soon» on the board (C29: call the customer). */
+const ENDING_SOON_MINUTES = 120;
+const BOARD_LIMIT = 50;
+
+/** Admin operations on the backend (khan-api Full §5, §7, §9, §10). */
+export const adminService = {
+  /**
+   * Today's board, composed from /admin/bookings filters: the backend has no dashboard
+   * endpoint (OQ-53). Waiting for handover, ending soon, overdue, plus open technician
+   * requests. No dates: a booking has no start time before handover (OQ-47).
+   */
+  dashboard: async () => {
+    const list = (params) =>
+      http
+        .get(endpoints.admin.bookings, { params: { page: 1, limit: BOARD_LIMIT, ...params } })
+        .then((d) => mapAdminBookingList(d).items.map(dashboardEntry));
+    const [awaitingHandover, active, endingSoon, overdue, openRequests] = await Promise.all([
+      list({ status: 'CONFIRMED' }),
+      list({ status: 'ACTIVE' }),
+      list({ status: 'ACTIVE', endingWithinMinutes: ENDING_SOON_MINUTES }),
+      list({ overdue: true }),
+      http
+        .get(endpoints.admin.assignments, {
+          params: { page: 1, limit: BOARD_LIMIT, status: 'OPEN' },
+        })
+        .then((d) => mapAdminAssignments(d).items),
+    ]);
+    return { awaitingHandover, active, endingSoon, overdue, openRequests };
+  },
+
+  /** @param {{ status?: string, deliveryMethod?: string, search?: string, overdue?: boolean, from?: string, to?: string, page?: number, pageSize?: number }} f */
+  bookings: ({ page = 1, pageSize = 10, overdue, ...filters } = {}) =>
+    http
+      .get(endpoints.admin.bookings, {
+        params: clean({
+          ...withDayRange(filters),
+          overdue: overdue ? true : undefined,
+          page,
+          limit: pageSize,
+        }),
+      })
+      .then((d) => mapAdminBookingList(d, { page, pageSize })),
 
   booking: (id) => http.get(endpoints.admin.booking(id)).then(mapAdminBooking),
 
-  setDriver: (id, body) => http.put(endpoints.admin.driver(id), body).then(mapAdminBooking),
+  /** Actions answer with a message or a partial booking: the booking is read again. */
+  setDriver: (id, body) =>
+    http.patch(endpoints.admin.driver(id), body).then(() => adminService.booking(id)),
 
-  handoverPreview: (id, body) =>
-    http.post(endpoints.admin.handoverPreview(id), body).then(mapHandoverPreview),
+  /**
+   * Handover (C3, C5, C62, C69, C101): one multipart request. `items` is JSON; photo i
+   * belongs to items[i]. A line may swap to another free unit of the same tool.
+   * @param {{ items: { bookingItemId: any, toolUnitId?: any, notes?: string, photo: File }[] }} body
+   */
+  handover: (id, { items }) => {
+    const form = new FormData();
+    form.append(
+      'items',
+      JSON.stringify(
+        items.map(({ bookingItemId, toolUnitId, notes }) =>
+          clean({ bookingItemId, toolUnitId, notes: notes?.trim() || undefined }),
+        ),
+      ),
+    );
+    items.forEach((i) => form.append('images', i.photo));
+    return http.post(endpoints.admin.handover(id), form).then(() => adminService.booking(id));
+  },
 
-  handover: (id, body) => http.post(endpoints.admin.handover(id), body).then(mapAdminBooking),
+  /**
+   * Return of one copy (C72, C83): damage, notes, photo; the time only for COLLECTION (the
+   * driver's pickup time, C56). The late fee and the refund are the server's.
+   * @param {{ itemId: any, damageLevel: string, notes?: string, actualReturnTime?: string, photo: File }} body
+   */
+  returnItem: (id, { itemId, photo, ...fields }) =>
+    http
+      .post(endpoints.admin.itemReturn(id, itemId), formData({ ...fields, image: photo }))
+      .then(() => adminService.booking(id)),
 
-  returnPreview: (id, body) =>
-    http.post(endpoints.admin.returnPreview(id), body).then(mapReturnPreview),
+  /** A copy lost or stolen: the deposit is kept, the unit becomes LOST, no late fee. */
+  markLost: (id, { itemId, notes, photo }) =>
+    http
+      .post(endpoints.admin.itemLost(id, itemId), formData({ notes, image: photo }))
+      .then(() => adminService.booking(id)),
 
-  returnBooking: (id, body) => http.post(endpoints.admin.return(id), body).then(mapReturnResponse),
+  /** @param {string} cancelReason CUSTOMER_REQUEST | TOOL_UNAVAILABLE | DELIVERY_NOT_POSSIBLE */
+  cancel: (id, cancelReason) =>
+    http.patch(endpoints.admin.cancel(id), { cancelReason }).then(() => adminService.booking(id)),
 
-  cancel: (id, reason) => http.post(endpoints.admin.cancel(id), { reason }).then(mapAdminBooking),
+  noShow: (id) => http.patch(endpoints.admin.noShow(id), {}).then(() => adminService.booking(id)),
 
-  noShow: (id) => http.post(endpoints.admin.noShow(id)).then(mapAdminBooking),
-
-  techRequests: (filters) =>
-    http.get(endpoints.admin.techRequests, { params: clean(filters) }).then(mapAdminTechRequests),
-
-  techPayout: (id) => http.post(endpoints.admin.techPayout(id)).then(mapTechPayout),
+  // ── Technician assignments (§7) ──
+  /** @param {{ status?: string, technicianId?: string, page?: number, pageSize?: number }} f */
+  assignments: ({ page = 1, pageSize = 10, ...filters } = {}) =>
+    http
+      .get(endpoints.admin.assignments, { params: clean({ ...filters, page, limit: pageSize }) })
+      .then((d) => mapAdminAssignments(d, { page, pageSize })),
+  assignment: (id) => http.get(endpoints.admin.assignment(id)).then(mapAdminAssignment),
+  technicianBalances: () =>
+    http.get(endpoints.admin.assignmentBalances).then((d) => mapBalances(d, 'technician')),
+  /** Pays every completed unpaid job of the technician, or the chosen ones (C64). */
+  payTechnician: ({ technicianId, assignmentIds }) =>
+    http.post(endpoints.admin.assignmentPay, clean({ technicianId, assignmentIds })),
+  /** After banning a no-show technician, the request goes back to OPEN (C18). */
+  reopenAssignment: (id) => http.patch(endpoints.admin.assignmentReopen(id), {}),
 
   // ── Management on the backend's contract (khan-api collection, P10) ──
   /** @param {{ q?: string, categoryId?: string, isActive?: string, page?: number, pageSize?: number }} f */
@@ -90,8 +177,8 @@ export const adminService = {
   tool: (id) => http.get(endpoints.admin.tool(id)).then(mapAdminTool),
 
   /**
-   * Creates a tool with its main image and first units in one multipart request, as the
-   * backend requires (`availableUnits` = number of units).
+   * Creates a tool with its main image and first units in one multipart request. The copy
+   * count is the length of `units` (FRONTEND_BREAKING_CHANGES 1.4: no `availableUnits`).
    * @param {{ image: File, unitCodes: string[] } & Record<string, unknown>} body
    */
   createTool: ({ image, unitCodes = [], ...fields }) =>
@@ -100,8 +187,7 @@ export const adminService = {
         endpoints.admin.tools,
         formData({
           ...fields,
-          availableUnits: unitCodes.length,
-          units: JSON.stringify(unitCodes.map((code) => ({ code }))),
+          units: JSON.stringify(unitCodes.map((code) => ({ code, isOwnedByOwner: false }))),
           image,
         }),
       )
@@ -109,7 +195,6 @@ export const adminService = {
   /** PATCH JSON; the full tool is re-read so the screen shows the server's state. */
   updateTool: (id, body) =>
     http.patch(endpoints.admin.tool(id), body).then(() => adminService.tool(id)),
-  toggleTool: (id) => http.patch(endpoints.admin.toolToggle(id)).then(mapToolToggle),
   uploadSafetyVideo: (id, file) =>
     http.patch(endpoints.admin.toolSafetyVideo(id), formData({ video: file })).then(mapSafetyVideo),
   /** @param {File[]} files up to 5 */
@@ -128,6 +213,7 @@ export const adminService = {
         clean({
           toolId: Number(toolId),
           code,
+          isOwnedByOwner: Boolean(ownerId),
           ownerId,
           ownerCommissionRate: ownerId ? ownerCommissionRate : undefined,
         }),
@@ -138,8 +224,10 @@ export const adminService = {
     http
       .patch(endpoints.admin.unit(unitId), clean({ code, ownerCommissionRate }))
       .then((d) => mapUnit(d)),
-  affectedBookings: (unitId) =>
-    http.get(endpoints.admin.unitAffectedBookings(unitId)).then(mapAffectedBookings),
+  /** AVAILABLE | MAINTENANCE | LOST, by hand only (C83, C98); refused while RENTED. */
+  setUnitStatus: (unitId, status) =>
+    http.patch(endpoints.admin.unitStatus(unitId), { status }).then((d) => mapUnit(d)),
+  safetyQr: (toolId) => http.get(endpoints.admin.toolSafetyQr(toolId)).then(mapSafetyQr),
 
   packages: () => http.get(endpoints.admin.packages).then(mapAdminPackages),
   package: (id) => http.get(endpoints.admin.package(id)).then(mapAdminPackage),
@@ -212,13 +300,28 @@ export const adminService = {
       .patch(isBanned ? endpoints.admin.userBlock(id) : endpoints.admin.userUnban(id))
       .then(() => adminService.user(id)),
 
-  earnings: (filters) =>
-    http.get(endpoints.admin.ownerEarnings, { params: clean(filters) }).then(mapEarnings),
-  payoutEarnings: (earningIds) =>
-    http.post(endpoints.admin.ownerEarningsPayout, { earningIds }).then(mapEarningsPayout),
+  /** @param {{ ownerId?: string, status?: string, page?: number, pageSize?: number }} f */
+  earnings: ({ page = 1, pageSize = 10, ...filters } = {}) =>
+    http
+      .get(endpoints.admin.ownerEarnings, { params: clean({ ...filters, page, limit: pageSize }) })
+      .then((d) => mapAdminEarnings(d, { page, pageSize })),
+  ownerBalances: () =>
+    http.get(endpoints.admin.ownerEarningBalances).then((d) => mapBalances(d, 'owner')),
+  /** PENDING → PAID with an OWNER_PAYOUT movement; all of the owner's, or the chosen ones (C59). */
+  payOwner: ({ ownerId, earningIds }) =>
+    http.post(endpoints.admin.ownerEarningsPay, clean({ ownerId, earningIds })),
 
-  payments: (filters) =>
-    http.get(endpoints.admin.payments, { params: clean(filters) }).then(mapPayments),
+  /** @param {{ type?: string, from?: string, to?: string, page?: number, pageSize?: number }} f */
+  payments: ({ page = 1, pageSize = 20, ...filters } = {}) =>
+    http
+      .get(endpoints.admin.payments, {
+        params: clean({ ...withDayRange(filters), page, limit: pageSize }),
+      })
+      .then((d) => mapPayments(d, { page, pageSize })),
+  paymentSummary: (filters = {}) =>
+    http
+      .get(endpoints.admin.paymentSummary, { params: clean(withDayRange(filters)) })
+      .then(mapPaymentSummary),
 
   settings: () => http.get(endpoints.admin.settings).then(mapSettings),
   /**
@@ -228,7 +331,8 @@ export const adminService = {
    */
   updateSettings: async (values, previous = {}) => {
     for (const [field, value] of Object.entries(values)) {
-      const key = SETTING_KEYS[field];
+      // The key the server actually uses (names changed between releases), else the newest.
+      const key = previous.keys?.[field] ?? SETTING_KEYS[field]?.[0];
       if (key && value !== previous[field]) {
         await http.patch(endpoints.admin.setting(key), { value });
       }

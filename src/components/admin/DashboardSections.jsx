@@ -69,19 +69,23 @@ function EntryRow({ entry, timeField, timeLabel }) {
           ) : null}
         </div>
         <p className="mt-0.5 truncate text-caption font-normal text-ink-muted">
-          {entry.customerName ?? '—'} · {timeLabel}{' '}
-          {formatDate(entry[timeField], 'weekdayDateTime')}
+          {entry.customerName ?? '—'}
+          {entry[timeField]
+            ? ` · ${timeLabel} ${formatDate(entry[timeField], 'weekdayDateTime')}`
+            : null}
         </p>
         {entry.note ? <p className="mt-1 text-caption text-status-danger">{entry.note}</p> : null}
       </div>
-      <a
-        href={telLink(entry.customerPhone)}
-        className="relative z-10 inline-flex h-9 items-center gap-1.5 rounded-full border border-stone-line bg-white px-3 text-caption text-teal-700 no-underline hover:border-teal-700 hover:no-underline"
-        aria-label={`${entry.customerPhone}: اتصال بـ ${entry.customerName ?? 'الزبون'}`}
-      >
-        <Phone aria-hidden="true" className="h-3.5 w-3.5" />
-        <bdi className="ltr-nums">{entry.customerPhone}</bdi>
-      </a>
+      {entry.customerPhone ? (
+        <a
+          href={telLink(entry.customerPhone)}
+          className="relative z-10 inline-flex h-9 items-center gap-1.5 rounded-full border border-stone-line bg-white px-3 text-caption text-teal-700 no-underline hover:border-teal-700 hover:no-underline"
+          aria-label={`${entry.customerPhone}: اتصال بـ ${entry.customerName ?? 'الزبون'}`}
+        >
+          <Phone aria-hidden="true" className="h-3.5 w-3.5" />
+          <bdi className="ltr-nums">{entry.customerPhone}</bdi>
+        </a>
+      ) : null}
       <ChevronLeft aria-hidden="true" className="h-4 w-4 text-ink-muted" />
     </li>
   );
@@ -89,7 +93,7 @@ function EntryRow({ entry, timeField, timeLabel }) {
 
 /**
  * One section of today's board: a titled card listing bookings, with its empty line.
- * @param {{ id: string, title: string, description?: string, icon: React.ComponentType, tone?: keyof TONES, entries: object[], timeField?: 'startTime' | 'endTime', timeLabel?: string, emptyText: string }} props
+ * @param {{ id: string, title: string, description?: string, icon: React.ComponentType, tone?: keyof TONES, entries: object[], timeField?: 'startTime' | 'endTime' | 'confirmedAt', timeLabel?: string, emptyText: string }} props
  */
 export function DashboardSection({
   id,

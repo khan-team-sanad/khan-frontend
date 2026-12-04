@@ -1,42 +1,62 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { qk } from '@/api/queryKeys';
 import { appConfig } from '@/config/appConfig';
-import { bookingsService } from '@/services/bookings.service';
+import { CUSTOMER_FEATURE_ROLES } from '@/constants/roles';
+import { bookingsService, cartService } from '@/services/bookings.service';
 import { useAuthStore } from '@/store/authStore';
-import { useDebounce } from '@/hooks/ui/useDebounce';
+
+/** States shown under «الحالية» (P5.1); everything else is «السابقة». */
+const CURRENT_STATUSES = ['CONFIRMED', 'ACTIVE'];
+/** One request covers both tabs; the server pages by its own `limit`. */
+const LIST_LIMIT = 50;
 
 /**
- * Live quote for the checkout (P4.5): re-requested when an input changes, after
- * `quoteDebounceMs`, cancelling the previous request. While the next quote loads the
- * previous figures stay on screen (dimmed by the caller via `isPlaceholderData`).
- * Nothing is computed locally (R3).
- *
- * @param {object | null} input CheckoutInput, or null while incomplete
+ * The signed-in customer's server cart (khan-api Full). `data` is null when there is none.
+ * Visitors and admins have no cart: the query stays idle.
  */
-export function useBookingQuote(input) {
-  const debounced = useDebounce(input, appConfig.quoteDebounceMs);
-  // Show "updating" immediately while the debounce is pending.
-  const pending = JSON.stringify(input) !== JSON.stringify(debounced);
-  const query = useQuery({
-    queryKey: qk.quote(debounced),
-    queryFn: ({ signal }) => bookingsService.quote(debounced, { signal }),
-    enabled: Boolean(debounced),
-    placeholderData: keepPreviousData,
-    staleTime: 0,
-    gcTime: 60_000,
+export function useCart() {
+  const token = useAuthStore((s) => s.token);
+  const role = useAuthStore((s) => s.user?.role);
+  return useQuery({
+    queryKey: qk.cart,
+    queryFn: cartService.get,
+    enabled: Boolean(token) && CUSTOMER_FEATURE_ROLES.includes(role),
+    staleTime: 15_000,
   });
-  return { ...query, isUpdating: pending || query.isFetching };
 }
 
-/** @param {{ scope: 'CURRENT' | 'PAST', page?: number }} params */
+/** Number of cart lines for the header badge (P4.2): packages count once. */
+export function useCartCount() {
+  return useCart().data?.count ?? 0;
+}
+
+/**
+ * «حجوزاتي» (P5.1). The backend filters by one status at a time, so one list is read and
+ * split into the two tabs here (statuses and counts, no amounts).
+ * @param {{ scope: 'CURRENT' | 'PAST', page?: number }} params
+ */
 export function useBookings({ scope, page = 1 }) {
   const token = useAuthStore((s) => s.token);
-  const params = { scope, page, pageSize: appConfig.pageSize };
   return useQuery({
-    queryKey: qk.bookings(params),
-    queryFn: () => bookingsService.list(params),
+    queryKey: qk.bookings({ limit: LIST_LIMIT }),
+    queryFn: () => bookingsService.list({ page: 1, pageSize: LIST_LIMIT }),
     enabled: Boolean(token),
     placeholderData: keepPreviousData,
+    select: (list) => {
+      const pageSize = appConfig.pageSize;
+      const rows = list.items.filter((b) =>
+        scope === 'CURRENT'
+          ? CURRENT_STATUSES.includes(b.status)
+          : !CURRENT_STATUSES.includes(b.status),
+      );
+      return {
+        items: rows.slice((page - 1) * pageSize, page * pageSize),
+        page,
+        pageSize,
+        total: rows.length,
+        pageCount: Math.max(1, Math.ceil(rows.length / pageSize)),
+      };
+    },
   });
 }
 

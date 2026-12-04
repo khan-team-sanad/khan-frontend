@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, m } from 'framer-motion';
 import { ShoppingBag } from 'lucide-react';
 import { paths } from '@/routes/routePaths';
-import { useCartCount } from '@/store/cartStore';
+import { useCartCount } from '@/hooks/queries/useBookings';
 import { formatNumber } from '@/utils/formatPrice';
 
 /** Cart link with the number of lines (P4.2). The badge pops when the count changes. */

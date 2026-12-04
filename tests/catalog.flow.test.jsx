@@ -1,13 +1,9 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
-import { http } from 'msw';
 import { db } from '@/mocks/db';
 import { devState } from '@/mocks/devState';
 import { MOCK_ENV } from '@/mocks/mockEnv';
-import { API, json } from '@/mocks/handlers/respond';
-import { useCartStore } from '@/store/cartStore';
-import { server } from './msw-server';
-import { currentPath, renderApp } from './renderApp';
+import { currentPath, renderApp, signInAs } from './renderApp';
 
 /**
  * P3 acceptance criteria (CLAUDE.md §7, P3) on the real screens and the mock server.
@@ -37,7 +33,7 @@ describe('P3-1: search and category live in the URL', () => {
     expect(searchBox().value).toBe('مثقب');
     expect(chip('أدوات كهربائية').getAttribute('aria-pressed')).toBe('true');
     expect(toolLink('سلم')).toBeNull();
-    expect(screen.getByRole('heading', { level: 1, name: 'أدوات كهربائية' })).toBeTruthy();
+    expect(await screen.findByText('لـ «مثقب» في قسم أدوات كهربائية')).toBeTruthy();
   });
 
   it('typing and picking a category update the URL; Back restores the previous view', async () => {
@@ -84,17 +80,20 @@ describe('P3-2: inactive tools never appear', () => {
 
 describe('P3-3: the tool page shows every G4 field exactly as the server sends it', () => {
   it('shows name, description, photos, prices, deposit, protection, video and consult', async () => {
+    db.update('tools', 1, { consultPhone: MOCK_ENV.consultPhone });
     renderApp('/tools/1');
     expect(await screen.findByRole('heading', { level: 1, name: 'مثقب' })).toBeTruthy();
     expect(screen.getByText('مثقب كهربائي للخرسانة والخشب والمعدن.')).toBeTruthy();
     expect(screen.getByText('15 ل.س')).toBeTruthy();
     expect(screen.getByText('240 ل.س')).toBeTruthy();
     expect(screen.getByText('1,000 ل.س')).toBeTruthy();
-    expect(screen.getByText('50 ل.س')).toBeTruthy();
     expect(screen.getByText('تُسترد عند الإرجاع السليم.')).toBeTruthy();
+    // OQ-46: protection is a share of the rent, priced in the quote; no per-tool amount.
     expect(screen.getByText(/يغطي الضرر البسيط فقط/)).toBeTruthy();
+    expect(screen.getByText(/يُحسب نسبةً من الإيجار/)).toBeTruthy();
+    expect(screen.queryByText('50 ل.س')).toBeNull();
     expect(screen.getByLabelText('فيديو الاستخدام الآمن: مثقب')).toBeTruthy();
-    // The consult number comes with /config/public, a moment later.
+    // The consult number is the tool's own (OQ-08).
     expect(await screen.findByRole('link', { name: /اسأل فنّي/ })).toBeTruthy();
     // Three photos, primary first (the seed stores the primary second).
     expect(screen.getByRole('img', { name: 'مثقب، صورة 1 من 3' })).toBeTruthy();
@@ -127,6 +126,8 @@ describe('P3-4: «اسأل فنّي» opens tel: on a phone and wa.me on a compu
   let restore = () => {};
   afterEach(() => restore());
 
+  beforeEach(() => db.update('tools', 1, { consultPhone: MOCK_ENV.consultPhone }));
+
   it('touch device → tel:', async () => {
     restore = setPointer(true);
     renderApp('/tools/1');
@@ -145,7 +146,7 @@ describe('P3-4: «اسأل فنّي» opens tel: on a phone and wa.me on a compu
     expect(decodeURIComponent(link.getAttribute('href'))).toContain('مثقب');
   });
 
-  it('a tool-specific number wins over the general one (OQ-08)', async () => {
+  it('the number is the tool’s own (OQ-08)', async () => {
     restore = setPointer(true);
     db.update('tools', 1, { consultPhone: '0933000999' });
     renderApp('/tools/1');
@@ -154,15 +155,7 @@ describe('P3-4: «اسأل فنّي» opens tel: on a phone and wa.me on a compu
   });
 
   it('is hidden when the server sends no number', async () => {
-    server.use(
-      http.get(`${API}/config/public`, () =>
-        json({
-          customerCancelWindowMinutes: 15,
-          hq: MOCK_ENV.hq,
-          consultPhone: null,
-        }),
-      ),
-    );
+    db.update('tools', 1, { consultPhone: null });
     renderApp('/tools/1');
     await screen.findByRole('heading', { level: 1, name: 'مثقب' });
     await waitFor(() => expect(screen.queryByRole('link', { name: /اسأل فنّي/ })).toBeNull());
@@ -206,34 +199,43 @@ describe('Packages and the cart (P3.7, P3.8)', () => {
     renderApp('/packages/1');
     expect(await screen.findByRole('heading', { level: 1, name: 'تركيب رفوف' })).toBeTruthy();
     expect(screen.getByText(/أداتان/)).toBeTruthy();
-    const contents = screen.getByRole('region', { name: 'ماذا في الباقة؟' });
+    const contents = screen.getByRole('region', { name: 'الأدوات المشمولة (أداتان)' });
     expect(within(contents).getByRole('link', { name: /مثقب/ })).toBeTruthy();
     expect(within(contents).getByRole('link', { name: /مفك كهربائي/ })).toBeTruthy();
-    expect(screen.getByText('350 ل.س')).toBeTruthy();
+    expect(screen.getByText('350 ل.س / يوم')).toBeTruthy();
   });
 
-  it('a visitor can add a tool to the cart; it stores a reference only', async () => {
+  it('a visitor adding to the cart signs in first and comes back (khan-api Full)', async () => {
+    const { user, router } = renderApp('/tools/1');
+    await user.click(await screen.findByRole('button', { name: 'أضف إلى السلة' }));
+    await waitFor(() => expect(currentPath(router)).toBe('/login?next=%2Ftools%2F1'));
+  });
+
+  it('a customer adds a tool to the server cart and removes it', async () => {
+    signInAs('0911111111');
     const { user } = renderApp('/tools/1');
     await user.click(await screen.findByRole('button', { name: 'أضف إلى السلة' }));
-    expect(useCartStore.getState().items).toEqual([{ kind: 'TOOL', id: 1 }]);
-    expect(screen.getByText('في السلة')).toBeTruthy();
+    expect(await screen.findByText('في السلة')).toBeTruthy();
+    expect(db.table('carts')[0].items).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: 'إزالة' }));
-    expect(useCartStore.getState().items).toEqual([]);
+    expect(await screen.findByRole('button', { name: 'أضف إلى السلة' })).toBeTruthy();
+    expect(db.table('carts')).toHaveLength(0);
   });
 
   it('the home page renders the hero, categories, tools and packages', async () => {
     renderApp('/');
-    expect(await screen.findByRole('heading', { level: 1, name: /لماذا تشتري؟/ })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: /لا تشتري أداة/ })).toBeTruthy();
     expect(await screen.findByRole('link', { name: /أدوات كهربائية/ })).toBeTruthy();
     expect(await screen.findByRole('link', { name: 'مثقب' })).toBeTruthy();
-    expect(await screen.findByRole('link', { name: 'تركيب رفوف' })).toBeTruthy();
+    expect(await screen.findByText(/باقة «تركيب رفوف»/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'استعرض الباقات' }).getAttribute('href')).toBe('/packages');
   });
 
   it('the home search opens the catalog with the query', async () => {
     const { user, router } = renderApp('/');
     const box = await screen.findByRole('searchbox', { name: 'ابحث عن أداة' });
     await user.type(box, 'سلم');
-    await user.click(screen.getByRole('button', { name: 'ابحث' }));
+    await user.click(screen.getByRole('button', { name: 'بحث' }));
     await waitFor(() => expect(currentPath(router)).toBe(`/tools?q=${encodeURIComponent('سلم')}`));
   });
 });

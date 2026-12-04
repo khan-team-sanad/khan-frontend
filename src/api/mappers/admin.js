@@ -1,21 +1,4 @@
 import {
-  adminBookingListSchema,
-  adminBookingSchema,
-  adminDashboardSchema,
-  adminTechRequestListSchema,
-  handoverPreviewSchema,
-  mediaSchema,
-  returnPreviewSchema,
-  returnResponseSchema,
-  techPayoutResponseSchema,
-} from '@/schemas/api/admin';
-import {
-  affectedBookingListSchema,
-  adminEarningListSchema,
-  earningsPayoutResponseSchema,
-  paymentListSchema,
-} from '@/schemas/api/admin';
-import {
   beAdminUserListSchema,
   beAdminUserSchema,
   beCategoryListSchema,
@@ -28,80 +11,13 @@ import {
   beToolListSchema,
   beToolSchema,
   beToolToggleSchema,
-  beUnitListSchema,
   beUnitSchema,
 } from '@/schemas/api/adminBackend';
 import { mediaUrl } from '../media';
 import { toLocalPhone } from './user';
 import { parseResponse } from './parse';
-import { mapBooking } from './booking';
 
-/** Admin mappers (R2). Amounts pass through untouched (R3). */
-
-function withPageCount(list) {
-  const itemCount = list.total;
-  return { ...list, pageCount: Math.max(1, Math.ceil(itemCount / list.pageSize)) };
-}
-
-const normaliseStatus = (status, cancelReason) =>
-  status === 'CANCELLED' && cancelReason === 'NO_SHOW' ? 'NO_SHOW' : status;
-
-export function mapAdminDashboard(data) {
-  return parseResponse(adminDashboardSchema, data, 'adminDashboard');
-}
-
-export function mapAdminBookingList(data) {
-  return withPageCount(parseResponse(adminBookingListSchema, data, 'adminBookingList'));
-}
-
-/** Admin booking: the customer booking shape (shared mapper) plus customer and inspection data. */
-export function mapAdminBooking(data) {
-  const parsed = parseResponse(adminBookingSchema, data, 'adminBooking');
-  const base = mapBooking(data);
-  return {
-    ...base,
-    status: normaliseStatus(parsed.status, parsed.cancelReason),
-    customer: parsed.customer,
-    items: parsed.items.map((item, i) => ({
-      ...base.items[i],
-      unitId: item.unitId ?? null,
-      unitCode: item.unitCode ?? null,
-      handoverImageUrl: item.handoverImageUrl ?? null,
-      handoverNotes: item.handoverNotes ?? null,
-      returnImageUrl: item.returnImageUrl ?? null,
-      returnNotes: item.returnNotes ?? null,
-    })),
-  };
-}
-
-export function mapHandoverPreview(data) {
-  const p = parseResponse(handoverPreviewSchema, data, 'handoverPreview');
-  return {
-    ...p,
-    items: p.items.map((i) => ({ ...i, unitOptions: i.unitOptions ?? null })),
-  };
-}
-
-export function mapReturnPreview(data) {
-  return parseResponse(returnPreviewSchema, data, 'returnPreview');
-}
-
-export function mapReturnResponse(data) {
-  const r = parseResponse(returnResponseSchema, data, 'returnResponse');
-  return { booking: mapAdminBooking(data.booking), affectedBookings: r.affectedBookings ?? [] };
-}
-
-export function mapAdminTechRequests(data) {
-  return withPageCount(parseResponse(adminTechRequestListSchema, data, 'adminTechRequests'));
-}
-
-export function mapTechPayout(data) {
-  return parseResponse(techPayoutResponseSchema, data, 'techPayout').payment;
-}
-
-export function mapMedia(data) {
-  return parseResponse(mediaSchema, data, 'media');
-}
+/** Admin management mappers (R2). Amounts pass through untouched (R3). Daily operations are in adminOps.js. */
 
 // ── Management (P7) on the backend's contract (khan-api collection, P10) ─────────────────
 // Each mapper turns the backend's shape into the shape the screens already use, so a
@@ -195,9 +111,6 @@ export const mapToolImages = (d) =>
     .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary));
 
 export const mapUnit = (d, toolId) => unitView(parseResponse(beUnitSchema, d, 'unit'), toolId);
-export const mapUnits = (d) => parseResponse(beUnitListSchema, d, 'units').map((u) => unitView(u));
-export const mapAffectedBookings = (d) =>
-  parseResponse(affectedBookingListSchema, d, 'affectedBookings');
 
 function packageView(p) {
   const tools = (p.packageTools ?? [])
@@ -257,18 +170,16 @@ export const mapAdminUserList = (d) =>
   parseResponse(beAdminUserListSchema, d, 'adminUsers').map(userView);
 export const mapAdminUser = (d) => userView(parseResponse(beAdminUserSchema, d, 'adminUser'));
 
-export const mapEarnings = (d) =>
-  withPageCount(parseResponse(adminEarningListSchema, d, 'adminEarnings'));
-export const mapEarningsPayout = (d) =>
-  parseResponse(earningsPayoutResponseSchema, d, 'earningsPayout');
-export const mapPayments = (d) => withPageCount(parseResponse(paymentListSchema, d, 'payments'));
-
-/** Backend setting keys ↔ the fields of the settings form (OQ-42, settled by the collection). */
+/**
+ * Backend setting keys ↔ the fields of the settings form (OQ-42). Each field lists its key
+ * names, newest first: the technician key was renamed to TECHNICIAN_COMMISSION_PERCENT in
+ * the «Khan API — Full» collection (2026-12-03). Whichever the server sends is used.
+ */
 export const SETTING_KEYS = Object.freeze({
-  protectionFeePercent: 'PROTECTION_FEE_PERCENT',
-  technicianCommissionRate: 'TECHNICIAN_COMMISSION_RATE',
-  pricePerKm: 'PRICE_PER_KM',
-  minimumDeliveryFee: 'MINIMUM_DELIVERY_FEE',
+  protectionFeePercent: ['PROTECTION_FEE_PERCENT'],
+  technicianCommissionRate: ['TECHNICIAN_COMMISSION_PERCENT', 'TECHNICIAN_COMMISSION_RATE'],
+  pricePerKm: ['PRICE_PER_KM'],
+  minimumDeliveryFee: ['MINIMUM_DELIVERY_FEE'],
 });
 
 export function mapSettings(data) {
@@ -287,8 +198,16 @@ export function mapSettings(data) {
     .map((r) => r.updatedAt)
     .filter(Boolean)
     .sort();
+  /** field → the key name present on the server (for PATCH), or the newest name. */
+  const keys = Object.fromEntries(
+    Object.entries(SETTING_KEYS).map(([field, names]) => [
+      field,
+      names.find((n) => byKey[n]) ?? names[0],
+    ]),
+  );
   return {
-    ...Object.fromEntries(Object.entries(SETTING_KEYS).map(([field, key]) => [field, value(key)])),
+    ...Object.fromEntries(Object.entries(keys).map(([field, key]) => [field, value(key)])),
+    keys,
     updatedAt: times.at(-1) ?? null,
   };
 }

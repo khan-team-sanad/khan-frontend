@@ -11,10 +11,13 @@ import { Skeleton } from '@/components/ui/Skeleton';
 
 /**
  * A booking in «حجوزاتي» (P5.1): code, status, schedule, size and cash due.
- * @param {{ booking: { id: any, code: string, status: string, rentalType: string, startTime: string, endTime: string, itemCount: number, payableAtHandover: number } }} props
+ * The date tile shows the rental start once the tools are handed over, otherwise the day
+ * the booking was confirmed (there is no start time at booking, khan-api Full).
+ *
+ * @param {{ booking: { id: any, code: string, status: string, rentalType: string, duration: number, startTime: string | null, endTime: string | null, createdAt: string | null, confirmedAt: string | null, itemCount: number, rentalTotal: number | null } }} props
  */
 export function BookingCard({ booking }) {
-  const start = new Date(booking.startTime);
+  const start = new Date(booking.startTime ?? booking.confirmedAt ?? booking.createdAt);
   return (
     <Link
       to={paths.accountBooking(booking.id)}
@@ -35,8 +38,9 @@ export function BookingCard({ booking }) {
         <span className="flex items-center gap-1.5 text-caption font-normal text-ink-muted">
           <CalendarDays aria-hidden="true" className="h-4 w-4 shrink-0" />
           <span className="truncate">
-            {formatDate(booking.startTime, 'weekdayDateTime')} إلى{' '}
-            {formatDate(booking.endTime, 'weekdayDateTime')}
+            {booking.startTime
+              ? `${formatDate(booking.startTime, 'weekdayDateTime')} إلى ${formatDate(booking.endTime, 'weekdayDateTime')}`
+              : `${formatDuration(booking.duration, booking.rentalType)} · يبدأ الوقت عند التسليم`}
           </span>
         </span>
         <span className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-caption font-normal text-ink-muted">
@@ -44,11 +48,9 @@ export function BookingCard({ booking }) {
             <Package aria-hidden="true" className="h-4 w-4" />
             {formatDuration(booking.itemCount, 'TOOL')} · {RENTAL_TYPE.label(booking.rentalType)}
           </span>
-          <PriceDisplay
-            amount={booking.payableAtHandover}
-            size="sm"
-            className="font-bold text-ink"
-          />
+          {typeof booking.rentalTotal === 'number' ? (
+            <PriceDisplay amount={booking.rentalTotal} size="sm" className="font-bold text-ink" />
+          ) : null}
         </span>
       </span>
       <ChevronLeft

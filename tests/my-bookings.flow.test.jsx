@@ -2,44 +2,41 @@ import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import { db } from '@/mocks/db';
 import { mockClock } from '@/mocks/devState';
-import { createBooking } from '@/mocks/handlers/bookings';
+import { MOCK_ENV } from '@/mocks/mockEnv';
+import { bookingsService, cartService } from '@/services/bookings.service';
 import { currentPath, renderApp, signInAs } from './renderApp';
 
 /**
- * P5 acceptance criteria (CLAUDE.md §7, P5; C37, C39, C42). Customer window: 15 minutes.
+ * P5 acceptance criteria (C37, C39, C42) on the backend contract (khan-api Full): the
+ * customer's window runs from confirmation (`confirmedAt`), its length is the server's.
  */
 const SAMER = '0911111111';
 const MINUTE = 60_000;
+const WINDOW = MOCK_ENV.customerCancelWindowMinutes * MINUTE;
 
-function tomorrowTen() {
-  const d = new Date(mockClock.nowMs() + 24 * 60 * MINUTE);
-  d.setUTCHours(7, 0, 0, 0);
-  return d.toISOString();
-}
-
-function book(customer, patch = {}) {
-  const { booking } = createBooking(customer, {
-    items: [{ kind: 'TOOL', id: 1 }],
+/** Books through the real cart and confirm calls of the signed-in customer. */
+async function book({ toolId = 1, technicianRequested = false, location = null } = {}) {
+  await cartService.addTool({ toolId });
+  if (location) {
+    await cartService.setDelivery({ deliveryMethod: 'DELIVERY', returnMethod: 'SELF', location });
+  }
+  return bookingsService.confirm({
     rentalType: 'DAY',
-    startTime: tomorrowTen(),
     duration: 1,
-    deliveryMethod: 'PICKUP',
-    returnMethod: 'SELF',
     protectionSelected: false,
-    technicianRequested: false,
-    ...patch,
+    technicianRequested,
   });
-  return booking;
 }
 
-describe('P5-1: the cancel button lives only inside the 15-minute window', () => {
+const confirmedAgo = (id, ms) =>
+  db.update('bookings', id, { confirmedAt: new Date(mockClock.nowMs() - ms).toISOString() });
+
+describe('P5-1: the cancel button lives only inside the window', () => {
   it('shows with a countdown, then disappears at zero without a reload', async () => {
-    const samer = signInAs(SAMER);
-    const b = book(samer);
-    // 14 min 58 s ago: about two seconds left on the server clock.
-    db.update('bookings', b.id, {
-      createdAt: new Date(mockClock.nowMs() - 15 * MINUTE + 2000).toISOString(),
-    });
+    signInAs(SAMER);
+    const b = await book();
+    // About two seconds left on the server clock.
+    confirmedAgo(b.id, WINDOW - 2000);
     renderApp(`/account/bookings/${b.id}`);
     expect(await screen.findByRole('button', { name: 'إلغاء الحجز' })).toBeTruthy();
     expect(screen.getByText(/يمكنك إلغاء الحجز بنفسك خلال/)).toBeTruthy();
@@ -49,11 +46,9 @@ describe('P5-1: the cancel button lives only inside the 15-minute window', () =>
   }, 10_000);
 
   it('is absent for a booking older than the window', async () => {
-    const samer = signInAs(SAMER);
-    const b = book(samer);
-    db.update('bookings', b.id, {
-      createdAt: new Date(mockClock.nowMs() - 20 * MINUTE).toISOString(),
-    });
+    signInAs(SAMER);
+    const b = await book();
+    confirmedAgo(b.id, WINDOW + 5 * MINUTE);
     renderApp(`/account/bookings/${b.id}`);
     await screen.findByRole('heading', { level: 1, name: b.code });
     expect(screen.queryByRole('button', { name: 'إلغاء الحجز' })).toBeNull();
@@ -62,15 +57,13 @@ describe('P5-1: the cancel button lives only inside the 15-minute window', () =>
 
 describe('P5-2: cancelling after the window through the API shows CANCEL_WINDOW_EXPIRED', () => {
   it('the server refuses and the message appears in the dialog', async () => {
-    const samer = signInAs(SAMER);
-    const b = book(samer);
+    signInAs(SAMER);
+    const b = await book();
     const { user } = renderApp(`/account/bookings/${b.id}`);
     await user.click(await screen.findByRole('button', { name: 'إلغاء الحجز' }));
     const dialog = await screen.findByRole('dialog');
     // The window closes on the server while the dialog is open.
-    db.update('bookings', b.id, {
-      createdAt: new Date(mockClock.nowMs() - 20 * MINUTE).toISOString(),
-    });
+    confirmedAgo(b.id, WINDOW + 5 * MINUTE);
     await user.click(within(dialog).getByRole('button', { name: 'نعم، ألغِ الحجز' }));
     expect(await within(dialog).findByText('انتهت مهلة الإلغاء. تواصل مع الإدارة.')).toBeTruthy();
     expect(db.findById('bookings', b.id).status).toBe('CONFIRMED');
@@ -79,8 +72,8 @@ describe('P5-2: cancelling after the window through the API shows CANCEL_WINDOW_
 
 describe('P5-3: no «extend» anywhere (C37)', () => {
   it('neither the list nor the details offer to extend', async () => {
-    const samer = signInAs(SAMER);
-    const b = book(samer);
+    signInAs(SAMER);
+    const b = await book();
     renderApp(`/account/bookings/${b.id}`);
     await screen.findByRole('heading', { level: 1, name: b.code });
     expect(screen.queryByText(/تمديد|مدّد/)).toBeNull();
@@ -89,8 +82,8 @@ describe('P5-3: no «extend» anywhere (C37)', () => {
 
 describe('Cancelling within the window (P5.4, C42)', () => {
   it('becomes CANCELLED with «بطلب الزبون», and the technician request is cancelled', async () => {
-    const samer = signInAs(SAMER);
-    const b = book(samer, { technicianRequested: true });
+    signInAs(SAMER);
+    const b = await book({ technicianRequested: true });
     const { user } = renderApp(`/account/bookings/${b.id}`);
     await user.click(await screen.findByRole('button', { name: 'إلغاء الحجز' }));
     const dialog = await screen.findByRole('dialog');
@@ -115,8 +108,8 @@ describe('My bookings list (P5.1)', () => {
   });
 
   it('a current booking links to its details', async () => {
-    const samer = signInAs(SAMER);
-    const b = book(samer);
+    signInAs(SAMER);
+    const b = await book();
     const { user, router } = renderApp('/account/bookings');
     await user.click(await screen.findByRole('link', { name: new RegExp(b.code) }));
     await waitFor(() => expect(currentPath(router)).toBe(`/account/bookings/${b.id}`));
@@ -131,9 +124,8 @@ describe('My bookings list (P5.1)', () => {
 
 describe('Booking details (P5.2)', () => {
   it('shows the driver once entered (OQ-12) and per-tool return results', async () => {
-    const samer = signInAs(SAMER);
-    const b = book(samer, {
-      deliveryMethod: 'DELIVERY',
+    signInAs(SAMER);
+    const b = await book({
       location: { lat: 33.52, lng: 36.276, addressText: 'المزرعة، بناء 12' },
     });
     const delivery = db.find('bookingDeliveries', (d) => d.bookingId === b.id);
@@ -143,10 +135,12 @@ describe('Booking details (P5.2)', () => {
     });
     const item = db.find('bookingItems', (i) => i.bookingId === b.id);
     db.update('bookings', b.id, { status: 'RETURNED' });
+    // The server's results after the return: 80 minutes late = 20 (requirements §2.5).
     db.update('bookingItems', item.id, {
       damageLevel: 'MINOR',
-      // 80 minutes late: ceil(1.33) = 2 h × 240/24 = 20 (requirements §2.5).
-      actualReturnTime: new Date(Date.parse(b.endTime) + 80 * MINUTE).toISOString(),
+      lateFee: 20,
+      depositRefund: 0,
+      actualReturnTime: mockClock.iso(),
     });
     renderApp(`/account/bookings/${b.id}`);
     expect(await screen.findByText('أبو أحمد')).toBeTruthy();

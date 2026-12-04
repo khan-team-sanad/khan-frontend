@@ -1,21 +1,94 @@
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowDownLeft, ArrowUpRight, Receipt } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Receipt, Scale } from 'lucide-react';
 import { PAYMENT_TYPE } from '@/constants/paymentType';
 import { paths } from '@/routes/routePaths';
-import { usePayments } from '@/hooks/queries/useAdminManage';
+import { usePaymentSummary, usePayments } from '@/hooks/queries/useAdminManage';
 import { formatDate } from '@/utils/formatDate';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { DataTable, FilterBar, filterControl } from '@/components/admin/DataTable';
 import { PriceDisplay } from '@/components/common/PriceDisplay';
 import { Badge } from '@/components/ui/Badge';
 import { Pagination } from '@/components/ui/Pagination';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 /** Money leaving the cash box. Display grouping only, not arithmetic. */
 const OUTGOING = new Set(['DEPOSIT_REFUND', 'TECHNICIAN_PAYOUT', 'OWNER_PAYOUT']);
 
+function SummaryCard({ icon: Icon, label, amount, tone }) {
+  return (
+    <div className="flex items-center gap-4 rounded-card border border-stone-line/70 bg-white p-4 shadow-soft">
+      <span
+        aria-hidden="true"
+        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-control ${tone}`}
+      >
+        <Icon className="h-5 w-5" />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-caption text-ink-muted">{label}</span>
+        {typeof amount === 'number' ? (
+          <PriceDisplay amount={amount} size="lg" className="text-ink" />
+        ) : (
+          <span className="text-heading">—</span>
+        )}
+      </span>
+    </div>
+  );
+}
+
+/** GET /payments/summary for the same period: in, out, net and per type (the server's sums). */
+function PaymentSummary({ from, to }) {
+  const query = usePaymentSummary({ from: from || undefined, to: to || undefined });
+  if (query.isPending) {
+    return (
+      <div className="mb-5 grid gap-4 md:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="h-20 rounded-card" />
+        ))}
+      </div>
+    );
+  }
+  if (query.isError) return null;
+  const s = query.data;
+  return (
+    <section aria-label="ملخص الصندوق" className="mb-5 space-y-3">
+      <div className="grid gap-4 md:grid-cols-3">
+        <SummaryCard
+          icon={ArrowDownLeft}
+          label="دخل الصندوق"
+          amount={s.cashIn}
+          tone="bg-status-availableBg text-status-available"
+        />
+        <SummaryCard
+          icon={ArrowUpRight}
+          label="خرج من الصندوق"
+          amount={s.cashOut}
+          tone="bg-status-dangerBg text-status-danger"
+        />
+        <SummaryCard icon={Scale} label="الصافي" amount={s.net} tone="bg-ink text-white" />
+      </div>
+      {s.byType.length ? (
+        <ul className="flex flex-wrap gap-2">
+          {s.byType.map((t) => (
+            <li
+              key={t.type}
+              className="inline-flex items-center gap-2 rounded-full border border-stone-line bg-white px-3 py-1 text-caption"
+            >
+              {PAYMENT_TYPE.label(t.type) ?? t.type}
+              {typeof t.amount === 'number' ? (
+                <PriceDisplay amount={t.amount} size="sm" className="font-bold text-ink" />
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
 /**
  * Cash ledger (P7.8, C21): every movement with its type, amount, booking, recipient (OQ-29),
- * admin and time, filtered by type and period. No totals are computed here (R3).
+ * admin and time, filtered by type and period, under the server's summary of the same period
+ * (in, out, net). No totals are computed here (R3).
  */
 export default function AdminPaymentsPage() {
   const [params, setParams] = useSearchParams();
@@ -73,6 +146,7 @@ export default function AdminPaymentsPage() {
           />
         </label>
       </FilterBar>
+      <PaymentSummary from={from} to={to} />
       <DataTable
         query={query}
         rows={query.data?.items}

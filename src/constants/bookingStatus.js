@@ -46,10 +46,4 @@ export const LOCKING_STATUSES = Object.freeze([BOOKING_STATUS.CONFIRMED, BOOKING
 
 /** "Current" vs "past" tabs in My bookings (P5.1). */
 export const CURRENT_STATUSES = LOCKING_STATUSES;
-export const PAST_STATUSES = Object.freeze([
-  BOOKING_STATUS.RETURNED,
-  BOOKING_STATUS.CANCELLED,
-  BOOKING_STATUS.NO_SHOW,
-]);
-
 export const BOOKING_SCOPE = Object.freeze({ CURRENT: 'CURRENT', PAST: 'PAST' });

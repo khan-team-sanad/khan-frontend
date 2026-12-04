@@ -3,11 +3,12 @@ import { useParams } from 'react-router-dom';
 import { m } from 'framer-motion';
 import { Banknote, CalendarDays, Check, Copy, MapPin, Truck } from 'lucide-react';
 import { DELIVERY_METHOD } from '@/constants/deliveryMethod';
+import { RENTAL_TYPE } from '@/constants/rentalType';
 import { RETURN_METHOD } from '@/constants/returnMethod';
 import { paths } from '@/routes/routePaths';
 import { useBooking } from '@/hooks/queries/useBookings';
-import { useConfigPublic } from '@/hooks/queries/useCatalog';
 import { formatDate } from '@/utils/formatDate';
+import { formatDuration } from '@/utils/formatDuration';
 import { PriceDisplay } from '@/components/common/PriceDisplay';
 import { Button } from '@/components/ui/Button';
 import { Countdown } from '@/components/ui/Countdown';
@@ -65,7 +66,6 @@ function CopyCode({ code }) {
 export default function BookingConfirmedPage() {
   const { id } = useParams();
   const query = useBooking(id);
-  const config = useConfigPublic();
 
   if (query.isPending) {
     return (
@@ -131,18 +131,20 @@ export default function BookingConfirmedPage() {
           </div>
 
           <div className="grid gap-5 p-6 sm:grid-cols-2">
-            <Fact icon={CalendarDays} label="الموعد">
-              <span className="block">{formatDate(b.startTime, 'weekdayDateTime')}</span>
+            <Fact icon={CalendarDays} label="الإيجار">
+              <span className="block">
+                {RENTAL_TYPE.label(b.rentalType)} · {formatDuration(b.duration, b.rentalType)}
+              </span>
               <span className="block text-caption font-normal text-ink-muted">
-                حتى {formatDate(b.endTime, 'weekdayDateTime')}
+                {b.startTime
+                  ? `من ${formatDate(b.startTime, 'weekdayDateTime')}`
+                  : 'يبدأ الوقت عند التسليم.'}
               </span>
             </Fact>
             <Fact icon={withDelivery ? Truck : MapPin} label="التسليم والإرجاع">
               <span className="block">{DELIVERY_METHOD.label(b.deliveryMethod)}</span>
               <span className="block text-caption font-normal text-ink-muted">
-                {withDelivery
-                  ? b.delivery?.addressText
-                  : (config.data?.hq.addressText ?? 'من مقر الشركة')}
+                {withDelivery ? b.delivery?.addressText : 'من مقر الشركة'}
                 {' · '}
                 {RETURN_METHOD.label(b.returnMethod)}
               </span>
@@ -152,9 +154,9 @@ export default function BookingConfirmedPage() {
           <div className="mx-6 mb-6 flex flex-wrap items-center justify-between gap-3 rounded-control bg-teal-50 p-4">
             <span className="flex items-center gap-2 font-bold">
               <Banknote aria-hidden="true" className="h-5 w-5 text-teal-700" />
-              المبلغ المطلوب نقداً عند التسليم
+              إجمالي الإيجار
             </span>
-            <PriceDisplay amount={b.payableAtHandover} size="lg" className="text-ink" />
+            <PriceDisplay amount={b.rentalTotal} size="lg" className="text-ink" />
           </div>
 
           {b.canCancel && b.cancellableUntil ? (

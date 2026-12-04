@@ -1,22 +1,27 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Camera, CheckCircle2, ImagePlus, Loader2, RotateCcw } from 'lucide-react';
 import { appConfig } from '@/config/appConfig';
-import { useUploadMedia } from '@/hooks/mutations/useAdminMutations';
+import { compressImage } from '@/utils/compressImage';
 import { cn } from '@/utils/cn';
 
+const previewUrl = (file) =>
+  typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : '';
+
 /**
- * Take or pick a photo, compress it, preview it and upload it (C69). Reports the uploaded
- * media to the parent; the photo is required by the server for every handover and return
- * line, so the parent blocks confirmation until each line has one.
+ * Take or pick a photo, compress it and preview it (C69). The file itself goes to the
+ * parent, which sends it with the operation (the backend takes photos in the handover and
+ * return requests, not through a separate upload).
  *
- * @param {{ label: string, value: { id: any, url: string } | null, onChange: (media: { id: any, url: string } | null) => void, error?: string }} props
+ * @param {{ label: string, value: { file: File, url: string } | null, onChange: (photo: { file: File, url: string } | null) => void, error?: string, required?: boolean }} props
  */
-export function PhotoCapture({ label, value, onChange, error }) {
+export function PhotoCapture({ label, value, onChange, error, required = true }) {
   const id = useId();
   const inputRef = useRef(null);
-  const upload = useUploadMedia();
-  const [progress, setProgress] = useState(0);
+  const [busy, setBusy] = useState(false);
   const [localError, setLocalError] = useState(null);
+  const url = value?.url;
+  // Release the preview when it is replaced or the form closes.
+  useEffect(() => () => url && URL.revokeObjectURL?.(url), [url]);
 
   const onFile = async (file) => {
     if (!file) return;
@@ -25,14 +30,15 @@ export function PhotoCapture({ label, value, onChange, error }) {
       setLocalError('اختر صورة JPG أو PNG أو WebP.');
       return;
     }
-    setProgress(0);
-    upload.mutate(
-      { file, onProgress: setProgress },
-      {
-        onSuccess: (media) => onChange(media),
-        onError: (e) => setLocalError(e.message || 'تعذّر رفع الصورة.'),
-      },
-    );
+    setBusy(true);
+    try {
+      const small = await compressImage(file);
+      onChange({ file: small, url: previewUrl(small) });
+    } catch {
+      setLocalError('تعذّر تجهيز الصورة. جرّب صورة أخرى.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const message = localError ?? error;
@@ -41,9 +47,13 @@ export function PhotoCapture({ label, value, onChange, error }) {
     <div className="space-y-1.5">
       <span className="block text-caption text-ink">
         {label}
-        <span className="ms-1 text-status-danger" aria-hidden="true">
-          *
-        </span>
+        {required ? (
+          <span className="ms-1 text-status-danger" aria-hidden="true">
+            *
+          </span>
+        ) : (
+          <span className="ms-1 font-normal text-ink-muted">(اختياري)</span>
+        )}
       </span>
       <input
         ref={inputRef}
@@ -60,10 +70,12 @@ export function PhotoCapture({ label, value, onChange, error }) {
       />
       {value ? (
         <div className="flex items-center gap-3 rounded-control border border-status-available/30 bg-status-availableBg/50 p-2">
-          <img src={value.url} alt={label} className="h-16 w-20 rounded-control object-cover" />
+          {value.url ? (
+            <img src={value.url} alt={label} className="h-16 w-20 rounded-control object-cover" />
+          ) : null}
           <span className="flex flex-1 items-center gap-1.5 text-caption text-status-available">
             <CheckCircle2 aria-hidden="true" className="h-4 w-4" />
-            رُفعت الصورة
+            الصورة جاهزة
           </span>
           <button
             type="button"
@@ -78,7 +90,7 @@ export function PhotoCapture({ label, value, onChange, error }) {
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
-          disabled={upload.isPending}
+          disabled={busy}
           aria-describedby={message ? `${id}-error` : undefined}
           className={cn(
             'flex w-full items-center justify-center gap-2 rounded-control border-2 border-dashed px-4 py-5 font-semibold transition',
@@ -87,10 +99,10 @@ export function PhotoCapture({ label, value, onChange, error }) {
               : 'border-stone-line bg-stone/40 text-teal-700 hover:border-teal-300 hover:bg-teal-50/60',
           )}
         >
-          {upload.isPending ? (
+          {busy ? (
             <>
               <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin" />
-              جارٍ الرفع… <span className="ltr-nums">{progress}%</span>
+              جارٍ تجهيز الصورة…
             </>
           ) : (
             <>

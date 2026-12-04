@@ -43,8 +43,9 @@ function FactRow({ icon: Icon, title, amount, children }) {
  * - Protection: optional, covers minor damage only, not refundable (C23, C63).
  * - Payment: cash, in full, at handover (C3).
  *
- * @param {{ hourlyPrice: number, dailyPrice: number, depositAmount?: number, protectionFee?: number, className?: string }} props
- *   Packages pass rates only (no deposit or protection at package level).
+ * @param {{ hourlyPrice: number, dailyPrice: number, depositAmount?: number, protectionFee?: number | null, className?: string }} props
+ *   Packages pass rates only (no deposit or protection at package level). A null protection fee
+ *   means a percentage of the rent, priced in the quote (OQ-46).
  */
 export function ToolPricing({ hourlyPrice, dailyPrice, depositAmount, protectionFee, className }) {
   return (
@@ -67,8 +68,15 @@ export function ToolPricing({ hourlyPrice, dailyPrice, depositAmount, protection
           </FactRow>
         ) : null}
         {protectionFee !== undefined ? (
-          <FactRow icon={ShieldCheck} title="رسم الحماية (اختياري)" amount={protectionFee}>
-            يغطي الضرر البسيط فقط، ولا يُسترد. تختاره عند إتمام الحجز.
+          <FactRow
+            icon={ShieldCheck}
+            title="رسم الحماية (اختياري)"
+            amount={protectionFee ?? undefined}
+          >
+            يغطي الضرر البسيط فقط، ولا يُسترد.{' '}
+            {protectionFee === null
+              ? 'يُحسب نسبةً من الإيجار، ويظهر مبلغه عند إتمام الحجز.'
+              : 'تختاره عند إتمام الحجز.'}
           </FactRow>
         ) : null}
         <FactRow icon={Banknote} title="الدفع نقداً عند التسليم">

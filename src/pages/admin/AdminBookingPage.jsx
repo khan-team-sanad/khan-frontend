@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import {
+  AlarmClock,
   Ban,
   CalendarDays,
   ImageIcon,
   MapPin,
   Phone,
+  Receipt,
   SearchX,
   Truck,
   UserRound,
@@ -14,14 +16,16 @@ import { ERROR_CODE } from '@/api/errors';
 import { BOOKING_ACTION, BOOKING_STATUS } from '@/constants/bookingStatus';
 import { CANCEL_REASON } from '@/constants/cancelReason';
 import { DELIVERY_METHOD } from '@/constants/deliveryMethod';
-import { RENTAL_TYPE } from '@/constants/rentalType';
+import { PAYMENT_TYPE } from '@/constants/paymentType';
 import { RETURN_METHOD } from '@/constants/returnMethod';
 import { STATUS_DOMAIN } from '@/constants/statusStyles';
 import { paths } from '@/routes/routePaths';
 import { useAdminBooking } from '@/hooks/queries/useAdmin';
 import { formatDate } from '@/utils/formatDate';
 import { telLink } from '@/utils/contactLinks';
-import { breakdownSections } from '@/utils/quoteBreakdown';
+import { bookingSections } from '@/utils/bookingBreakdown';
+import { formatNumber } from '@/utils/formatPrice';
+import { rentalScheduleText } from '@/utils/rentalSchedule';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { BookingActionsPanel } from '@/components/admin/BookingActionsPanel';
 import { CancelBookingDialog, DriverDialog, NoShowDialog } from '@/components/admin/BookingDialogs';
@@ -143,18 +147,25 @@ export default function AdminBookingPage() {
             />
           </span>
         }
-        subtitle={`أُنشئ ${formatDate(b.createdAt)}`}
+        subtitle={`أُكّد ${formatDate(b.confirmedAt ?? b.createdAt)}`}
         actions={
           <div className="flex items-center gap-3 rounded-card border border-stone-line/70 bg-white px-4 py-2 shadow-soft">
             <UserRound aria-hidden="true" className="h-5 w-5 text-teal-700" />
             <span className="font-bold">{b.customer.fullName ?? '—'}</span>
-            <a
-              href={telLink(b.customer.phone)}
-              className="inline-flex items-center gap-1 no-underline"
-            >
-              <Phone aria-hidden="true" className="h-4 w-4" />
-              <bdi className="ltr-nums">{b.customer.phone}</bdi>
-            </a>
+            {b.customer.phone ? (
+              <a
+                href={telLink(b.customer.phone)}
+                className="inline-flex items-center gap-1 no-underline"
+              >
+                <Phone aria-hidden="true" className="h-4 w-4" />
+                <bdi className="ltr-nums">{b.customer.phone}</bdi>
+              </a>
+            ) : null}
+            {b.noShowCount ? (
+              <span className="rounded-full bg-status-dangerBg px-2.5 py-0.5 text-caption text-status-danger">
+                لم يحضر {formatNumber(b.noShowCount)} مرة
+              </span>
+            ) : null}
           </div>
         }
       />
@@ -172,6 +183,15 @@ export default function AdminBookingPage() {
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-6">
+          {b.isOverdue ? (
+            <section className="flex gap-3 rounded-card border border-status-danger/20 bg-status-dangerBg/60 p-4">
+              <AlarmClock aria-hidden="true" className="h-5 w-5 shrink-0 text-status-danger" />
+              <p className="text-caption">
+                <b>متأخر عن موعد الإرجاع</b> · انتهى {formatDate(b.endTime, 'weekdayDateTime')}.
+                تُحسب الغرامة عند تسجيل الإرجاع.
+              </p>
+            </section>
+          ) : null}
           {b.cancelledAt ? (
             <section className="flex gap-3 rounded-card border border-status-danger/20 bg-status-dangerBg/60 p-4">
               <Ban aria-hidden="true" className="h-5 w-5 shrink-0 text-status-danger" />
@@ -185,29 +205,37 @@ export default function AdminBookingPage() {
 
           <Card title="الموعد والتسليم" icon={CalendarDays}>
             <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              <Fact label="نوع الإيجار">{RENTAL_TYPE.label(b.rentalType)}</Fact>
-              <Fact label="من">{formatDate(b.startTime, 'weekdayDateTime')}</Fact>
-              <Fact label="إلى">{formatDate(b.endTime, 'weekdayDateTime')}</Fact>
+              <Fact label="الإيجار">{rentalScheduleText(b)}</Fact>
+              {b.startTime ? (
+                <>
+                  <Fact label="من">{formatDate(b.startTime, 'weekdayDateTime')}</Fact>
+                  <Fact label="إلى">{formatDate(b.endTime, 'weekdayDateTime')}</Fact>
+                </>
+              ) : null}
               <Fact label="التسليم">{DELIVERY_METHOD.label(b.deliveryMethod)}</Fact>
               <Fact label="الإرجاع">{RETURN_METHOD.label(b.returnMethod)}</Fact>
-              <Fact label="نقداً عند التسليم">
-                <PriceDisplay amount={b.payableAtHandover} className="text-ink" />
-              </Fact>
+              {typeof b.amountDueAtHandover === 'number' ? (
+                <Fact label="نقداً عند التسليم">
+                  <PriceDisplay amount={b.amountDueAtHandover} className="text-ink" />
+                </Fact>
+              ) : null}
             </dl>
             {delivery ? (
               <div className="mt-5 grid gap-4 rounded-control bg-stone/60 p-4 sm:grid-cols-2">
                 <div className="flex gap-2">
                   <MapPin aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
                   <div>
-                    <p className="font-semibold">{delivery.addressText}</p>
-                    <a
-                      href={`https://www.google.com/maps?q=${delivery.lat},${delivery.lng}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-caption"
-                    >
-                      فتح الموقع في الخرائط
-                    </a>
+                    <p className="font-semibold">{delivery.addressText ?? '—'}</p>
+                    {delivery.lat !== null && delivery.lng !== null ? (
+                      <a
+                        href={`https://www.google.com/maps?q=${delivery.lat},${delivery.lng}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-caption"
+                      >
+                        فتح الموقع في الخرائط
+                      </a>
+                    ) : null}
                   </div>
                 </div>
                 <div className="flex gap-2">
@@ -284,14 +312,20 @@ export default function AdminBookingPage() {
                         </div>
                       </td>
                       <td className="px-2 py-3">
-                        {i.damageLevel ? (
+                        {i.lost ? (
+                          <span className="text-caption text-status-danger">مفقودة</span>
+                        ) : i.damageLevel ? (
                           <StatusBadge domain={STATUS_DOMAIN.DAMAGE} value={i.damageLevel} />
                         ) : (
                           '—'
                         )}
                       </td>
                       <td className="px-2 py-3">
-                        {i.lateFee !== null ? <PriceDisplay amount={i.lateFee} size="sm" /> : '—'}
+                        {i.closed && i.lateFee !== null ? (
+                          <PriceDisplay amount={i.lateFee} size="sm" />
+                        ) : (
+                          '—'
+                        )}
                       </td>
                       <td className="px-2 py-3">
                         {i.depositRefund !== null ? (
@@ -306,6 +340,22 @@ export default function AdminBookingPage() {
               </table>
             </div>
           </Card>
+
+          {b.payments.length ? (
+            <Card title="الحركات النقدية" icon={Receipt}>
+              <ul className="divide-y divide-stone-line/60">
+                {b.payments.map((p) => (
+                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <span className="font-semibold">{PAYMENT_TYPE.label(p.type)}</span>
+                    <span className="text-caption font-normal text-ink-muted">
+                      {formatDate(p.createdAt)}
+                    </span>
+                    <PriceDisplay amount={p.amount} size="sm" className="font-bold text-ink" />
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ) : null}
 
           {b.technicianRequest ? (
             <div className="space-y-2">
@@ -322,12 +372,13 @@ export default function AdminBookingPage() {
           {!flow ? <BookingActionsPanel booking={b} onAction={onAction} /> : null}
           <PriceBreakdown
             title="تفاصيل السعر"
-            sections={breakdownSections({
-              ...b,
-              technicianFee: b.technicianRequest ? b.totals.technician : null,
-            })}
-            total={{ label: 'الإجمالي', amount: b.totals.grandTotal }}
-            payable={{ label: 'نقداً عند التسليم', amount: b.payableAtHandover }}
+            sections={bookingSections(b)}
+            total={{ label: 'إجمالي الإيجار', amount: b.rentalTotal }}
+            payable={
+              typeof b.amountDueAtHandover === 'number'
+                ? { label: 'نقداً عند التسليم', amount: b.amountDueAtHandover }
+                : undefined
+            }
             className="shadow-soft"
           />
         </aside>

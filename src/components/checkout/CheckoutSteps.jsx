@@ -2,15 +2,15 @@ import { Check } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { formatNumber } from '@/utils/formatPrice';
 
+/** The backend's flow (khan-api Full): no start date; rental and options share a step. */
 export const CHECKOUT_STEPS = Object.freeze([
-  { key: 'schedule', title: 'الموعد' },
   { key: 'fulfillment', title: 'التسليم والإرجاع' },
-  { key: 'options', title: 'الخيارات' },
+  { key: 'rental', title: 'الإيجار والخيارات' },
   { key: 'review', title: 'المراجعة' },
 ]);
 
 /**
- * Progress through the four checkout steps (P4.4). Completed steps are links back;
+ * Progress through the checkout steps (P4.4). Completed steps are links back;
  * steps ahead of the furthest reachable one are disabled.
  *
  * @param {{ current: number, reachable: number, onSelect: (i: number) => void }} props

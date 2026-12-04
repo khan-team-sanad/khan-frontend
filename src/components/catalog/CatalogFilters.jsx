@@ -8,10 +8,11 @@ function Chip({ selected, onClick, children }) {
       onClick={onClick}
       aria-pressed={selected}
       className={cn(
-        'inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 font-semibold transition',
+        // Figma S02 «Category filter»: 36px pills, 20×8 padding, 13px; ink when selected.
+        'inline-flex h-9 shrink-0 items-center rounded-full px-5 text-[13px] leading-5 transition',
         selected
-          ? 'border-teal-700 bg-teal-700 text-white shadow-soft'
-          : 'border-stone-line bg-white text-ink hover:border-teal-300 hover:bg-teal-50/60',
+          ? 'bg-ink font-bold text-white'
+          : 'bg-stone font-normal text-ink-muted hover:bg-stone-line/60 hover:text-ink',
       )}
     >
       {children}
@@ -31,7 +32,7 @@ export function CatalogFilters({ categories, isLoading, value, onChange, classNa
     return (
       <div className={cn('flex gap-2', className)} aria-hidden="true">
         {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-10 w-28 shrink-0 rounded-full" />
+          <Skeleton key={i} className="h-9 w-24 shrink-0 rounded-full" />
         ))}
       </div>
     );
@@ -42,7 +43,7 @@ export function CatalogFilters({ categories, isLoading, value, onChange, classNa
     <div role="group" aria-label="الأقسام" className={cn('-mx-4 px-4', className)}>
       <div className="scrollbar-none flex gap-2 overflow-x-auto pb-1">
         <Chip selected={!value} onClick={() => onChange('')}>
-          كل الأقسام
+          الكل
         </Chip>
         {categories.map((c) => (
           <Chip key={c.id} selected={value === String(c.id)} onClick={() => onChange(String(c.id))}>

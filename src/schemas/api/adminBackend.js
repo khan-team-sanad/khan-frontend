@@ -53,7 +53,6 @@ export const beUnitSchema = z
   })
   .passthrough();
 
-export const beUnitListSchema = z.array(beUnitSchema);
 
 /** List row: catalog fields + isActive, createdAt, _count.units. */
 export const beToolRowSchema = z
@@ -155,49 +154,3 @@ export const beSettingsSchema = z.union([
   z.array(beSettingSchema),
   z.record(z.string(), z.union([z.number(), z.string(), beSettingSchema])),
 ]);
-
-// ── Request bodies (documentation and the contract test) ────────────────────────────────
-
-export const beCategoryBodySchema = z.object({
-  name: z.string().min(1).max(100),
-  description: z.string().max(500).nullish(),
-});
-
-export const beToolPatchBodySchema = z
-  .object({
-    name: z.string().min(1),
-    description: z.string().nullable(),
-    categoryId: idSchema,
-    hourlyPrice: int.min(0),
-    dailyPrice: int.min(0),
-    depositAmount: int.min(0),
-    technicianFee: int.min(0),
-    isActive: z.boolean(),
-  })
-  .partial();
-
-export const beUnitCreateBodySchema = z.object({
-  toolId: idSchema,
-  code: z.string().min(1).max(50),
-  ownerId: idSchema.nullish(),
-  ownerCommissionRate: int.min(0).max(100).nullish(),
-});
-
-export const beUnitPatchBodySchema = z
-  .object({ code: z.string().min(1).max(50), ownerCommissionRate: int.min(0).max(100) })
-  .partial();
-
-export const bePackageToolBodySchema = z.object({
-  toolId: idSchema,
-  quantity: int.min(1).optional(),
-});
-
-export const beStaffCreateBodySchema = z.object({
-  firstName: z.string().min(1),
-  lastName: z.string().min(1),
-  phone: z.string().min(1),
-  password: z.string().min(8),
-  role: z.enum(['OWNER', 'TECHNICIAN', 'ADMIN']),
-});
-
-export const beSettingBodySchema = z.object({ value: int.min(0) });

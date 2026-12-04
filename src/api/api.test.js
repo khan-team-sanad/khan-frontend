@@ -114,19 +114,19 @@ describe('api client', () => {
   it('falls back to body.serverTime', async () => {
     const serverNow = new Date(Date.now() - 300_000).toISOString();
     server.use(
-      mswHttp.get(`${API}/config/public`, () => HttpResponse.json({ serverTime: serverNow })),
+      mswHttp.get(`${API}/categories`, () => HttpResponse.json({ serverTime: serverNow })),
     );
-    await http.get(endpoints.configPublic);
+    await http.get(endpoints.categories);
     expect(serverClock.offset()).toBeLessThan(-290_000);
   });
 
   it('rejects with ApiError and keeps field errors', async () => {
     server.use(
-      mswHttp.post(`${API}/bookings/quote`, () =>
+      mswHttp.post(`${API}/bookings/confirm`, () =>
         HttpResponse.json({ code: 'LOCATION_REQUIRED', message: 'حدّد الموقع' }, { status: 422 }),
       ),
     );
-    await expect(http.post(endpoints.bookings.quote, {})).rejects.toMatchObject({
+    await expect(http.post(endpoints.bookings.confirm, {})).rejects.toMatchObject({
       status: 422,
       code: 'LOCATION_REQUIRED',
       message: 'حدّد الموقع',
@@ -138,11 +138,11 @@ describe('api client', () => {
     const onSessionEnded = vi.fn();
     setSessionHandlers({ onSessionEnded });
     server.use(
-      mswHttp.get(`${API}/bookings`, () =>
+      mswHttp.get(`${API}/bookings/my`, () =>
         HttpResponse.json({ code: 'UNAUTHORIZED' }, { status: 401 }),
       ),
     );
-    await expect(http.get(endpoints.bookings.list)).rejects.toMatchObject({ status: 401 });
+    await expect(http.get(endpoints.bookings.my)).rejects.toMatchObject({ status: 401 });
     expect(useAuthStore.getState().token).toBeNull();
     expect(onSessionEnded).toHaveBeenCalledWith({ reason: 'expired' });
   });
@@ -168,11 +168,11 @@ describe('api client', () => {
     const onSessionEnded = vi.fn();
     setSessionHandlers({ onSessionEnded });
     server.use(
-      mswHttp.post(`${API}/bookings`, () =>
+      mswHttp.post(`${API}/bookings/confirm`, () =>
         HttpResponse.json({ code: 'USER_BANNED' }, { status: 403 }),
       ),
     );
-    await expect(http.post(endpoints.bookings.create, {})).rejects.toMatchObject({
+    await expect(http.post(endpoints.bookings.confirm, {})).rejects.toMatchObject({
       code: 'USER_BANNED',
     });
     expect(useAuthStore.getState().token).toBeNull();
@@ -222,7 +222,7 @@ describe('serverClock', () => {
 describe('endpoints and query keys', () => {
   it('builds encoded paths', () => {
     expect(endpoints.bookings.cancel(42)).toBe('/bookings/42/cancel');
-    expect(endpoints.admin.handoverPreview('a b')).toBe('/admin/bookings/a%20b/handover/preview');
+    expect(endpoints.admin.itemReturn('a b', 3)).toBe('/admin/bookings/a%20b/items/3/return');
   });
 
   it('keeps the §5.4 key shapes', () => {

@@ -1,15 +1,17 @@
+import { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { HOME_COPY } from '@/content/home';
 import { paths } from '@/routes/routePaths';
 import { useCategories, useCategoryNames, usePackages, useTools } from '@/hooks/queries/useCatalog';
 import { HomeHero } from '@/components/home/HomeHero';
 import { CategoryShowcase } from '@/components/home/CategoryShowcase';
 import { HowItWorks } from '@/components/home/HowItWorks';
-import { PackagesBand } from '@/components/home/PackagesBand';
-import { ConsultBand } from '@/components/home/ConsultBand';
+import { HOME_PACKAGES_MAX, PackagesBand } from '@/components/home/PackagesBand';
 import { SectionHeading } from '@/components/common/SectionHeading';
 import { CatalogGrid } from '@/components/catalog/CatalogGrid';
 
-const FEATURED_COUNT = 8;
+/** Two full rows of three cards (Figma grid). */
+const FEATURED_COUNT = 6;
 
 /**
  * Home (P3.2): hero with the brand line and search, categories, featured tools,
@@ -20,14 +22,18 @@ export default function HomePage() {
   const tools = useTools({ pageSize: FEATURED_COUNT });
   const categories = useCategories();
   const categoryNames = useCategoryNames();
-  const packages = usePackages({ pageSize: 4 });
+  const packages = usePackages({ pageSize: HOME_PACKAGES_MAX });
   const copy = HOME_COPY.featured;
 
-  const heroImages = [0, 1, 2].map((i) => tools.data?.items[i]?.imageUrl ?? null);
+  // «كيف تعمل؟» in the footer links here with a hash: scroll to that section.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+  }, [hash]);
 
   return (
     <>
-      <HomeHero images={heroImages} />
+      <HomeHero />
       <CategoryShowcase query={categories} />
 
       <section aria-labelledby="home-featured" className="container-page pb-14 sm:pb-20">
@@ -49,7 +55,6 @@ export default function HomePage() {
 
       <HowItWorks />
       <PackagesBand query={packages} />
-      <ConsultBand />
     </>
   );
 }

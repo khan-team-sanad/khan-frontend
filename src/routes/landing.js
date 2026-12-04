@@ -12,7 +12,7 @@ import { safeRedirect } from '@/utils/safeRedirect';
 export function landingPathFor(role) {
   if (role === ROLES.ADMIN) return paths.admin;
   if (role === ROLES.TECHNICIAN) return paths.technicianRequests;
-  if (role === ROLES.OWNER) return paths.owner;
+  if (role === ROLES.OWNER) return paths.ownerEarnings;
   return paths.home;
 }
 

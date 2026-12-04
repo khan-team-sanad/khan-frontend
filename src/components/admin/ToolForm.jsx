@@ -165,7 +165,7 @@ export function ToolForm({
             required
             value={codes}
             onChange={(e) => setCodes(e.target.value)}
-            error={fields.units ?? fields.availableUnits}
+            error={fields.units}
             placeholder={'DRL-01\nDRL-02'}
             hint="كود لكل سطر (قطع الشركة). أضف قطع المالكين بعد الإنشاء."
           />

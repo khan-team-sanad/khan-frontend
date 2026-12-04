@@ -35,11 +35,12 @@ export const useUnits = (toolId) =>
     enabled: Boolean(toolId),
   });
 
-export const useAffectedBookings = (unitId, { enabled = true } = {}) =>
+/** The safety-video QR, drawn by the backend (C86). */
+export const useSafetyQr = (toolId, { enabled = true } = {}) =>
   useQuery({
-    queryKey: ['admin', 'affected', String(unitId)],
-    queryFn: () => adminService.affectedBookings(unitId),
-    enabled: Boolean(unitId) && enabled,
+    queryKey: ['admin', 'safetyQr', String(toolId)],
+    queryFn: () => adminService.safetyQr(toolId),
+    enabled: Boolean(toolId) && enabled,
   });
 
 export const useAdminPackages = () =>
@@ -67,11 +68,21 @@ export const useEarnings = (filters) =>
     placeholderData: keepPreviousData,
   });
 
+export const useOwnerBalances = () =>
+  useQuery({ queryKey: ['admin', 'earnings', 'balances'], queryFn: adminService.ownerBalances });
+
 export const usePayments = (filters) =>
   useQuery({
     queryKey: qk.admin.payments(withPage(filters)),
     queryFn: () => adminService.payments(withPage(filters)),
     placeholderData: keepPreviousData,
+  });
+
+/** In, out and net for the same period, as the server sums them (R3). */
+export const usePaymentSummary = ({ from, to } = {}) =>
+  useQuery({
+    queryKey: ['admin', 'payments', 'summary', { from, to }],
+    queryFn: () => adminService.paymentSummary({ from, to }),
   });
 
 export const useSettings = () =>
@@ -94,8 +105,6 @@ export const useSaveTool = (id) =>
     (body) => (id ? adminService.updateTool(id, body) : adminService.createTool(body)),
     TOOLS,
   );
-/** No delete on the backend: a tool is hidden or shown instead. */
-export const useToggleTool = () => useInvalidating((id) => adminService.toggleTool(id), TOOLS);
 export const useUploadSafetyVideo = (toolId) =>
   useInvalidating((file) => adminService.uploadSafetyVideo(toolId, file), TOOLS);
 export const useToolImages = () => ({
@@ -107,13 +116,16 @@ export const useToolImages = () => ({
   remove: useInvalidating((imageId) => adminService.deleteToolImage(imageId), TOOLS),
 });
 
-const UNITS = [...TOOLS, ['admin', 'units'], ['admin', 'affected'], ['owner']];
+const UNITS = [...TOOLS, ['admin', 'units'], ['owner']];
 export const useSaveUnit = (toolId) =>
   useInvalidating(
     ({ id, body }) =>
       id ? adminService.updateUnit(id, body) : adminService.createUnit(toolId, body),
     UNITS,
   );
+/** Manual status change (C83, C98). */
+export const useSetUnitStatus = () =>
+  useInvalidating(({ id, status }) => adminService.setUnitStatus(id, status), UNITS);
 
 const PACKAGES = [qk.admin.packages, ['packages'], ['package']];
 /** @param {{ id?: number, body: object, previousToolIds?: number[] }} input */
@@ -141,9 +153,10 @@ export const useCreateUser = () => useInvalidating((body) => adminService.create
 export const useSetBan = (id) =>
   useInvalidating((isBanned) => adminService.setBan(id, isBanned), USERS);
 
-export const usePayoutEarnings = () =>
+/** @param {{ ownerId: any, earningIds?: any[] }} input */
+export const usePayOwner = () =>
   useInvalidating(
-    (ids) => adminService.payoutEarnings(ids),
+    (input) => adminService.payOwner(input),
     [['admin', 'earnings'], ['admin', 'payments'], ['owner']],
   );
 

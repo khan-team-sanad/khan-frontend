@@ -44,30 +44,3 @@ export const authTokensSchema = z
   })
   .passthrough()
   .refine((v) => v.accessToken || v.token, { message: 'missing accessToken' });
-
-export const registerBodySchema = z.object({
-  firstName: z.string().min(1),
-  lastName: z.string().min(1),
-  phone: z.string(),
-  password: z.string().min(8),
-});
-
-export const verifyOtpBodySchema = z.object({
-  phone: z.string(),
-  otp: z.string().regex(/^\d{6}$/),
-});
-
-export const resetPasswordBodySchema = z.object({
-  phone: z.string(),
-  otp: z.string().regex(/^\d{6}$/),
-  newPassword: z.string().min(8),
-});
-
-export const loginBodySchema = z.object({
-  phone: z.string(),
-  password: z.string().min(1),
-});
-
-export const mePatchBodySchema = z.object({
-  fullName: z.string().max(100).nullable(),
-});

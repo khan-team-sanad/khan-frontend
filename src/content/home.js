@@ -7,19 +7,20 @@
  */
 export const HOME_COPY = Object.freeze({
   hero: {
-    eyebrow: 'أدوات للإيجار بالساعة أو باليوم',
-    titleLead: 'لماذا تشتري؟',
-    titleAccent: 'استأجر.',
-    lead: 'اختر الأداة واحجز موعدك، واستلمها من المقر أو نوصلها إليك. تدفع نقداً عند التسليم، وتعيدها حين تنتهي.',
+    // Figma hero (2026-12-03).
+    titleLead: 'لا تشتري أداة تستعملها مرة في السنة.',
+    titleAccent: 'استأجرها براحة، دقة، وأمان تام.',
+    lead: 'معدات هندسية وصناعية أصلية مفحوصة بدقة فائقة. متاحة بنظام الساعة أو اليوم مع استرجاع لحظي للتأمين وحماية مسبقة للأعمال.',
     searchLabel: 'ابحث عن أداة',
-    primaryCta: 'تصفّح الأدوات',
-    secondaryCta: 'الباقات الجاهزة',
+    searchPlaceholder: 'ابحث عن اسم الأداة أو المعدة (مثقب، منشار، غسالة ضغط…)',
+    searchSubmit: 'بحث',
   },
   trust: [
-    { key: 'cash', title: 'نقداً عند التسليم', text: 'لا دفع عبر الموقع.' },
-    { key: 'delivery', title: 'توصيل واستلام', text: 'أو استلمها من المقر بنفسك.' },
-    { key: 'deposit', title: 'وديعة تُسترد', text: 'عند إرجاع الأداة سليمة.' },
-    { key: 'rental', title: 'بالساعة أو باليوم', text: 'تدفع على قدر حاجتك.' },
+    // Figma «Trust» strip (2026-12-03), in reading order.
+    { key: 'inspected', title: 'معدات مفحوصة', text: 'فحص فني قبل كل عملية تأجير' },
+    { key: 'rental', title: 'إيجار على قد حاجتك', text: 'بالساعة أو اليوم، بأسعار واضحة' },
+    { key: 'cash', title: 'دفع نقدي عند الاستلام', text: 'عاين معدّتك وادفع براحتك' },
+    { key: 'deposit', title: 'تأمين مسترد فوراً', text: 'بعد الإعادة والفحص الفني' },
   ],
   categories: {
     eyebrow: 'الأقسام',
@@ -55,10 +56,13 @@ export const HOME_COPY = Object.freeze({
     ],
   },
   packages: {
-    eyebrow: 'الباقات',
-    title: 'باقات لمهام كاملة',
-    lead: 'أدوات تُستعمل معاً، بسعر واحد للباقة.',
-    seeAll: 'كل الباقات',
+    // Figma «Project bundle» (2026-12-03). The featured package is the first the server lists.
+    eyebrow: 'باقات المشاريع الجاهزة',
+    title: 'شغل متكامل؟ خدها باقة.',
+    lead: 'كل الأدوات اللي تحتاجها للمهمة، في اختيار واحد.',
+    featured: (name) => `تعرّف على باقة «${name}» وجهّز مشروعك بسهولة.`,
+    seeAll: 'استعرض الباقات',
+    note: 'تخضع كل باقة لحالة التوفر والفحص الفني',
   },
   consult: {
     eyebrow: 'قبل أن تحجز',

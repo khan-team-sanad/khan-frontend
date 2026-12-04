@@ -57,17 +57,6 @@ export const loginFormSchema = z.object({
   password: z.string().min(1, { error: AUTH_MESSAGES.passwordRequired }),
 });
 
-export const setPasswordFormSchema = z
-  .object({
-    password: newPasswordField,
-    confirmPassword: z.string(),
-    fullName: fullNameField.optional(),
-  })
-  .refine((v) => v.password === v.confirmPassword, {
-    error: AUTH_MESSAGES.passwordMismatch,
-    path: ['confirmPassword'],
-  });
-
 export const profileFormSchema = z.object({ fullName: fullNameField });
 
 const nameRequired = (message) =>

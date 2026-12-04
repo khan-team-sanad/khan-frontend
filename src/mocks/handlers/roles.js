@@ -3,87 +3,105 @@ import { db } from '../db';
 import { mockClock } from '../devState';
 import { MOCK_ENV } from '../mockEnv';
 import { authenticate } from './guard';
-import { API, error, json, paged, withMockBehaviour } from './respond';
+import { API, error, json, withMockBehaviour } from './respond';
 
 /**
- * Technician (docs/api-contract.md §3.4; C1, C16–C18, C68, G6, G7, OQ-28) and owner
- * (§3.5; C59, C62, G8) areas.
+ * Technician requests and owner earnings on the BACKEND's contract («Khan API — Full»,
+ * FRONTEND_BREAKING_CHANGES §2, 2026-12-03). Every success is wrapped { success, data };
+ * lists are { items, total, totalPages }. Shapes follow the data model (C1–C102 §3) until
+ * real responses are read. Money is summed here only because this is the mock (R3).
  */
-const fail = (status, code, message) => error(status, code, message);
+const ok = (data, status = 200) => json({ success: true, data }, { status });
+const nest = (status, message) =>
+  json(
+    { message, error: status === 409 ? 'Conflict' : 'Bad Request', statusCode: status },
+    { status },
+  );
 
-function toolsOf(bookingId) {
-  return db
-    .filter('bookingItems', (bi) => bi.bookingId === bookingId)
-    .map((bi) => db.findById('tools', bi.toolId))
-    .filter(Boolean)
-    .map((t) => ({ id: t.id, name: t.name }));
-}
+/** C100: a request shows to technicians 30 minutes after the booking is confirmed. */
+const VISIBLE_AFTER_MS = MOCK_ENV.customerCancelWindowMinutes * 60_000;
 
-/** Area only, never the street (G7): the first part of the address text. */
-function areaHint(bookingId) {
-  const d = db.find('bookingDeliveries', (x) => x.bookingId === bookingId);
-  return d ? d.addressText.split('،')[0].trim() : 'المقر';
-}
-
-/** Open request as technicians see it: no customer phone, no address (G7). */
-function openRequestView(t) {
-  const b = db.findById('bookings', t.bookingId);
+function pageOf(rows, url, defaultLimit = 10) {
+  const page = Math.max(1, Number(url.searchParams.get('page')) || 1);
+  const limit = Math.max(1, Number(url.searchParams.get('limit')) || defaultLimit);
   return {
-    id: t.id,
-    bookingCode: b.code,
-    startTime: b.startTime,
-    endTime: b.endTime,
-    areaHint: areaHint(b.id),
-    tools: toolsOf(b.id),
-    technicianFee: t.technicianFee,
+    items: rows.slice((page - 1) * limit, page * limit),
+    total: rows.length,
+    totalPages: Math.ceil(rows.length / limit),
   };
 }
 
-/**
- * Visit details after acceptance (G7): address and the customer's phone. With PICKUP the
- * visit is at the HQ (OQ-36).
- */
-function visitView(t) {
-  const b = db.findById('bookings', t.bookingId);
+const confirmedAtOf = (b) => b.confirmedAt ?? b.createdAt;
+
+function bookingRef(b, { withContact }) {
   const d = db.find('bookingDeliveries', (x) => x.bookingId === b.id);
   const customer = db.findById('users', b.customerId);
   return {
+    id: b.id,
+    code: b.code,
+    status: b.status,
+    rentalType: b.rentalType === 'HOUR' ? 'HOURLY' : 'DAILY',
+    duration: b.duration ?? 1,
+    startTime: b.startTime ?? null,
+    endTime: b.endTime ?? null,
+    confirmedAt: confirmedAtOf(b),
+    deliveryMethod: b.deliveryMethod,
+    returnMethod: b.returnMethod,
+    bookingItems: db
+      .filter('bookingItems', (bi) => bi.bookingId === b.id)
+      .map((bi) => {
+        const t = db.findById('tools', bi.toolId);
+        return { id: bi.id, tool: { id: t.id, name: t.name } };
+      }),
+    // G7: the address and the customer's contact only after acceptance.
+    ...(withContact
+      ? {
+          delivery: d
+            ? { addressText: d.addressText, latitude: d.latitude, longitude: d.longitude }
+            : null,
+          customer: customer
+            ? { id: customer.id, phone: customer.phone, fullName: customer.fullName }
+            : null,
+        }
+      : {}),
+  };
+}
+
+function assignmentView(t, { withContact = true } = {}) {
+  const b = db.findById('bookings', t.bookingId);
+  return {
     id: t.id,
-    bookingCode: b.code,
-    address: d?.addressText ?? MOCK_ENV.hq.addressText,
-    lat: d?.latitude ?? MOCK_ENV.hq.lat,
-    lng: d?.longitude ?? MOCK_ENV.hq.lng,
-    startTime: b.startTime,
-    tools: toolsOf(b.id),
-    customerPhone: customer.phone,
     status: t.status,
+    technicianFee: t.technicianFee,
+    commissionRateAtBooking: t.commissionRateAtBooking ?? null,
     acceptedAt: t.acceptedAt ?? null,
     completedAt: t.completedAt ?? null,
+    paidAt: t.paidAt ?? null,
+    createdAt: t.createdAt,
+    bookingId: b.id,
+    booking: bookingRef(b, { withContact }),
   };
 }
 
 const isOpenNow = (t) => {
   const b = db.findById('bookings', t.bookingId);
   return (
-    t.status === 'OPEN' && b.status === 'CONFIRMED' && mockClock.nowMs() < Date.parse(b.startTime)
+    t.status === 'OPEN' &&
+    ['CONFIRMED', 'ACTIVE'].includes(b.status) &&
+    Date.parse(confirmedAtOf(b)) + VISIBLE_AFTER_MS <= mockClock.nowMs()
   );
 };
 
-/** Atomic accept (C1): only while still OPEN and before the start (OQ-28); not one's own booking (C68). */
+/** Atomic accept (C1): only while still OPEN; never one's own booking (C68). */
 export function acceptRequest(technician, requestId) {
   return db.transaction(() => {
     const t = db.findById('technicianAssignments', requestId);
-    if (!t) return { error: fail(404, 'NOT_FOUND', 'لم نجد هذا الطلب.') };
+    if (!t) return { error: nest(404, 'لم نجد هذا الطلب.') };
     const b = db.findById('bookings', t.bookingId);
     if (b.customerId === technician.id) {
-      return { error: fail(422, 'OWN_BOOKING', 'لا يمكنك قبول طلب لحجزك.') };
+      return { error: nest(400, 'لا يمكنك قبول طلب لحجزك.') };
     }
-    if (t.status !== 'OPEN' || b.status !== 'CONFIRMED') {
-      return { error: fail(409, 'REQUEST_ALREADY_TAKEN', 'أخذ فني آخر هذا الطلب.') };
-    }
-    if (mockClock.nowMs() >= Date.parse(b.startTime)) {
-      return { error: fail(422, 'INVALID_STATE', 'انتهى موعد هذا الطلب.') };
-    }
+    if (!isOpenNow(t)) return { error: nest(409, 'أخذ فني آخر هذا الطلب.') };
     return {
       visit: db.update('technicianAssignments', t.id, {
         status: 'ACCEPTED',
@@ -94,146 +112,168 @@ export function acceptRequest(technician, requestId) {
   });
 }
 
-function ownVisit(request, params) {
+function ownAssignment(request, params) {
   const auth = authenticate(request, ['TECHNICIAN']);
   if (auth.response) return auth;
   const t = db.findById('technicianAssignments', params.id);
-  if (!t || t.technicianId !== auth.user.id)
-    return { response: fail(404, 'NOT_FOUND', 'لم نجد هذه الزيارة.') };
+  if (!t || t.technicianId !== auth.user.id) {
+    return { response: error(404, 'NOT_FOUND', 'لم نجد هذه الزيارة.') };
+  }
   return { user: auth.user, visit: t };
 }
 
+function earningView(e) {
+  const item = db.findById('bookingItems', e.bookingItemId);
+  const booking = item ? db.findById('bookings', item.bookingId) : null;
+  const tool = item ? db.findById('tools', item.toolId) : null;
+  const unit = item?.toolUnitId ? db.findById('toolUnits', item.toolUnitId) : null;
+  const owner = db.findById('users', e.ownerId);
+  return {
+    id: e.id,
+    amount: e.amount,
+    status: e.status,
+    createdAt: e.createdAt,
+    paidAt: e.paidAt ?? null,
+    ownerId: e.ownerId,
+    owner: owner ? { id: owner.id, fullName: owner.fullName, phone: owner.phone } : null,
+    booking: booking ? { id: booking.id, code: booking.code } : null,
+    bookingItem: item
+      ? {
+          id: item.id,
+          tool: tool ? { id: tool.id, name: tool.name } : null,
+          toolUnit: unit ? { code: unit.code } : null,
+        }
+      : null,
+  };
+}
+
+const sum = (rows, f) => rows.reduce((a, r) => a + f(r), 0);
+const byNewest = (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt);
+const technicianShare = (t) =>
+  Math.round((t.technicianFee * (t.commissionRateAtBooking ?? 0)) / 100);
+
 export const roleHandlers = [
   http.get(
-    `${API}/technician/requests/open`,
+    `${API}/technician-requests/open`,
     withMockBehaviour(({ request }) => {
       const auth = authenticate(request, ['TECHNICIAN']);
       if (auth.response) return auth.response;
       const rows = db
         .filter('technicianAssignments', isOpenNow)
-        .map(openRequestView)
-        .sort((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime));
-      return json(rows);
+        .sort(byNewest)
+        .map((t) => assignmentView(t, { withContact: false }));
+      return ok(pageOf(rows, new URL(request.url)));
     }),
   ),
 
-  http.post(
-    `${API}/technician/requests/:id/accept`,
+  http.patch(
+    `${API}/technician-requests/:id/accept`,
     withMockBehaviour(({ request, params }) => {
       const auth = authenticate(request, ['TECHNICIAN']);
       if (auth.response) return auth.response;
       const result = acceptRequest(auth.user, params.id);
-      return result.error ?? json(visitView(result.visit));
+      return result.error ?? ok(assignmentView(result.visit));
+    }),
+  ),
+
+  http.patch(
+    `${API}/technician-requests/:id/complete`,
+    withMockBehaviour(({ request, params }) => {
+      const found = ownAssignment(request, params);
+      if (found.response) return found.response;
+      const t = found.visit;
+      const b = db.findById('bookings', t.bookingId);
+      if (t.status !== 'ACCEPTED' || !['ACTIVE', 'RETURNED'].includes(b.status)) {
+        return nest(400, 'لا يُسجَّل التنفيذ قبل تسليم الأدوات للزبون.');
+      }
+      const done = db.update('technicianAssignments', t.id, {
+        status: 'COMPLETED',
+        completedAt: mockClock.iso(),
+      });
+      return ok(assignmentView(done));
     }),
   ),
 
   http.get(
-    `${API}/technician/visits`,
+    `${API}/technician-requests/my/summary`,
+    withMockBehaviour(({ request }) => {
+      const auth = authenticate(request, ['TECHNICIAN']);
+      if (auth.response) return auth.response;
+      const mine = db.filter('technicianAssignments', (t) => t.technicianId === auth.user.id);
+      const done = mine.filter((t) => t.status === 'COMPLETED');
+      return ok({
+        acceptedCount: mine.filter((t) => t.status === 'ACCEPTED').length,
+        completedCount: done.length,
+        pendingTotal: sum(
+          done.filter((t) => !t.paidAt),
+          technicianShare,
+        ),
+        paidTotal: sum(
+          done.filter((t) => t.paidAt),
+          technicianShare,
+        ),
+      });
+    }),
+  ),
+
+  http.get(
+    `${API}/technician-requests/my`,
     withMockBehaviour(({ request }) => {
       const auth = authenticate(request, ['TECHNICIAN']);
       if (auth.response) return auth.response;
       const url = new URL(request.url);
-      const past = url.searchParams.get('scope') === 'PAST';
+      const status = url.searchParams.get('status');
       const rows = db
         .filter('technicianAssignments', (t) => t.technicianId === auth.user.id)
-        .filter((t) => (past ? t.status !== 'ACCEPTED' : t.status === 'ACCEPTED'))
-        .map((t) => {
-          const b = db.findById('bookings', t.bookingId);
-          return { id: t.id, bookingCode: b.code, startTime: b.startTime, status: t.status };
-        })
-        .sort((a, b) =>
-          past
-            ? Date.parse(b.startTime) - Date.parse(a.startTime)
-            : Date.parse(a.startTime) - Date.parse(b.startTime),
-        );
-      return json(
-        paged(rows, {
-          page: url.searchParams.get('page'),
-          pageSize: url.searchParams.get('pageSize'),
-        }),
-      );
+        .filter((t) => !status || t.status === status)
+        .sort(byNewest)
+        .map((t) => assignmentView(t));
+      return ok(pageOf(rows, url));
     }),
   ),
 
   http.get(
-    `${API}/technician/visits/:id`,
+    `${API}/technician-requests/my/:id`,
     withMockBehaviour(({ request, params }) => {
-      const found = ownVisit(request, params);
-      return found.response ?? json(visitView(found.visit));
+      const found = ownAssignment(request, params);
+      return found.response ?? ok(assignmentView(found.visit));
     }),
   ),
 
-  http.post(
-    `${API}/technician/visits/:id/complete`,
-    withMockBehaviour(({ request, params }) => {
-      const found = ownVisit(request, params);
-      if (found.response) return found.response;
-      const t = found.visit;
-      if (t.status !== 'ACCEPTED')
-        return fail(422, 'INVALID_STATE', 'لا يمكن تنفيذ هذه الزيارة في حالتها الحالية.');
-      const b = db.findById('bookings', t.bookingId);
-      if (mockClock.nowMs() < Date.parse(b.startTime)) {
-        return fail(422, 'INVALID_STATE', 'لا يُسجَّل التنفيذ قبل موعد الزيارة.');
-      }
-      return json(
-        visitView(
-          db.update('technicianAssignments', t.id, {
-            status: 'COMPLETED',
-            completedAt: mockClock.iso(),
-          }),
+  http.get(
+    `${API}/owner-earnings/my/summary`,
+    withMockBehaviour(({ request }) => {
+      const auth = authenticate(request, ['OWNER']);
+      if (auth.response) return auth.response;
+      const mine = db.filter('ownerEarnings', (e) => e.ownerId === auth.user.id);
+      return ok({
+        pendingTotal: sum(
+          mine.filter((e) => e.status === 'PENDING'),
+          (e) => e.amount,
         ),
-      );
+        paidTotal: sum(
+          mine.filter((e) => e.status === 'PAID'),
+          (e) => e.amount,
+        ),
+      });
     }),
   ),
 
   http.get(
-    `${API}/owner/units`,
+    `${API}/owner-earnings/my`,
     withMockBehaviour(({ request }) => {
       const auth = authenticate(request, ['OWNER']);
       if (auth.response) return auth.response;
-      const rows = db
-        .filter('toolUnits', (u) => u.ownerId === auth.user.id)
-        .map((u) => ({
-          unitId: u.id,
-          code: u.code,
-          toolName: db.findById('tools', u.toolId)?.name ?? '—',
-          status: u.status,
-          // Times handed over: bookings that reached ACTIVE (and later RETURNED).
-          rentalsCount: db
-            .filter('bookingItems', (bi) => bi.toolUnitId === u.id)
-            .filter((bi) =>
-              ['ACTIVE', 'RETURNED'].includes(db.findById('bookings', bi.bookingId)?.status),
-            ).length,
-        }));
-      return json(rows);
-    }),
-  ),
-
-  http.get(
-    `${API}/owner/earnings`,
-    withMockBehaviour(({ request }) => {
-      const auth = authenticate(request, ['OWNER']);
-      if (auth.response) return auth.response;
+      const url = new URL(request.url);
+      const status = url.searchParams.get('status');
       const rows = db
         .filter('ownerEarnings', (e) => e.ownerId === auth.user.id)
-        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-      const items = rows.map((e) => {
-        const item = db.findById('bookingItems', e.bookingItemId);
-        const booking = item ? db.findById('bookings', item.bookingId) : null;
-        return {
-          id: e.id,
-          bookingCode: booking?.code ?? '—',
-          toolName: db.findById('tools', item?.toolId)?.name ?? '—',
-          amount: e.amount,
-          status: e.status,
-          createdAt: e.createdAt,
-          paidAt: e.paidAt ?? null,
-        };
-      });
-      return json({
-        pendingTotal: rows.filter((e) => e.status === 'PENDING').reduce((a, e) => a + e.amount, 0),
-        items,
-      });
+        .filter((e) => !status || e.status === status)
+        .sort(byNewest)
+        .map(earningView);
+      return ok(pageOf(rows, url, 50));
     }),
   ),
 ];
+
+export { earningView, assignmentView, technicianShare };

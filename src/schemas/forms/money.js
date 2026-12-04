@@ -1,4 +1,3 @@
-import { z } from 'zod';
 
 /** Smallest cash denomination (C32). Amounts entered by the admin must be multiples of it. */
 export const CASH_STEP = 5;
@@ -29,10 +28,3 @@ export function validateMoney(value, { required = true } = {}) {
   if (!isMultipleOfCashStep(value)) return MONEY_MESSAGES.multipleOf5;
   return null;
 }
-
-/** Zod schema for a cash amount field (C32, C66). */
-export const moneySchema = z
-  .number({ error: MONEY_MESSAGES.required })
-  .int({ error: MONEY_MESSAGES.integer })
-  .nonnegative({ error: MONEY_MESSAGES.nonNegative })
-  .refine(isMultipleOfCashStep, { error: MONEY_MESSAGES.multipleOf5 });

@@ -41,7 +41,7 @@ export function mainNav(role) {
 const ROLE_HOME_LINKS = {
   [ROLES.ADMIN]: { to: paths.admin, label: 'لوحة الإدارة', builtIn: 'P6' },
   [ROLES.TECHNICIAN]: { to: paths.technicianRequests, label: 'لوحة الفني', builtIn: 'P8' },
-  [ROLES.OWNER]: { to: paths.owner, label: 'أدواتي وأرباحي', builtIn: 'P8' },
+  [ROLES.OWNER]: { to: paths.ownerEarnings, label: 'أرباحي', builtIn: 'P8' },
 };
 
 /** Phases whose dashboards exist. A link appears only once its page is built (no links to 404). */
@@ -108,10 +108,7 @@ export const DASHBOARD_NAV = Object.freeze({
     title: 'صاحب الأداة',
     groups: [
       {
-        items: [
-          { to: paths.owner, label: 'أدواتي', icon: ClipboardList, end: true, phase: 'P8' },
-          { to: paths.ownerEarnings, label: 'أرباحي', icon: Banknote, phase: 'P8' },
-        ],
+        items: [{ to: paths.ownerEarnings, label: 'أرباحي', icon: Banknote, phase: 'P8' }],
       },
     ],
   },

@@ -1,0 +1,40 @@
+{
+  "success": true,
+  "data": {
+    "id": 1,
+    "expiresAt": "2026-12-03T12:53:15.160Z",
+    "deliveryMethod": "PICKUP",
+    "returnMethod": "SELF",
+    "delivery": null,
+    "bookingPackages": [],
+    "bookingItems": [
+      {
+        "id": 1,
+        "packageId": null,
+        "hourlyPriceAtBooking": 100,
+        "dailyPriceAtBooking": 300,
+        "depositAmountAtBooking": 1000,
+        "tool": {
+          "id": 1,
+          "name": "منشار كهربائي",
+          "images": [
+            {
+              "id": 1,
+              "imageUrl": "uploads/tools/images/7cf9ca08-eba7-4502-abe7-bc9afc44e1cd.png"
+            }
+          ],
+          "technicianFee": 500
+        }
+      }
+    ],
+    "summary": {
+      "perHour": 100,
+      "perDay": 300,
+      "depositTotal": 1000,
+      "deliveryTotal": 0,
+      "protectionPercent": 10,
+      "technicianFee": 500,
+      "technicianAvailable": true
+    }
+  }
+}
