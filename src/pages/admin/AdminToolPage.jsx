@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import {
   ImagePlus,
   Images,
@@ -18,6 +18,7 @@ import { STATUS_DOMAIN } from '@/constants/statusStyles';
 import { paths } from '@/routes/routePaths';
 import {
   useAdminTool,
+  useDeleteTool,
   useSaveTool,
   useToolImages,
   useUploadSafetyVideo,
@@ -35,6 +36,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { Modal } from '@/components/ui/Modal';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 function Section({ title, icon: Icon, action, children }) {
@@ -288,8 +290,11 @@ function UnitsSection({ tool }) {
 /** One tool model (P7.1, P7.2, P7.3, P7.10): its form, photos, units and QR label. */
 export default function AdminToolPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const query = useAdminTool(id);
   const save = useSaveTool(id);
+  const remove = useDeleteTool();
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   if (query.isPending) {
     return (
@@ -337,9 +342,20 @@ export default function AdminToolPage() {
           </span>
         }
         actions={
-          <Button to={paths.tool(tool.id)} variant="quiet" size="sm">
-            صفحتها في الكتالوج
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button to={paths.tool(tool.id)} variant="quiet" size="sm">
+              صفحتها في الكتالوج
+            </Button>
+            <Button
+              variant="quiet"
+              size="sm"
+              className="text-status-danger hover:border-status-danger/40 hover:bg-status-dangerBg"
+              startIcon={<Trash2 aria-hidden="true" className="h-4 w-4" />}
+              onClick={() => setConfirmDelete(true)}
+            >
+              حذف الأداة
+            </Button>
+          </div>
         }
       />
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
@@ -370,6 +386,46 @@ export default function AdminToolPage() {
           </Section>
         </aside>
       </div>
+
+      <Modal
+        open={confirmDelete}
+        onClose={() => !remove.isPending && setConfirmDelete(false)}
+        title="حذف الأداة؟"
+        description="تُحذف الأداة وقطعها وصورها نهائياً. إن وُجدت حجوزات سابقة لن يُسمح بالحذف—عطّلها من الكتالوج بدل ذلك."
+        size="sm"
+        footer={
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              variant="quiet"
+              disabled={remove.isPending}
+              onClick={() => setConfirmDelete(false)}
+            >
+              إلغاء
+            </Button>
+            <Button
+              variant="quiet"
+              loading={remove.isPending}
+              loadingText="جارٍ الحذف…"
+              className="border-status-danger bg-status-danger text-white hover:border-status-danger hover:bg-status-danger hover:brightness-95"
+              startIcon={<Trash2 aria-hidden="true" className="h-4 w-4" />}
+              onClick={() =>
+                remove.mutate(tool.id, {
+                  onSuccess: () => {
+                    toast.success('حُذفت الأداة');
+                    setConfirmDelete(false);
+                    navigate(paths.adminTools);
+                  },
+                  onError: (err) => {
+                    toast.error(err?.message ?? 'تعذّر حذف الأداة');
+                  },
+                })
+              }
+            >
+              حذف نهائي
+            </Button>
+          </div>
+        }
+      />
     </div>
   );
 }

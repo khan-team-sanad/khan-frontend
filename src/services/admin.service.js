@@ -204,6 +204,7 @@ export const adminService = {
   /** PATCH JSON; the full tool is re-read so the screen shows the server's state. */
   updateTool: (id, body) =>
     http.patch(endpoints.admin.tool(id), body).then(() => adminService.tool(id)),
+  deleteTool: (id) => http.delete(endpoints.admin.tool(id)),
   uploadSafetyVideo: (id, file) =>
     http.patch(endpoints.admin.toolSafetyVideo(id), formData({ video: file })).then(mapSafetyVideo),
   /** @param {File[]} files up to 5 */

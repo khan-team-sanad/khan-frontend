@@ -42,15 +42,15 @@ import { Skeleton } from '@/components/ui/Skeleton';
 
 function Card({ title, icon: Icon, children, action }) {
   return (
-    <section className="rounded-card border border-stone-line/70 bg-white p-5 shadow-soft">
-      <header className="mb-4 flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 font-bold">
-          <Icon aria-hidden="true" className="h-5 w-5 text-teal-700" />
-          {title}
+    <section className="min-w-0 overflow-hidden rounded-card border border-stone-line/70 bg-white p-4 shadow-soft sm:p-5">
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex min-w-0 items-center gap-2 font-bold">
+          <Icon aria-hidden="true" className="h-5 w-5 shrink-0 text-teal-700" />
+          <span className="min-w-0">{title}</span>
         </h2>
         {action}
       </header>
-      {children}
+      <div className="min-w-0">{children}</div>
     </section>
   );
 }
@@ -149,16 +149,16 @@ export default function AdminBookingPage() {
         }
         subtitle={`أُكّد ${formatDate(b.confirmedAt ?? b.createdAt)}`}
         actions={
-          <div className="flex items-center gap-3 rounded-card border border-stone-line/70 bg-white px-4 py-2 shadow-soft">
-            <UserRound aria-hidden="true" className="h-5 w-5 text-teal-700" />
-            <span className="font-bold">{b.customer.fullName ?? '—'}</span>
+          <div className="flex w-full min-w-0 max-w-full flex-wrap items-center gap-2 rounded-card border border-stone-line/70 bg-white px-3 py-2 shadow-soft sm:w-auto sm:gap-3 sm:px-4">
+            <UserRound aria-hidden="true" className="h-5 w-5 shrink-0 text-teal-700" />
+            <span className="min-w-0 truncate font-bold">{b.customer.fullName ?? '—'}</span>
             {b.customer.phone ? (
               <a
                 href={telLink(b.customer.phone)}
-                className="inline-flex items-center gap-1 no-underline"
+                className="inline-flex min-w-0 items-center gap-1 no-underline"
               >
-                <Phone aria-hidden="true" className="h-4 w-4" />
-                <bdi className="ltr-nums">{b.customer.phone}</bdi>
+                <Phone aria-hidden="true" className="h-4 w-4 shrink-0" />
+                <bdi className="ltr-nums truncate">{b.customer.phone}</bdi>
               </a>
             ) : null}
             {b.noShowCount ? (
@@ -181,8 +181,8 @@ export default function AdminBookingPage() {
         </div>
       ) : null}
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="space-y-6">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(260px,320px)]">
+        <div className="order-2 min-w-0 space-y-6 xl:order-1">
           {b.isOverdue ? (
             <section className="flex gap-3 rounded-card border border-status-danger/20 bg-status-dangerBg/60 p-4">
               <AlarmClock aria-hidden="true" className="h-5 w-5 shrink-0 text-status-danger" />
@@ -256,13 +256,87 @@ export default function AdminBookingPage() {
           </Card>
 
           <Card title="الأدوات والفحص" icon={ImageIcon}>
+            {/* Mobile: stacked cards. Desktop: table. */}
+            <ul className="space-y-3 md:hidden" aria-label="الأدوات والفحص">
+              {b.items.map((i) => (
+                <li
+                  key={i.id}
+                  className="space-y-3 rounded-control border border-stone-line/70 bg-stone/40 p-3"
+                >
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <p className="min-w-0 font-bold">{i.toolName}</p>
+                    <span className="ltr-nums text-caption text-ink-muted">
+                      {i.unitCode ?? '—'}
+                    </span>
+                  </div>
+                  <dl className="grid grid-cols-2 gap-3 text-caption">
+                    <div>
+                      <dt className="text-ink-muted">الوديعة</dt>
+                      <dd>
+                        <PriceDisplay amount={i.depositAmountAtBooking} size="sm" />
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-ink-muted">الضرر</dt>
+                      <dd>
+                        {i.lost ? (
+                          <span className="text-status-danger">مفقودة</span>
+                        ) : i.damageLevel ? (
+                          <StatusBadge domain={STATUS_DOMAIN.DAMAGE} value={i.damageLevel} />
+                        ) : (
+                          '—'
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-ink-muted">غرامة</dt>
+                      <dd>
+                        {i.closed && i.lateFee !== null ? (
+                          <PriceDisplay amount={i.lateFee} size="sm" />
+                        ) : (
+                          '—'
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-ink-muted">مسترد</dt>
+                      <dd>
+                        {i.depositRefund !== null ? (
+                          <PriceDisplay amount={i.depositRefund} size="sm" />
+                        ) : (
+                          '—'
+                        )}
+                      </dd>
+                    </div>
+                  </dl>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="flex items-start gap-2">
+                      <Thumb url={i.handoverImageUrl} label={`صورة تسليم ${i.toolName}`} />
+                      <div className="min-w-0 text-caption font-normal">
+                        <p className="text-ink-muted">التسليم</p>
+                        <p>{i.handoverAt ? formatDate(i.handoverAt) : '—'}</p>
+                        {i.handoverNotes ? <p className="text-ink-muted">{i.handoverNotes}</p> : null}
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <Thumb url={i.returnImageUrl} label={`صورة إرجاع ${i.toolName}`} />
+                      <div className="min-w-0 text-caption font-normal">
+                        <p className="text-ink-muted">الإرجاع</p>
+                        <p>{i.actualReturnTime ? formatDate(i.actualReturnTime) : '—'}</p>
+                        {i.returnNotes ? <p className="text-ink-muted">{i.returnNotes}</p> : null}
+                      </div>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
             <div
-              className="overflow-x-auto"
+              className="hidden overflow-x-auto md:block"
               role="region"
               aria-label="جدول الأدوات والفحص"
               tabIndex={0}
             >
-              <table className="w-full min-w-[720px] text-start">
+              <table className="w-full min-w-[640px] text-start">
                 <thead className="text-caption text-ink-muted">
                   <tr className="border-b border-stone-line/70">
                     {[
@@ -367,7 +441,7 @@ export default function AdminBookingPage() {
           ) : null}
         </div>
 
-        <aside className="space-y-6 xl:sticky xl:top-24">
+        <aside className="order-1 min-w-0 space-y-6 xl:order-2 xl:sticky xl:top-24">
           {/* Hidden while a flow is open: one primary (orange) action per screen (§4.2). */}
           {!flow ? <BookingActionsPanel booking={b} onAction={onAction} /> : null}
           <PriceBreakdown

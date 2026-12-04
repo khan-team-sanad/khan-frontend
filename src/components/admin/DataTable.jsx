@@ -27,7 +27,7 @@ export function DataTable({
   rowClassName,
   empty,
   errorTitle = 'تعذّر تحميل البيانات',
-  minWidth = 880,
+  minWidth = 640,
   caption,
 }) {
   if (query.isPending) {
@@ -59,11 +59,12 @@ export function DataTable({
       aria-label={caption}
       tabIndex={0}
       className={cn(
-        'overflow-x-auto rounded-card border border-stone-line/70 bg-white shadow-soft',
+        'max-w-full overflow-x-auto rounded-card border border-stone-line/70 bg-white shadow-soft',
+        '[-webkit-overflow-scrolling:touch]',
         query.isPlaceholderData && 'opacity-60',
       )}
     >
-      <table className="w-full text-start" style={{ minWidth }}>
+      <table className="w-full max-w-none text-start" style={{ minWidth }}>
         {caption ? <caption className="sr-only">{caption}</caption> : null}
         <thead className="bg-stone/70 text-caption text-ink-muted">
           <tr>

@@ -1,8 +1,13 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ClipboardList, Plus, Search } from 'lucide-react';
+import { ClipboardList, Plus, Search, Trash2 } from 'lucide-react';
 import { paths } from '@/routes/routePaths';
-import { useAdminCategories, useAdminTools, useSaveTool } from '@/hooks/queries/useAdminManage';
+import {
+  useAdminCategories,
+  useAdminTools,
+  useDeleteTool,
+  useSaveTool,
+} from '@/hooks/queries/useAdminManage';
 import { useDebounce } from '@/hooks/ui/useDebounce';
 import { toast } from '@/store/uiStore';
 import { formatNumber } from '@/utils/formatPrice';
@@ -29,7 +34,9 @@ export default function AdminToolsPage() {
   const categories = useAdminCategories();
   const names = Object.fromEntries((categories.data ?? []).map((c) => [String(c.id), c.name]));
   const [creating, setCreating] = useState(false);
+  const [deleting, setDeleting] = useState(null);
   const save = useSaveTool(null);
+  const remove = useDeleteTool();
 
   const set = (key, value, replace = false) =>
     setParams(
@@ -160,6 +167,20 @@ export default function AdminToolsPage() {
                 <Badge tone="neutral">غير مفعّلة</Badge>
               ),
           },
+          {
+            key: 'actions',
+            header: '',
+            cell: (t) => (
+              <button
+                type="button"
+                aria-label={`حذف ${t.name}`}
+                className="rounded p-1.5 text-status-danger hover:bg-status-dangerBg"
+                onClick={() => setDeleting(t)}
+              >
+                <Trash2 aria-hidden="true" className="h-4 w-4" />
+              </button>
+            ),
+          },
         ]}
       />
       {query.data ? (
@@ -196,6 +217,50 @@ export default function AdminToolsPage() {
           }
         />
       </Modal>
+
+      <Modal
+        open={Boolean(deleting)}
+        onClose={() => !remove.isPending && setDeleting(null)}
+        title="حذف الأداة؟"
+        description={
+          deleting
+            ? `ستُحذف «${deleting.name}» وقطعها وصورها نهائياً. إن وُجدت حجوزات سابقة لن يُسمح بالحذف.`
+            : undefined
+        }
+        size="sm"
+        footer={
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              variant="quiet"
+              disabled={remove.isPending}
+              onClick={() => setDeleting(null)}
+            >
+              إلغاء
+            </Button>
+            <Button
+              variant="quiet"
+              loading={remove.isPending}
+              loadingText="جارٍ الحذف…"
+              className="border-status-danger bg-status-danger text-white hover:border-status-danger hover:bg-status-danger hover:brightness-95"
+              startIcon={<Trash2 aria-hidden="true" className="h-4 w-4" />}
+              onClick={() => {
+                if (!deleting) return;
+                remove.mutate(deleting.id, {
+                  onSuccess: () => {
+                    toast.success('حُذفت الأداة');
+                    setDeleting(null);
+                  },
+                  onError: (err) => {
+                    toast.error(err?.message ?? 'تعذّر حذف الأداة');
+                  },
+                });
+              }}
+            >
+              حذف نهائي
+            </Button>
+          </div>
+        }
+      />
     </div>
   );
 }

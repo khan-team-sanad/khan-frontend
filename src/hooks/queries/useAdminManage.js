@@ -105,6 +105,8 @@ export const useSaveTool = (id) =>
     (body) => (id ? adminService.updateTool(id, body) : adminService.createTool(body)),
     TOOLS,
   );
+export const useDeleteTool = () =>
+  useInvalidating((id) => adminService.deleteTool(id), TOOLS);
 export const useUploadSafetyVideo = (toolId) =>
   // The QR card points at the video, so a new video refreshes it too.
   useInvalidating(

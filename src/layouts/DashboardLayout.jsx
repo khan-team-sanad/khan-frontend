@@ -9,7 +9,7 @@ import { Drawer } from '@/components/ui/Drawer';
 
 /**
  * One dashboard layout for admin, technician and owner (P1.12); the menu comes from the
- * role config. Admin screens target ≥ 1280 px; technician and owner screens work from 360 px.
+ * role config. Works from ~360 px: sidebar drawers below lg, sticky rail from lg up.
  *
  * @param {{ role?: string }} props `role` overrides the signed-in role (used by /dev/ui).
  */
@@ -45,7 +45,11 @@ export function DashboardLayout({ role: roleProp }) {
             <Sidebar config={config} />
           </div>
         </Drawer>
-        <main id="main" tabIndex={-1} className="min-w-0 flex-1 p-4 outline-none lg:p-8">
+        <main
+          id="main"
+          tabIndex={-1}
+          className="min-w-0 max-w-full flex-1 overflow-x-hidden p-3 outline-none sm:p-4 lg:p-8"
+        >
           <Outlet />
         </main>
       </div>
