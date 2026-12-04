@@ -265,6 +265,7 @@ export default function CheckoutPage() {
             <h2 className="mb-2 font-bold">ملخص السلة</h2>
             <CartSummary
               summary={data.summary}
+              rentalType={step > 0 ? draft.rentalType : undefined}
               protectionSelected={step > 0 ? draft.protectionSelected : undefined}
               technicianRequested={step > 0 ? draft.technicianRequested : undefined}
             />
