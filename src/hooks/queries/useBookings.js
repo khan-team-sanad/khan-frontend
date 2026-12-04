@@ -37,10 +37,11 @@ export function useCartCount() {
  */
 export function useBookings({ scope, page = 1 }) {
   const token = useAuthStore((s) => s.token);
+  const role = useAuthStore((s) => s.user?.role);
   return useQuery({
     queryKey: qk.bookings({ limit: LIST_LIMIT }),
     queryFn: () => bookingsService.list({ page: 1, pageSize: LIST_LIMIT }),
-    enabled: Boolean(token),
+    enabled: Boolean(token) && CUSTOMER_FEATURE_ROLES.includes(role),
     placeholderData: keepPreviousData,
     select: (list) => {
       const pageSize = appConfig.pageSize;
@@ -62,9 +63,15 @@ export function useBookings({ scope, page = 1 }) {
 
 export function useBooking(id) {
   const token = useAuthStore((s) => s.token);
+  const role = useAuthStore((s) => s.user?.role);
   return useQuery({
     queryKey: qk.booking(String(id)),
     queryFn: () => bookingsService.get(id),
-    enabled: Boolean(token) && id !== undefined && id !== null && id !== '',
+    enabled:
+      Boolean(token) &&
+      CUSTOMER_FEATURE_ROLES.includes(role) &&
+      id !== undefined &&
+      id !== null &&
+      id !== '',
   });
 }

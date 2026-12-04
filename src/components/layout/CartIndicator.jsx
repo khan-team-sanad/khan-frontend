@@ -1,13 +1,20 @@
 import { Link } from 'react-router-dom';
 import { AnimatePresence, m } from 'framer-motion';
 import { ShoppingBag } from 'lucide-react';
+import { CUSTOMER_FEATURE_ROLES } from '@/constants/roles';
 import { paths } from '@/routes/routePaths';
 import { useCartCount } from '@/hooks/queries/useBookings';
+import { useAuthStore } from '@/store/authStore';
 import { formatNumber } from '@/utils/formatPrice';
 
 /** Cart link with the number of lines (P4.2). The badge pops when the count changes. */
 export function CartIndicator() {
+  const token = useAuthStore((s) => s.token);
+  const role = useAuthStore((s) => s.user?.role);
   const count = useCartCount();
+  // Admin has no customer cart; customers, owners and technicians do (C68).
+  if (token && !CUSTOMER_FEATURE_ROLES.includes(role)) return null;
+
   const label = count ? `السلة: ${formatNumber(count)} عناصر` : 'السلة فارغة';
   return (
     <Link

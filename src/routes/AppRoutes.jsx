@@ -156,7 +156,7 @@ export function buildRoutes() {
             { path: paths.packages, element: page(PackagesPage), handle: FULL_BLEED },
             { path: paths.package(), element: page(PackagePage), handle: FULL_BLEED },
             { path: paths.about, element: page(AboutPage), handle: FULL_BLEED },
-            // Cart is local and open to visitors (P3.8); checkout needs a customer role (C68).
+            // Cart is open to visitors (P3.8); checkout needs a customer-feature role (C68).
             { path: paths.cart, element: page(CartPage), handle: FULL_BLEED },
             {
               element: <RoleRoute roles={CUSTOMER_FEATURE_ROLES} />,
