@@ -463,9 +463,12 @@ export const cartHandlers = [
         return error(404, 'NOT_FOUND', 'العنصر غير موجود في السلة.');
       }
       const items = cart.items.filter((i) => String(i.id) !== params.id);
-      if (!items.length) db.remove('carts', (c) => c.id === cart.id);
-      else saveCart(cart, { items });
-      return ok(null);
+      // Like the live server, answer with the remaining cart in its raw shape.
+      if (!items.length) {
+        db.remove('carts', (c) => c.id === cart.id);
+        return ok(null);
+      }
+      return ok(cartView(saveCart(cart, { items })));
     }),
   ),
 
@@ -480,9 +483,12 @@ export const cartHandlers = [
         return error(404, 'NOT_FOUND', 'الباقة غير موجودة في السلة.');
       }
       const items = cart.items.filter((i) => i.packageId !== pid);
-      if (!items.length) db.remove('carts', (c) => c.id === cart.id);
-      else saveCart(cart, { items, packageIds: cart.packageIds.filter((x) => x !== pid) });
-      return ok(null);
+      if (!items.length) {
+        db.remove('carts', (c) => c.id === cart.id);
+        return ok(null);
+      }
+      const packageIds = cart.packageIds.filter((x) => x !== pid);
+      return ok(cartView(saveCart(cart, { items, packageIds })));
     }),
   ),
 

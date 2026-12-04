@@ -86,6 +86,21 @@ describe('P4-1: the cart lives on the server, with a hold', () => {
     expect(db.table('carts')).toHaveLength(0);
   });
 
+  it('removing one of two lines keeps the other (the server answers with its raw cart)', async () => {
+    signInAs(SAMER);
+    await fillCart([
+      { kind: 'TOOL', id: 1 },
+      { kind: 'TOOL', id: 1 },
+    ]);
+    const { user } = renderApp('/cart');
+    await screen.findByText('عنصران');
+    await user.click(screen.getAllByRole('button', { name: /حذف/ })[1]);
+    expect(await screen.findByText('عنصر واحد')).toBeTruthy();
+    // The removed row may still be leaving (exit animation); one row stays.
+    await waitFor(() => expect(screen.getAllByRole('link', { name: 'مثقب' })).toHaveLength(1));
+    expect(screen.queryByText('سلتك فارغة')).toBeNull();
+  });
+
   it('when the hold lapses the copies go back and the cart is empty', async () => {
     signInAs(SAMER);
     await fillCart([{ kind: 'TOOL', id: 5 }]);
