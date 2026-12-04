@@ -35,14 +35,30 @@ function PackageDialog({ pkg, tools, onClose }) {
   const [description, setDescription] = useState(pkg?.description ?? '');
   const [hourlyPrice, setHourly] = useState(pkg?.hourlyPrice ?? null);
   const [dailyPrice, setDaily] = useState(pkg?.dailyPrice ?? null);
-  const [toolIds, setToolIds] = useState((pkg?.toolIds ?? []).map(Number));
+  // Chosen tools and how many copies of each (the backend's 'quantity', default 1).
+  const initialTools = (pkg?.tools ?? []).map((t) => ({
+    toolId: Number(t.id),
+    quantity: t.quantity ?? 1,
+  }));
+  const [chosen, setChosen] = useState(
+    () => new Map(initialTools.map((t) => [t.toolId, t.quantity])),
+  );
   const [image, setImage] = useState(null);
   const fields = save.error?.fields ?? {};
   const toggle = (id) =>
-    setToolIds((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+    setChosen((m) => {
+      const next = new Map(m);
+      if (next.has(id)) next.delete(id);
+      else next.set(id, 1);
+      return next;
+    });
+  const setQuantity = (id, value) => setChosen((m) => new Map(m).set(id, value));
+  const validQuantity = (q) => Number.isInteger(q) && q >= 1;
+  const badQuantity = [...chosen.values()].some((q) => !validQuantity(q));
 
   const submit = (e) => {
     e.preventDefault();
+    if (badQuantity) return;
     save.mutate(
       {
         id: pkg?.id,
@@ -51,10 +67,10 @@ function PackageDialog({ pkg, tools, onClose }) {
           description: description.trim() || null,
           hourlyPrice,
           dailyPrice,
-          toolIds,
+          tools: [...chosen].map(([toolId, quantity]) => ({ toolId, quantity })),
           image,
         },
-        previousToolIds: (pkg?.toolIds ?? []).map(Number),
+        previousTools: initialTools,
       },
       {
         onSuccess: () => {
@@ -114,34 +130,69 @@ function PackageDialog({ pkg, tools, onClose }) {
             {tools.map((t) => {
               const owner = Boolean(t.ownerId);
               const id = Number(t.id);
+              const checked = chosen.has(id);
+              const quantity = chosen.get(id);
+              const quantityId = `pkg-qty-${id}`;
               return (
-                <label
+                <div
                   key={t.id}
                   className={cn(
                     'flex items-center gap-3 rounded-control border p-3 transition',
                     owner
-                      ? 'cursor-not-allowed border-stone-line bg-stone/60 text-ink-muted'
-                      : 'cursor-pointer border-stone-line has-[:checked]:border-teal-700 has-[:checked]:bg-teal-50/60',
+                      ? 'border-stone-line bg-stone/60 text-ink-muted'
+                      : checked
+                        ? 'border-teal-700 bg-teal-50/60'
+                        : 'border-stone-line',
                   )}
                 >
-                  <input
-                    type="checkbox"
-                    disabled={owner}
-                    checked={toolIds.includes(id)}
-                    onChange={() => toggle(id)}
-                    className="h-4 w-4 accent-teal-700"
-                  />
-                  <span className="flex-1 font-semibold">{t.name}</span>
+                  <label
+                    className={cn(
+                      'flex flex-1 items-center gap-3',
+                      owner ? 'cursor-not-allowed' : 'cursor-pointer',
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      disabled={owner}
+                      checked={checked}
+                      onChange={() => toggle(id)}
+                      className="h-4 w-4 accent-teal-700"
+                    />
+                    <span className="flex-1 font-semibold">{t.name}</span>
+                  </label>
                   {owner ? (
                     <span className="inline-flex items-center gap-1 text-caption">
                       <UserRound aria-hidden="true" className="h-3.5 w-3.5" />
                       أداة مالك
                     </span>
+                  ) : checked ? (
+                    <span className="flex items-center gap-2">
+                      <label htmlFor={quantityId} className="text-caption text-ink-muted">
+                        الكمية
+                      </label>
+                      <input
+                        id={quantityId}
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        step={1}
+                        dir="ltr"
+                        value={Number.isNaN(quantity) ? '' : quantity}
+                        onChange={(e) => setQuantity(id, e.target.valueAsNumber)}
+                        aria-invalid={!validQuantity(quantity)}
+                        className="ltr-nums w-16 rounded-control border border-stone-line bg-white px-2 py-1 text-center focus:border-teal-700"
+                      />
+                    </span>
                   ) : null}
-                </label>
+                </div>
               );
             })}
           </div>
+          {badQuantity ? (
+            <p role="alert" className="mt-2 text-caption text-status-danger">
+              الكمية عدد صحيح من 1 فأكثر.
+            </p>
+          ) : null}
           {fields.toolIds ? (
             <p role="alert" className="mt-2 text-caption text-status-danger">
               {fields.toolIds}

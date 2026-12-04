@@ -106,6 +106,13 @@ export function mapToolDetails(data) {
     protectionFee: null,
     safetyVideoUrl: mediaUrl(t.safetyVideoUrl),
     consultPhone: t.consultationPhone ?? t.consultPhone ?? null,
+    // Each package once, with how many copies of this tool it holds.
+    packages: (t.packageTools ?? [])
+      .filter((pt) => pt.package)
+      .filter(
+        (pt, i, all) => all.findIndex((o) => String(o.package.id) === String(pt.package.id)) === i,
+      )
+      .map((pt) => ({ id: pt.package.id, name: pt.package.name, quantity: pt.quantity ?? 1 })),
   };
 }
 

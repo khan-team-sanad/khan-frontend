@@ -160,6 +160,52 @@ describe('P8-4: the owner sees an earning at handover, not at return (C62)', () 
   });
 });
 
+describe('Earnings and payouts of technicians and owners (C59, C64)', () => {
+  const payout = (type, recipientUserId, amount) =>
+    db.insert('payments', {
+      bookingId: null,
+      recipientUserId,
+      type,
+      amount,
+      createdByAdminId: 1,
+      createdAt: mockClock.iso(),
+    });
+
+  it('«مستحقاتي» shows the server totals, the counts and each payout', async () => {
+    db.update('technicianAssignments', 2, { paidAt: mockClock.iso() });
+    payout('TECHNICIAN_PAYOUT', 5, 1200);
+    payout('TECHNICIAN_PAYOUT', 6, 999); // مازن's, not shown to خالد
+    signInAs(KHALED);
+    renderApp('/technician/earnings');
+    expect(await screen.findByRole('heading', { name: 'مستحقاتي' })).toBeTruthy();
+    const payouts = await screen.findByRole('region', { name: 'الدفعات المستلمة' });
+    expect(await within(payouts).findByText('1,200 ل.س')).toBeTruthy();
+    expect(within(payouts).queryByText('999 ل.س')).toBeNull();
+    // Request #2 (fee 2000 × 60 %) is completed and paid: the server sums 1,200 as paid.
+    expect(screen.getByText('صُرف لك').closest('div').textContent).toContain('1,200');
+  });
+
+  it('with no payouts the technician sees an empty state', async () => {
+    signInAs(MAZEN);
+    renderApp('/technician/earnings');
+    expect(await screen.findByText('لا دفعات بعد')).toBeTruthy();
+  });
+
+  it('the technician menu links to «مستحقاتي»', async () => {
+    signInAs(KHALED);
+    renderApp('/technician/visits');
+    expect((await screen.findAllByRole('link', { name: 'مستحقاتي' })).length).toBeGreaterThan(0);
+  });
+
+  it('the owner sees the cash payouts received below the earnings', async () => {
+    payout('OWNER_PAYOUT', 4, 360);
+    signInAs(LAILA);
+    renderApp('/owner/earnings');
+    const payouts = await screen.findByRole('region', { name: 'الدفعات المستلمة' });
+    expect(await within(payouts).findByText('360 ل.س')).toBeTruthy();
+  });
+});
+
 describe('Role landing and access', () => {
   it('a technician signing in lands on the open requests', async () => {
     const { user, router } = renderApp('/login');

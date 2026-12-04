@@ -121,6 +121,24 @@ describe('catalog mappers (R2, P10)', () => {
     expect(tool.safetyVideoUrl).toBe(mediaUrl('uploads/tools/videos/v.mp4'));
   });
 
+  it('lists the packages that contain the tool, each once (live packageTools)', () => {
+    const tool = mapToolDetails({
+      ...row,
+      images: [],
+      packageTools: [
+        { quantity: 2, package: { id: 3, name: 'باقة الحفر' } },
+        { quantity: 2, package: { id: 3, name: 'باقة الحفر' } },
+        { quantity: null, package: { id: 4, name: 'تركيب رفوف' } },
+        { quantity: 1, package: null },
+      ],
+    });
+    expect(tool.packages).toEqual([
+      { id: 3, name: 'باقة الحفر', quantity: 2 },
+      { id: 4, name: 'تركيب رفوف', quantity: 1 },
+    ]);
+    expect(mapToolDetails({ ...row, images: [] }).packages).toEqual([]);
+  });
+
   it('rejects a response that breaks the contract', () => {
     expect(() => mapToolList({ items: [{ id: 1 }], total: 1, totalPages: 1 })).toThrow(
       expect.objectContaining({ code: ERROR_CODE.INVALID_RESPONSE }),

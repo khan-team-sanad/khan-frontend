@@ -12,6 +12,7 @@ import { SectionHeading } from '@/components/common/SectionHeading';
 import { ToolPricing } from '@/components/tool/ToolPricing';
 import { AddToCartButton } from '@/components/tool/AddToCartButton';
 import { SafetyVideoSection } from '@/components/tool/SafetyVideoSection';
+import { ToolInPackages } from '@/components/tool/ToolInPackages';
 import { categoryLink } from '@/components/home/CategoryShowcase';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -187,6 +188,7 @@ export default function ToolPage() {
             </div>
 
             <ConsultTechnicianButton phone={tool.consultPhone} topic={tool.name} />
+            <ToolInPackages packages={tool.packages} />
           </div>
         </div>
       </div>

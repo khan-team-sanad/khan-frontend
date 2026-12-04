@@ -132,7 +132,7 @@ export const useSetUnitStatus = () =>
   useInvalidating(({ id, status }) => adminService.setUnitStatus(id, status), UNITS);
 
 const PACKAGES = [qk.admin.packages, ['packages'], ['package']];
-/** @param {{ id?: number, body: object, previousToolIds?: number[] }} input */
+/** @param {{ id?: number, body: object, previousTools?: { toolId: number, quantity: number }[] }} input */
 export const useSavePackage = () =>
   useInvalidating((input) => adminService.savePackage(input), PACKAGES);
 /** No delete on the backend: a package is hidden or shown instead. */

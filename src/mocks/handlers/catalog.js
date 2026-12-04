@@ -87,6 +87,14 @@ function toolDetails(tool) {
     safetyVideoUrl: tool.safetyVideoUrl ?? null,
     // OQ-08: a per-tool number is optional (the backend has no general number, OQ-54).
     consultPhone: tool.consultPhone ?? null,
+    packageTools: db
+      .filter('packageTools', (pt) => pt.toolId === tool.id)
+      .map((pt) => ({ pt, pkg: db.findById('packages', pt.packageId) }))
+      .filter(({ pkg }) => pkg && pkg.isActive !== false)
+      .map(({ pt, pkg }) => ({
+        quantity: pt.quantity ?? 1,
+        package: { id: pkg.id, name: pkg.name },
+      })),
   };
 }
 

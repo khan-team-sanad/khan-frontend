@@ -62,6 +62,20 @@ export const toolDetailsSchema = toolCardSchema.extend({
   consultPhone: phoneSchema.nullish(),
   /** C7: the name in «Khan API — Full» (2026-12-03). Any phone form the backend stores. */
   consultationPhone: z.string().nullish(),
+  /** The packages that contain this tool (live GET /tools/:id, 2026-12-04). */
+  packageTools: z
+    .array(
+      z
+        .object({
+          quantity: z.number().int().positive().nullish(),
+          package: z
+            .object({ id: idSchema, name: z.string().min(1) })
+            .passthrough()
+            .nullish(),
+        })
+        .passthrough(),
+    )
+    .nullish(),
 });
 
 /** GET /packages (a plain array) and /packages/:id. Each tool carries a quantity (OQ-40). */

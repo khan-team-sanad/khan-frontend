@@ -2,6 +2,7 @@ import {
   beAssignmentSchema,
   beListOf,
   beOwnerEarningSchema,
+  bePayoutSchema,
   beSummarySchema,
 } from '@/schemas/api/rolesBackend';
 import { fromBackendRentalType } from './cart';
@@ -139,5 +140,32 @@ export function mapOwnerSummary(data) {
   return {
     pendingTotal: pick(s, ['pendingTotal', 'unpaidTotal', 'pendingAmount', 'balance', 'due']),
     paidTotal: pick(s, ['paidTotal', 'paidAmount', 'totalPaid']),
+  };
+}
+
+/** GET /technician-requests/my/summary: the technician's totals and counts, as the server sums them. */
+export function mapTechnicianSummary(data) {
+  const s = parseResponse(beSummarySchema, data ?? {}, 'technicianSummary');
+  return {
+    pendingTotal: pick(s, ['pendingTotal', 'unpaidTotal', 'pendingAmount', 'balance', 'due']),
+    paidTotal: pick(s, ['paidTotal', 'paidAmount', 'totalPaid']),
+    acceptedCount: pick(s, ['acceptedCount', 'upcomingCount', 'accepted']),
+    completedCount: pick(s, ['completedCount', 'completed', 'doneCount']),
+  };
+}
+
+const payoutList = beListOf(bePayoutSchema);
+
+/** …/my/payouts: the cash the admin handed over (TECHNICIAN_PAYOUT or OWNER_PAYOUT rows). */
+export function mapPayoutList(data, opts) {
+  const list = parseResponse(payoutList, data, 'payouts');
+  return {
+    items: listItems(list).map((p) => ({
+      id: p.id,
+      amount: p.amount,
+      createdAt: p.createdAt ?? p.paidAt ?? null,
+      notes: p.notes ?? null,
+    })),
+    ...paged(list, opts),
   };
 }

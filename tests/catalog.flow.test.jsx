@@ -27,6 +27,21 @@ function setPointer(coarse) {
   };
 }
 
+describe('Tool page: the packages that contain the tool', () => {
+  it('lists each package as a link to its page', async () => {
+    renderApp('/tools/1');
+    const box = await screen.findByRole('region', { name: 'موجودة ضمن باقة' });
+    const link = within(box).getByRole('link', { name: /تركيب رفوف/ });
+    expect(link.getAttribute('href')).toBe('/packages/1');
+  });
+
+  it('shows nothing for a tool in no package', async () => {
+    renderApp('/tools/2');
+    expect(await screen.findByRole('heading', { level: 1 })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'موجودة ضمن باقة' })).toBeNull();
+  });
+});
+
 describe('P3-1: search and category live in the URL', () => {
   it('restores search and category from the URL (refresh)', async () => {
     renderApp('/tools?q=مثقب&categoryId=1');

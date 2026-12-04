@@ -105,5 +105,17 @@ export const beOwnerEarningSchema = z
   })
   .passthrough();
 
+/** One payout to the signed-in technician or owner (a Payment row, C21). Shape not yet seen live. */
+export const bePayoutSchema = z
+  .object({
+    id: idSchema,
+    amount: amountSchema,
+    type: text,
+    createdAt: when,
+    paidAt: when,
+    notes: text,
+  })
+  .passthrough();
+
 /** Summaries come as a flat object of totals and counts; names are read leniently. */
 export const beSummarySchema = z.record(z.string(), z.unknown());

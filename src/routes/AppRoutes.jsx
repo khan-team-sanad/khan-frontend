@@ -46,6 +46,7 @@ const AdminSettingsPage = lazy(() => import('@/pages/admin/AdminSettingsPage'));
 const TechnicianRequestsPage = lazy(() => import('@/pages/technician/TechnicianRequestsPage'));
 const TechnicianVisitsPage = lazy(() => import('@/pages/technician/TechnicianVisitsPage'));
 const TechnicianVisitPage = lazy(() => import('@/pages/technician/TechnicianVisitPage'));
+const TechnicianEarningsPage = lazy(() => import('@/pages/technician/TechnicianEarningsPage'));
 const OwnerEarningsPage = lazy(() => import('@/pages/owner/OwnerEarningsPage'));
 const ForbiddenPage = lazy(() => import('@/pages/errors/ForbiddenPage'));
 const LoginPage = lazy(() => import('@/pages/auth/LoginPage'));
@@ -222,6 +223,7 @@ export function buildRoutes() {
             { path: paths.technicianRequests, element: page(TechnicianRequestsPage) },
             { path: paths.technicianVisits, element: page(TechnicianVisitsPage) },
             { path: paths.technicianVisit(), element: page(TechnicianVisitPage) },
+            { path: paths.technicianEarnings, element: page(TechnicianEarningsPage) },
           ],
         },
         {
