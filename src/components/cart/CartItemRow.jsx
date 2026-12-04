@@ -39,7 +39,13 @@ export function CartItemRow({
   return (
     <div className="flex gap-4 rounded-card border border-stone-line/70 bg-white p-3 shadow-soft sm:p-4">
       <Link to={to} className="shrink-0" tabIndex={-1} aria-hidden="true">
-        <SmartImage src={imageUrl} alt="" className="h-20 w-24 rounded-control sm:h-24 sm:w-28" />
+        {/* contain: the whole tool shows, letterboxed on the stone background. */}
+        <SmartImage
+          src={imageUrl}
+          alt=""
+          fit="contain"
+          className="h-20 w-24 rounded-control sm:h-24 sm:w-28"
+        />
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="inline-flex items-center gap-1.5 text-caption text-teal-700">
