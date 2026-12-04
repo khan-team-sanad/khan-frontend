@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { CalendarCheck, Check, CircleCheck, ShoppingBag, ShoppingCart, X } from 'lucide-react';
+import { Ban, CalendarCheck, Check, CircleCheck, ShoppingBag, ShoppingCart, X } from 'lucide-react';
 import { CART_ITEM_KIND } from '@/constants/cartItemKind';
 import { CUSTOMER_FEATURE_ROLES } from '@/constants/roles';
 import { loginWithNext, paths } from '@/routes/routePaths';
@@ -33,7 +33,11 @@ function findInCart(cart, kind, id) {
  *   With `primary`, the screen's one orange button (package page); teal otherwise.
  * - `toggle`: the cart toggle with its words («أضف إلى السلة» / «في السلة»); styled by `className`.
  *
- * @param {{ kind: 'TOOL' | 'PACKAGE', id: string | number, name: string, variant?: 'full' | 'icon' | 'book' | 'toggle', primary?: boolean, bookLabel?: string, className?: string }} props
+ * `unavailable`: the server says no copy can be taken now (rented, or held in another
+ * customer's cart, OQ-37). The button reads «غير متوفرة» and does nothing; a tool already in
+ * this customer's cart still shows «في السلة» so it can be removed.
+ *
+ * @param {{ kind: 'TOOL' | 'PACKAGE', id: string | number, name: string, variant?: 'full' | 'icon' | 'book' | 'toggle', primary?: boolean, bookLabel?: string, unavailable?: boolean, className?: string }} props
  *   `bookLabel`: the text of the `book` button (default «احجز الآن»).
  */
 export function AddToCartButton({
@@ -43,6 +47,7 @@ export function AddToCartButton({
   variant = 'full',
   primary,
   bookLabel = 'احجز الآن',
+  unavailable = false,
   className,
 }) {
   const navigate = useNavigate();
@@ -85,6 +90,41 @@ export function AddToCartButton({
       onSuccess: () => toast.info('أُزيلت من السلة', `${kindLabel}: ${name}`),
       onError: (error) => toast.error('تعذّرت الإزالة', error.message),
     });
+
+  if (unavailable && !entry) {
+    if (variant === 'icon') {
+      return (
+        <button
+          type="button"
+          disabled
+          aria-label={`${name} غير متوفرة حالياً`}
+          title="غير متوفرة"
+          className={cn(
+            'relative z-10 inline-flex h-10 w-11 shrink-0 cursor-not-allowed items-center justify-center rounded-control border border-stone-line bg-stone text-ink-muted',
+            className,
+          )}
+        >
+          <Ban aria-hidden="true" className="h-4 w-4" />
+        </button>
+      );
+    }
+    const compact = variant === 'book' && !primary;
+    return (
+      <button
+        type="button"
+        disabled
+        aria-label={`${name} غير متوفرة حالياً`}
+        className={cn(
+          'relative z-10 inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-control border border-stone-line bg-stone font-bold text-ink-muted',
+          compact ? 'h-10 w-full px-4 text-sm' : 'min-h-12 w-full px-5',
+          className,
+        )}
+      >
+        <Ban aria-hidden="true" className="h-4 w-4" />
+        غير متوفرة
+      </button>
+    );
+  }
 
   if (variant === 'book') {
     // «احجز الآن» on cards: put it in the cart (if not there yet) and open the cart.

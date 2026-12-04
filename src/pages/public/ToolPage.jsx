@@ -172,10 +172,16 @@ export default function ToolPage() {
                     {AVAILABILITY_NOTE[tool.availability.status]}
                   </p>
                 ) : null}
-                <AddToCartButton kind={CART_ITEM_KIND.TOOL} id={tool.id} name={tool.name} />
+                <AddToCartButton
+                  kind={CART_ITEM_KIND.TOOL}
+                  id={tool.id}
+                  name={tool.name}
+                  unavailable={tool.availability ? !tool.availability.bookable : false}
+                />
                 <p className="flex items-start gap-2 text-caption font-normal text-ink-muted">
                   <CalendarClock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-                  تختار الإيجار بالساعة أو باليوم والمدة عند إتمام الحجز، ويبدأ الوقت حين تستلم الأداة.
+                  تختار الإيجار بالساعة أو باليوم والمدة عند إتمام الحجز، ويبدأ الوقت حين تستلم
+                  الأداة.
                 </p>
               </div>
             </div>

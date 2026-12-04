@@ -38,6 +38,9 @@ export const toolCardSchema = z
      */
     availabilityStatus: z.string().nullish(),
     availableAt: isoDateTime.nullish(),
+    /** Copies free right now (not rented, not held in a cart), and copies held in carts. */
+    availableCount: z.number().int().min(0).nullish(),
+    inCartCount: z.number().int().min(0).nullish(),
   })
   .passthrough();
 

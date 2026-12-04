@@ -14,7 +14,7 @@ import { parseResponse } from './parse';
  * so no component changes (P10.2). Amounts pass through untouched (R3); the UI only formats them.
  *
  * @typedef {{ id: string|number, name: string, description: string|null }} Category
- * @typedef {{ status: 'AVAILABLE'|'RENTED'|'UNAVAILABLE', availableAt: string|null }} ToolAvailability
+ * @typedef {{ status: 'AVAILABLE'|'RENTED'|'UNAVAILABLE', availableAt: string|null, bookable: boolean }} ToolAvailability
  * @typedef {{ id: string|number, name: string, categoryId: string|number|null, imageUrl: string|null, hourlyPrice: number, dailyPrice: number, depositAmount: number|null, availability: ToolAvailability|null }} ToolCard
  * @typedef {ToolCard & { description: string|null, images: { id: string|number, url: string, isPrimary: boolean }[], depositAmount: number, protectionFee: number|null, safetyVideoUrl: string|null, consultPhone: string|null }} ToolDetails
  * @typedef {{ id: string|number, name: string, description: string|null, imageUrl: string|null, hourlyPrice: number, dailyPrice: number, tools: { id: string|number, name: string, quantity: number, imageUrl: string|null }[] }} Package
@@ -49,8 +49,19 @@ function orderedImages(images) {
  * @returns {ToolAvailability|null}
  */
 function availabilityOf(t) {
-  if (!TOOL_AVAILABILITY.has(t.availabilityStatus)) return null;
-  return { status: t.availabilityStatus, availableAt: t.availableAt ?? null };
+  const known = TOOL_AVAILABILITY.has(t.availabilityStatus) ? t.availabilityStatus : null;
+  // No free copy now (all rented, or held in other customers' carts): the server would refuse
+  // the add, so the tool reads «غير متاحة» even when its status word is missing or unknown.
+  // The count is the server's; nothing is computed here.
+  const noFreeCopy = t.availableCount === 0;
+  const status =
+    noFreeCopy && known !== TOOL_AVAILABILITY.RENTED ? TOOL_AVAILABILITY.UNAVAILABLE : known;
+  if (!status) return null;
+  return {
+    status,
+    availableAt: t.availableAt ?? null,
+    bookable: status === TOOL_AVAILABILITY.AVAILABLE,
+  };
 }
 
 /** @returns {ToolCard} */

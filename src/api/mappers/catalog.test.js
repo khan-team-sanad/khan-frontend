@@ -57,8 +57,31 @@ describe('catalog mappers (R2, P10)', () => {
     expect(list.items[0].availability).toEqual({
       status: 'RENTED',
       availableAt: '2026-12-01T13:00:00Z',
+      bookable: false,
     });
-    expect(list.items[1].availability).toEqual({ status: 'AVAILABLE', availableAt: null });
+    expect(list.items[1].availability).toEqual({
+      status: 'AVAILABLE',
+      availableAt: null,
+      bookable: true,
+    });
+  });
+
+  it('no free copy now (held in another cart or booked) reads «غير متاحة», not bookable', () => {
+    const list = mapToolList({
+      items: [
+        { ...row, availabilityStatus: 'AVAILABLE', availableCount: 0, inCartCount: 1 },
+        { ...row, id: 2, availabilityStatus: 'BUSY', availableCount: 0 },
+        { ...row, id: 3, availabilityStatus: 'RENTED', availableCount: 0 },
+        { ...row, id: 4, availabilityStatus: 'AVAILABLE', availableCount: 2 },
+      ],
+      total: 4,
+      totalPages: 1,
+    });
+    const [held, unknown, rented, free] = list.items.map((t) => t.availability);
+    expect(held).toMatchObject({ status: 'UNAVAILABLE', bookable: false });
+    expect(unknown).toMatchObject({ status: 'UNAVAILABLE', bookable: false });
+    expect(rented).toMatchObject({ status: 'RENTED', bookable: false });
+    expect(free).toMatchObject({ status: 'AVAILABLE', bookable: true });
   });
 
   it('shows no badge for a status it has no wording for', () => {

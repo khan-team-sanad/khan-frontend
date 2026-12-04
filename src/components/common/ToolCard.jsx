@@ -97,8 +97,20 @@ export function ToolCard({ tool, categoryName, eagerImage = false, className }) 
       ) : null}
 
       <div className="mt-auto flex items-center gap-2">
-        <AddToCartButton kind={CART_ITEM_KIND.TOOL} id={tool.id} name={tool.name} variant="book" />
-        <AddToCartButton kind={CART_ITEM_KIND.TOOL} id={tool.id} name={tool.name} variant="icon" />
+        <AddToCartButton
+          kind={CART_ITEM_KIND.TOOL}
+          id={tool.id}
+          name={tool.name}
+          variant="book"
+          unavailable={tool.availability ? !tool.availability.bookable : false}
+        />
+        <AddToCartButton
+          kind={CART_ITEM_KIND.TOOL}
+          id={tool.id}
+          name={tool.name}
+          variant="icon"
+          unavailable={tool.availability ? !tool.availability.bookable : false}
+        />
       </div>
     </article>
   );

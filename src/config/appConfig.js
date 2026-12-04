@@ -19,6 +19,8 @@ export const appConfig = Object.freeze({
   polling: Object.freeze({
     technicianOpenRequests: 30_000,
     adminDashboard: 30_000,
+    /** A tool's status now (OQ-37): copies get held and freed while a customer browses. */
+    toolAvailability: 30_000,
   }),
 
   /**
