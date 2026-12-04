@@ -106,7 +106,11 @@ export const useSaveTool = (id) =>
     TOOLS,
   );
 export const useUploadSafetyVideo = (toolId) =>
-  useInvalidating((file) => adminService.uploadSafetyVideo(toolId, file), TOOLS);
+  // The QR card points at the video, so a new video refreshes it too.
+  useInvalidating(
+    (file) => adminService.uploadSafetyVideo(toolId, file),
+    [...TOOLS, ['admin', 'safetyQr']],
+  );
 export const useToolImages = () => ({
   upload: useInvalidating(
     ({ toolId, files }) => adminService.uploadToolImages(toolId, files),

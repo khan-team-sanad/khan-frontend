@@ -1,19 +1,31 @@
-import { Printer } from 'lucide-react';
+import { Printer, Video } from 'lucide-react';
 import { useSafetyQr } from '@/hooks/queries/useAdminManage';
 import { Logo } from '@/components/layout/Logo';
 import { Button } from '@/components/ui/Button';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 /**
  * Printable tool card (P7.10, G5, C86): the QR image is the backend's
  * (GET /admin/tools/:id/safety-video-qr) and opens the tool's safety video. Printing hides
- * everything but the card (`.print-area`).
+ * everything but the card (`.print-area`). The QR points at the video, so with no video
+ * (`hasVideo` false) it is not requested: the card says to upload one first.
  *
- * @param {{ toolId: any, toolName: string }} props
+ * @param {{ toolId: any, toolName: string, hasVideo: boolean }} props
  */
-export function QrLabel({ toolId, toolName }) {
-  const qr = useSafetyQr(toolId);
+export function QrLabel({ toolId, toolName, hasVideo }) {
+  const qr = useSafetyQr(toolId, { enabled: hasVideo });
+
+  if (!hasVideo) {
+    return (
+      <EmptyState
+        icon={<Video className="h-9 w-9" />}
+        title="لا يوجد فيديو بعد"
+        description="رمز QR يفتح فيديو الاستخدام الآمن. ارفع الفيديو من قسم «فيديو الاستخدام الآمن»، فتظهر البطاقة هنا جاهزة للطباعة."
+      />
+    );
+  }
 
   if (qr.isPending) {
     return (

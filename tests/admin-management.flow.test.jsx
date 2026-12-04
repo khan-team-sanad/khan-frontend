@@ -272,3 +272,18 @@ describe('Tools, images, users (P7.1, P7.6)', () => {
     await expect(adminService.deleteCategory(1)).rejects.toMatchObject({ status: 409 });
   });
 });
+
+describe('P7-10: safety QR card (G5, C86)', () => {
+  it('shows the printable QR for a tool with a video', async () => {
+    signInAs(ADMIN);
+    renderApp('/admin/tools/1');
+    expect(await screen.findByRole('img', { name: /رمز QR لفيديو الاستخدام الآمن/ })).toBeTruthy();
+  });
+
+  it('asks for the video first, instead of an error, for a tool without one', async () => {
+    signInAs(ADMIN);
+    renderApp('/admin/tools/2');
+    expect(await screen.findByText('لا يوجد فيديو بعد')).toBeTruthy();
+    expect(screen.queryByText('تعذّر تحميل رمز QR')).toBeNull();
+  });
+});
