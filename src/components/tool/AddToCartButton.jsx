@@ -8,6 +8,7 @@ import { toast } from '@/store/uiStore';
 import { useCart } from '@/hooks/queries/useBookings';
 import { useAddToCart, useRemoveFromCart } from '@/hooks/mutations/useBookingMutations';
 import { cn } from '@/utils/cn';
+import { flyToCart } from '@/utils/flyToCart';
 import { Button } from '@/components/ui/Button';
 
 /** The cart entry for this tool or package, or null. */
@@ -58,7 +59,9 @@ export function AddToCartButton({
   // Staff accounts have no cart.
   if (token && !CUSTOMER_FEATURE_ROLES.includes(role)) return null;
 
-  const onAdd = () => {
+  const onAdd = (event) => {
+    // Captured now: React clears currentTarget once the handler returns.
+    const origin = event?.currentTarget;
     if (!token) {
       toast.info('سجّل الدخول أولاً', 'تُحفظ السلة في حسابك، ونعيدك إلى هذه الصفحة.');
       navigate(loginWithNext(location.pathname + location.search));
@@ -67,10 +70,11 @@ export function AddToCartButton({
     add.mutate(
       { kind, id },
       {
-        onSuccess: ({ notice }) =>
-          notice
-            ? toast.info('أُضيفت المتاحة فقط', notice)
-            : toast.success('أُضيفت إلى السلة', `${kindLabel}: ${name}`),
+        onSuccess: ({ notice }) => {
+          flyToCart(origin);
+          if (notice) toast.info('أُضيفت المتاحة فقط', notice);
+          else toast.success('أُضيفت إلى السلة', `${kindLabel}: ${name}`);
+        },
         onError: (error) => toast.error('تعذّرت الإضافة', error.message),
       },
     );
@@ -84,13 +88,16 @@ export function AddToCartButton({
 
   if (variant === 'book') {
     // «احجز الآن» on cards: put it in the cart (if not there yet) and open the cart.
-    const onBook = () => {
+    const onBook = (event) => {
+      const origin = event?.currentTarget;
       if (entry) return navigate(paths.cart);
       if (!token) return onAdd();
       return add.mutate(
         { kind, id },
         {
           onSuccess: ({ notice }) => {
+            // The header stays across pages, so the picture still lands on the cart icon.
+            flyToCart(origin);
             if (notice) toast.info('أُضيفت المتاحة فقط', notice);
             navigate(paths.cart);
           },

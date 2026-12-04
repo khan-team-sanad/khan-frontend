@@ -108,7 +108,18 @@ export default function BookingConfirmedPage() {
             transition={{ type: 'spring', stiffness: 260, damping: 18 }}
             className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-teal-700 text-white shadow-lift ring-8 ring-teal-50"
           >
-            <Check className="h-10 w-10" strokeWidth={3} />
+            {/* The tick draws itself once the circle has landed. */}
+            <svg viewBox="0 0 24 24" className="h-10 w-10" fill="none" stroke="currentColor">
+              <m.path
+                d="M20 6 9 17l-5-5"
+                strokeWidth={3}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{ delay: 0.25, duration: 0.45, ease: 'easeOut' }}
+              />
+            </svg>
           </m.span>
           <h1 className="mt-6 text-display">تم تأكيد حجزك</h1>
           <p className="mt-2 text-ink-muted">حجزك مؤكَّد الآن، ولا ينتظر أي موافقة.</p>
@@ -163,6 +174,7 @@ export default function BookingConfirmedPage() {
             <div className="border-t border-stone-line/70 px-6 py-4">
               <Countdown
                 until={b.cancellableUntil}
+                from={b.confirmedAt ?? b.createdAt}
                 label="يمكنك إلغاء الحجز من «حجوزاتي» خلال"
                 expiredText="انتهت مهلة الإلغاء الذاتي. للإلغاء تواصل مع الإدارة."
                 onExpire={() => query.refetch()}

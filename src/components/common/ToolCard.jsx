@@ -36,6 +36,7 @@ function CardPrice({ amount, unit, className }) {
 export function ToolCard({ tool, categoryName, eagerImage = false, className }) {
   return (
     <article
+      data-fly-source
       className={cn(
         'group relative flex flex-col gap-3 rounded-[20px] border border-stone-line bg-white p-5 transition duration-200',
         'hover:-translate-y-1 hover:shadow-lift motion-reduce:hover:translate-y-0',

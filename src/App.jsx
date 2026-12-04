@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { RouterProvider } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion';
+import { LazyMotion, MotionConfig, domMax } from 'framer-motion';
 import { queryClient } from '@/config/queryClient';
 import { createAppRouter } from '@/routes/AppRoutes';
 import { installSessionHandlers } from '@/routes/sessionHandlers';
@@ -17,7 +17,8 @@ export default function App() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <LazyMotion features={domAnimation} strict>
+        {/* domMax: layout animations too (the sliding nav and filter indicators). */}
+        <LazyMotion features={domMax} strict>
           <MotionConfig reducedMotion="user">
             <RouterProvider router={router} />
             <Toaster />

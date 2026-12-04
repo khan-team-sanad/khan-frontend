@@ -1,3 +1,4 @@
+import { m } from 'framer-motion';
 import { cn } from '@/utils/cn';
 import { Skeleton } from '@/components/ui/Skeleton';
 
@@ -9,13 +10,22 @@ function Chip({ selected, onClick, children }) {
       aria-pressed={selected}
       className={cn(
         // Figma S02 «Category filter»: 36px pills, 20×8 padding, 13px; ink when selected.
-        'inline-flex h-9 shrink-0 items-center rounded-full px-5 text-[13px] leading-5 transition',
+        'relative inline-flex h-9 shrink-0 items-center rounded-full bg-stone px-5 text-[13px] leading-5 transition',
         selected
-          ? 'bg-ink font-bold text-white'
-          : 'bg-stone font-normal text-ink-muted hover:bg-stone-line/60 hover:text-ink',
+          ? 'font-bold text-white'
+          : 'font-normal text-ink-muted hover:bg-stone-line/60 hover:text-ink',
       )}
     >
-      {children}
+      {selected ? (
+        // The dark pill slides from the old chip to the new one.
+        <m.span
+          layoutId="category-chip"
+          aria-hidden="true"
+          className="absolute inset-0 rounded-full bg-ink"
+          transition={{ type: 'spring', stiffness: 500, damping: 40 }}
+        />
+      ) : null}
+      <span className="relative">{children}</span>
     </button>
   );
 }

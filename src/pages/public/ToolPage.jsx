@@ -137,7 +137,7 @@ export default function ToolPage() {
           ]}
         />
 
-        <div className="grid items-start gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-12">
+        <div data-fly-source className="grid items-start gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-12">
           <ToolGallery images={tool.images} name={tool.name} />
 
           <div className="space-y-6 lg:sticky lg:top-24">

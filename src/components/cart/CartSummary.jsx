@@ -24,17 +24,17 @@ export function CartSummary({ summary, protectionSelected, technicianRequested, 
   return (
     <dl className={cn('divide-y divide-stone-line/60', className)}>
       <Line label="الإيجار لليوم">
-        <PriceDisplay amount={summary.perDay} className="text-ink" />
+        <PriceDisplay amount={summary.perDay} animateChange className="text-ink" />
       </Line>
       <Line label="الإيجار للساعة">
-        <PriceDisplay amount={summary.perHour} className="text-ink" />
+        <PriceDisplay amount={summary.perHour} animateChange className="text-ink" />
       </Line>
       <Line label="الودائع (تُسترد عند الإرجاع السليم)">
-        <PriceDisplay amount={summary.depositTotal} className="text-ink" />
+        <PriceDisplay amount={summary.depositTotal} animateChange className="text-ink" />
       </Line>
       <Line label="التوصيل والاستلام">
         {summary.deliveryTotal ? (
-          <PriceDisplay amount={summary.deliveryTotal} className="text-ink" />
+          <PriceDisplay amount={summary.deliveryTotal} animateChange className="text-ink" />
         ) : (
           <span className="text-caption font-normal text-ink-muted">بلا رسوم</span>
         )}
@@ -49,7 +49,7 @@ export function CartSummary({ summary, protectionSelected, technicianRequested, 
       {typeof technicianRequested === 'boolean' ? (
         <Line label="أجر الفني" muted={!technicianRequested}>
           {technicianRequested && typeof summary.technicianFee === 'number' ? (
-            <PriceDisplay amount={summary.technicianFee} className="text-ink" />
+            <PriceDisplay amount={summary.technicianFee} animateChange className="text-ink" />
           ) : (
             <span className="text-caption">بلا فنّي</span>
           )}

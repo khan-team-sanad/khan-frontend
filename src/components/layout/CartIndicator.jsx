@@ -13,6 +13,7 @@ export function CartIndicator() {
     <Link
       to={paths.cart}
       aria-label={label}
+      data-cart-target
       className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-ink no-underline transition hover:bg-stone hover:text-teal-700 hover:no-underline"
     >
       <ShoppingBag aria-hidden="true" className="h-[22px] w-[22px]" />
