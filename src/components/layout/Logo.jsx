@@ -4,6 +4,8 @@ import {
   LOGO_FULL_VIEWBOX,
   LOGO_MARK_PATHS,
   LOGO_MARK_VIEWBOX,
+  LOGO_WORDMARK_PATHS,
+  LOGO_WORDMARK_VIEWBOX,
 } from './logoPaths';
 
 export const BRAND_NAME = 'خان';
@@ -13,13 +15,6 @@ export const BRAND_TAGLINE = 'استأجر، استخدم، أعِد';
 export const LOGO_FULL_MIN_WIDTH = 96;
 /** Brand guide 1.1, page 4: the tagline appears only when the logo is at least 200 px wide. */
 export const LOGO_TAGLINE_MIN_WIDTH = 200;
-
-/**
- * The wordmark «خان» alone: the full logo's outlines minus the symbol, cropped to their
- * bounding box (measured from logoPaths.js). Lets the header place the name beside the mark.
- */
-const LOGO_WORDMARK_PATHS = LOGO_FULL_PATHS.filter((d) => !LOGO_MARK_PATHS.includes(d));
-const LOGO_WORDMARK_VIEWBOX = '4.61 332.53 284.8 131.29';
 
 /**
  * Horizontal lockup geometry, in units of the approved image scaled to 400 high: the mark
@@ -59,9 +54,7 @@ function LogoSvg({ viewBox, paths, className }) {
 /**
  * Brand logo (§4.2, brand guide 1.1 pages 4, 5, 10).
  *
- * PROVISIONAL (OQ-31): the shapes are extracted from the identity PDF's monochrome page
- * (the wordmark there is already converted to outlines). Swap logoPaths.js for the
- * designer's final SVG; callers do not change.
+ * The shapes come from the designer's master file (555.ai, see logoPaths.js).
  *
  * - `mark`: the symbol alone, for anything below 96 px wide (headers). Size it with a
  *   height class; the default is h-10.
