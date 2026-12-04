@@ -14,9 +14,12 @@ export default {
           danger:    '#B42318', dangerBg:    '#FBE2DF',
         },
       },
-      // Identity 1.1: Tajawal (Arabic), Segoe UI Variable / Source Sans (Latin). Aljazeera for headings
-      // is pending licensed files from the company; headings use Tajawal bold until then.
-      fontFamily: { sans: ['Tajawal', 'Segoe UI Variable', 'Segoe UI', '"Source Sans 3"', 'system-ui', 'sans-serif'] },
+      // Identity 1.1: Aljazeera for Arabic headings, Tajawal for Arabic text, Segoe UI Variable /
+      // Source Sans for Latin.
+      fontFamily: {
+        sans: ['Tajawal', 'Segoe UI Variable', 'Segoe UI', '"Source Sans 3"', 'system-ui', 'sans-serif'],
+        heading: ['Aljazeera', 'Tajawal', 'Segoe UI Variable', 'Segoe UI', '"Source Sans 3"', 'system-ui', 'sans-serif'],
+      },
       fontSize: {
         display: ['40px', { lineHeight: '56px', fontWeight: '800' }],
         heading: ['24px', { lineHeight: '36px', fontWeight: '700' }],
