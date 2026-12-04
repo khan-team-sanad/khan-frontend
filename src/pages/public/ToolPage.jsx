@@ -23,7 +23,7 @@ import { TOOL_AVAILABILITY } from '@/constants/toolAvailability';
 
 /** What the status now means for booking (OQ-37). The chosen slot is checked at checkout. */
 const AVAILABILITY_NOTE = Object.freeze({
-  [TOOL_AVAILABILITY.RENTED]: 'الأداة مؤجَّرة الآن، ويمكنك حجزها لموعد لاحق.',
+  [TOOL_AVAILABILITY.RENTED]: 'الأداة مؤجَّرة الآن، وتعود متاحة بعد إرجاعها.',
   [TOOL_AVAILABILITY.UNAVAILABLE]: 'الأداة غير متاحة للحجز حالياً.',
 });
 
@@ -175,7 +175,7 @@ export default function ToolPage() {
                 <AddToCartButton kind={CART_ITEM_KIND.TOOL} id={tool.id} name={tool.name} />
                 <p className="flex items-start gap-2 text-caption font-normal text-ink-muted">
                   <CalendarClock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-                  تختار الموعد والمدة عند إتمام الحجز، ويُفحص التوافر حينها.
+                  تختار الإيجار بالساعة أو باليوم والمدة عند إتمام الحجز، ويبدأ الوقت حين تستلم الأداة.
                 </p>
               </div>
             </div>

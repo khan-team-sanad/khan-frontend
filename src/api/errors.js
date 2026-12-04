@@ -45,7 +45,7 @@ export const ERROR_MESSAGES = Object.freeze({
   OTP_EXPIRED: 'انتهت صلاحية كود التحقق. اطلب كوداً جديداً.',
   OTP_ATTEMPTS_EXCEEDED: 'تجاوزت عدد المحاولات المسموح. اطلب كوداً جديداً.',
   OTP_RATE_LIMITED: 'طلبت رسائل كثيرة. انتظر قليلاً ثم أعد المحاولة.',
-  ITEM_UNAVAILABLE: 'إحدى الأدوات لم تعد متاحة في هذا الموعد.',
+  ITEM_UNAVAILABLE: 'إحدى الأدوات لم تعد متاحة.',
   INVALID_SCHEDULE: 'الموعد أو المدة غير صالحة.',
   LOCATION_REQUIRED: 'حدّد موقعك على الخريطة للتوصيل أو الاستلام.',
   CANCEL_WINDOW_EXPIRED: 'انتهت مهلة الإلغاء. تواصل مع الشركة لإلغاء الحجز.',
