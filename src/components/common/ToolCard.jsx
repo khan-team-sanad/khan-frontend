@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { appConfig } from '@/config/appConfig';
 import { paths } from '@/routes/routePaths';
+import { usePrefetchTool } from '@/hooks/queries/usePrefetch';
 import { CART_ITEM_KIND } from '@/constants/cartItemKind';
 import { cn } from '@/utils/cn';
 import { formatPrice } from '@/utils/formatPrice';
@@ -34,6 +35,7 @@ function CardPrice({ amount, unit, className }) {
  * @param {{ tool: import('@/api/mappers/catalog').ToolCard, categoryName?: string, eagerImage?: boolean, className?: string }} props
  */
 export function ToolCard({ tool, categoryName, eagerImage = false, className }) {
+  const prefetch = usePrefetchTool();
   return (
     <article
       data-fly-source
@@ -66,6 +68,7 @@ export function ToolCard({ tool, categoryName, eagerImage = false, className }) 
       <h3 className="text-base font-bold leading-7">
         <Link
           to={paths.tool(tool.id)}
+          {...prefetch(tool.id)}
           className="text-ink no-underline after:absolute after:inset-0 after:rounded-[20px] after:content-[''] hover:no-underline group-hover:text-teal-700"
         >
           {tool.name}

@@ -1,8 +1,37 @@
 import { useMemo } from 'react';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { qk } from '@/api/queryKeys';
 import { catalogService } from '@/services/catalog.service';
 import { appConfig } from '@/config/appConfig';
+
+/**
+ * The item with this id from any list already in the cache (the catalog, the home page),
+ * so a detail page opens at once with what the list showed while the rest loads.
+ */
+function fromLists(queryClient, prefix, id) {
+  for (const [, data] of queryClient.getQueriesData({ queryKey: [prefix] })) {
+    const hit = data?.items?.find((x) => String(x.id) === String(id));
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
+/**
+ * A tool card shaped as details, marked `preview`: the page shows the card's fields and
+ * placeholders for the rest (description, video, packages) until the full tool arrives.
+ */
+function toolPreview(card) {
+  return {
+    ...card,
+    images: card.imageUrl ? [{ id: 'preview', url: card.imageUrl, isPrimary: true }] : [],
+    description: null,
+    protectionFee: null,
+    safetyVideoUrl: null,
+    consultPhone: null,
+    packages: [],
+    preview: true,
+  };
+}
 
 /** Catalog data changes rarely; avoid refetching it on every focus. */
 const CATALOG_STALE_MS = 5 * 60_000;
@@ -37,9 +66,14 @@ export function useTools(filters) {
 }
 
 export function useTool(id) {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: qk.tool(String(id)),
     queryFn: () => catalogService.getTool(id),
+    placeholderData: () => {
+      const card = fromLists(queryClient, 'tools', id);
+      return card ? toolPreview(card) : undefined;
+    },
     enabled: id !== undefined && id !== null && id !== '',
     staleTime: appConfig.polling.toolAvailability,
     refetchInterval: appConfig.polling.toolAvailability,
@@ -58,9 +92,12 @@ export function usePackages(filters = {}) {
 }
 
 export function usePackage(id) {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: qk.package(String(id)),
     queryFn: () => catalogService.getPackage(id),
+    // The list sends whole packages, so the page is complete from it.
+    placeholderData: () => fromLists(queryClient, 'packages', id),
     enabled: id !== undefined && id !== null && id !== '',
     staleTime: CATALOG_STALE_MS,
   });

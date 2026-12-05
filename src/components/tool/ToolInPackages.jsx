@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ChevronLeft, Package } from 'lucide-react';
 import { paths } from '@/routes/routePaths';
+import { usePrefetchPackage } from '@/hooks/queries/usePrefetch';
 
 /**
  * The packages that contain this tool (GET /tools/:id `packageTools`), each a link to its
@@ -9,6 +10,7 @@ import { paths } from '@/routes/routePaths';
  * @param {{ packages: { id: any, name: string, quantity: number }[] }} props
  */
 export function ToolInPackages({ packages }) {
+  const prefetch = usePrefetchPackage();
   if (!packages?.length) return null;
   return (
     <section
@@ -27,6 +29,7 @@ export function ToolInPackages({ packages }) {
           <li key={p.id}>
             <Link
               to={paths.package(p.id)}
+              {...prefetch(p.id)}
               className="group flex items-center gap-3 rounded-control border border-stone-line/70 px-3 py-2.5 text-ink no-underline transition hover:border-teal-300 hover:no-underline"
             >
               <span className="flex-1 font-semibold">{p.name}</span>

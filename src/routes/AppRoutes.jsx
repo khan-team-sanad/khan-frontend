@@ -1,4 +1,5 @@
 import { Suspense, lazy } from 'react';
+import { loadPackagePage, loadToolPage } from '@/routes/preload';
 import {
   Navigate,
   Outlet,
@@ -21,10 +22,10 @@ import { paths } from './routePaths';
 
 const HomePage = lazy(() => import('@/pages/public/HomePage'));
 const ToolsPage = lazy(() => import('@/pages/public/ToolsPage'));
-const ToolPage = lazy(() => import('@/pages/public/ToolPage'));
+const ToolPage = lazy(loadToolPage);
 const ToolSafetyPage = lazy(() => import('@/pages/public/ToolSafetyPage'));
 const PackagesPage = lazy(() => import('@/pages/public/PackagesPage'));
-const PackagePage = lazy(() => import('@/pages/public/PackagePage'));
+const PackagePage = lazy(loadPackagePage);
 const AboutPage = lazy(() => import('@/pages/public/AboutPage'));
 const CartPage = lazy(() => import('@/pages/cart/CartPage'));
 const CheckoutPage = lazy(() => import('@/pages/checkout/CheckoutPage'));

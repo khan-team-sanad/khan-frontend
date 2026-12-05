@@ -155,7 +155,12 @@ export default function ToolPage() {
                 <ToolAvailabilityBadge availability={tool.availability} />
               </div>
               <h1 className="text-display">{tool.name}</h1>
-              {tool.description ? (
+              {tool.preview ? (
+                <div role="status" aria-label="جارٍ تحميل التفاصيل" className="space-y-2">
+                  <Skeleton className="h-5 w-full" />
+                  <Skeleton className="h-5 w-4/5" />
+                </div>
+              ) : tool.description ? (
                 <p className="text-[17px] leading-8 text-ink-muted">{tool.description}</p>
               ) : null}
             </div>
@@ -187,20 +192,30 @@ export default function ToolPage() {
               </div>
             </div>
 
-            <ConsultTechnicianButton phone={tool.consultPhone} topic={tool.name} />
-            <ToolInPackages packages={tool.packages} />
+            {tool.preview ? (
+              <Skeleton className="h-14 rounded-card" />
+            ) : (
+              <>
+                <ConsultTechnicianButton phone={tool.consultPhone} topic={tool.name} />
+                <ToolInPackages packages={tool.packages} />
+              </>
+            )}
           </div>
         </div>
       </div>
 
       <div className="border-y border-stone-line/70 bg-white py-12">
         <div className="container-page max-w-4xl">
-          <SafetyVideoSection
-            toolId={tool.id}
-            toolName={tool.name}
-            videoUrl={tool.safetyVideoUrl}
-            consultPhone={tool.consultPhone}
-          />
+          {tool.preview ? (
+            <Skeleton className="aspect-video w-full rounded-card" />
+          ) : (
+            <SafetyVideoSection
+              toolId={tool.id}
+              toolName={tool.name}
+              videoUrl={tool.safetyVideoUrl}
+              consultPhone={tool.consultPhone}
+            />
+          )}
         </div>
       </div>
 

@@ -2,7 +2,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Banknote, CheckCircle2, Clock, Wallet } from 'lucide-react';
 import { EARNING_STATUS } from '@/constants/earningStatus';
 import { STATUS_DOMAIN } from '@/constants/statusStyles';
-import { useOwnerEarnings, useOwnerPayouts } from '@/hooks/queries/useRoles';
+import { useOwnerEarnings, useOwnerPayouts, useOwnerSummary } from '@/hooks/queries/useRoles';
 import { formatDate } from '@/utils/formatDate';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { PayoutsList } from '@/components/common/PayoutsList';
@@ -45,12 +45,12 @@ export default function OwnerEarningsPage() {
   const [params, setParams] = useSearchParams();
   const page = Number.parseInt(params.get('page') ?? '1', 10) || 1;
   const query = useOwnerEarnings();
+  const summary = useOwnerSummary();
   const payouts = useOwnerPayouts(page);
-  if (query.isPending) return <Skeleton className="h-80 max-w-4xl rounded-card" />;
-  if (query.isError) return <ErrorState error={query.error} onRetry={() => query.refetch()} />;
-
-  const pending = query.data.items.filter((e) => e.status === EARNING_STATUS.PENDING);
-  const paid = query.data.items.filter((e) => e.status === EARNING_STATUS.PAID);
+  const items = query.data?.items ?? [];
+  const pending = items.filter((e) => e.status === EARNING_STATUS.PENDING);
+  const paid = items.filter((e) => e.status === EARNING_STATUS.PAID);
+  const pendingTotal = summary.data?.pendingTotal;
 
   return (
     <div className="max-w-4xl">
@@ -68,9 +68,11 @@ export default function OwnerEarningsPage() {
           </span>
           <span>
             <span className="block text-caption text-teal-300">المستحق لم يُصرف</span>
-            {typeof query.data.pendingTotal === 'number' ? (
+            {summary.isPending ? (
+              <Skeleton className="mt-1 h-8 w-32 bg-white/20" />
+            ) : typeof pendingTotal === 'number' ? (
               <PriceDisplay
-                amount={query.data.pendingTotal}
+                amount={pendingTotal}
                 size="lg"
                 className="text-white [&_span]:text-white/70"
               />
@@ -84,7 +86,14 @@ export default function OwnerEarningsPage() {
         </span>
       </section>
 
-      {!query.data.items.length ? (
+      {query.isPending ? (
+        <div role="status" aria-label="جارٍ تحميل الأرباح" className="space-y-3">
+          <Skeleton className="h-20 rounded-card" />
+          <Skeleton className="h-20 rounded-card" />
+        </div>
+      ) : query.isError ? (
+        <ErrorState error={query.error} onRetry={() => query.refetch()} />
+      ) : !items.length ? (
         <EmptyState
           icon={<Banknote className="h-9 w-9" />}
           title="لا أرباح بعد"

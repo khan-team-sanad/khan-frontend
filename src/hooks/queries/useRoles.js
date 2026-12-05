@@ -69,18 +69,13 @@ export function useCompleteVisit(id) {
   });
 }
 
-/** The owner's earnings with the server's totals (C59–C62). A failed summary shows "—". */
+/** The owner's earnings (C59–C62). Loaded apart from the totals so neither waits. */
 export const useOwnerEarnings = () =>
-  useQuery({
-    queryKey: qk.ownerEarnings,
-    queryFn: async () => {
-      const [list, summary] = await Promise.all([
-        ownerService.earnings(),
-        ownerService.summary().catch(() => ({ pendingTotal: null, paidTotal: null })),
-      ]);
-      return { ...summary, items: list.items };
-    },
-  });
+  useQuery({ queryKey: qk.ownerEarnings, queryFn: () => ownerService.earnings() });
+
+/** The owner's totals, as the server sums them (R3). */
+export const useOwnerSummary = () =>
+  useQuery({ queryKey: [...qk.ownerEarnings, 'summary'], queryFn: ownerService.summary });
 
 /** The technician's totals (C64): what the admin still owes and what was paid, from the server. */
 export const useTechnicianSummary = () =>
