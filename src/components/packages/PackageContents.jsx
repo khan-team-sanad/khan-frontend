@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { paths } from '@/routes/routePaths';
+import { usePrefetchTool } from '@/hooks/queries/usePrefetch';
 import { formatDuration } from '@/utils/formatDuration';
 import { formatNumber } from '@/utils/formatPrice';
 import { cn } from '@/utils/cn';
@@ -16,6 +17,7 @@ import { SmartImage } from '@/components/common/media/SmartImage';
  * @param {{ tools: { id: string|number, name: string, quantity: number, imageUrl: string|null }[], className?: string }} props
  */
 export function PackageContents({ tools, className }) {
+  const prefetch = usePrefetchTool();
   return (
     <section
       aria-labelledby="package-contents"
@@ -36,6 +38,7 @@ export function PackageContents({ tools, className }) {
             </span>
             <Link
               to={paths.tool(tool.id)}
+              {...prefetch(tool.id)}
               className="min-w-0 flex-1 text-lg font-bold leading-[26px] text-ink no-underline hover:text-teal-700 hover:no-underline"
             >
               {tool.name}

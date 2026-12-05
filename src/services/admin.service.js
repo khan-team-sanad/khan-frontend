@@ -65,6 +65,21 @@ export function withDayRange(filters) {
 const ENDING_SOON_MINUTES = 120;
 const BOARD_LIMIT = 50;
 
+/** The board's parts: each is its own request, shown as soon as it answers. */
+export const DASHBOARD_PARTS = Object.freeze([
+  'awaitingHandover',
+  'active',
+  'endingSoon',
+  'overdue',
+  'openRequests',
+]);
+const BOARD_FILTERS = {
+  awaitingHandover: { status: 'CONFIRMED' },
+  active: { status: 'ACTIVE' },
+  endingSoon: { status: 'ACTIVE', endingWithinMinutes: ENDING_SOON_MINUTES },
+  overdue: { overdue: true },
+};
+
 /** Admin operations on the backend (khan-api Full §5, §7, §9, §10). */
 export const adminService = {
   /**
@@ -72,23 +87,19 @@ export const adminService = {
    * endpoint (OQ-53). Waiting for handover, ending soon, overdue, plus open technician
    * requests. No dates: a booking has no start time before handover (OQ-47).
    */
-  dashboard: async () => {
-    const list = (params) =>
-      http
-        .get(endpoints.admin.bookings, { params: { page: 1, limit: BOARD_LIMIT, ...params } })
-        .then((d) => mapAdminBookingList(d).items.map(dashboardEntry));
-    const [awaitingHandover, active, endingSoon, overdue, openRequests] = await Promise.all([
-      list({ status: 'CONFIRMED' }),
-      list({ status: 'ACTIVE' }),
-      list({ status: 'ACTIVE', endingWithinMinutes: ENDING_SOON_MINUTES }),
-      list({ overdue: true }),
-      http
+  dashboardPart: (part) => {
+    if (part === 'openRequests') {
+      return http
         .get(endpoints.admin.assignments, {
           params: { page: 1, limit: BOARD_LIMIT, status: 'OPEN' },
         })
-        .then((d) => mapAdminAssignments(d).items),
-    ]);
-    return { awaitingHandover, active, endingSoon, overdue, openRequests };
+        .then((d) => mapAdminAssignments(d).items);
+    }
+    return http
+      .get(endpoints.admin.bookings, {
+        params: { page: 1, limit: BOARD_LIMIT, ...BOARD_FILTERS[part] },
+      })
+      .then((d) => mapAdminBookingList(d).items.map(dashboardEntry));
   },
 
   /** @param {{ status?: string, deliveryMethod?: string, search?: string, overdue?: boolean, from?: string, to?: string, page?: number, pageSize?: number }} f */

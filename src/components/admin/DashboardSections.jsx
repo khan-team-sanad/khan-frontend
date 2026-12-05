@@ -9,6 +9,8 @@ import { formatNumber } from '@/utils/formatPrice';
 import { telLink } from '@/utils/contactLinks';
 import { cn } from '@/utils/cn';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { Button } from '@/components/ui/Button';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 const TONES = {
   teal: 'bg-teal-50 text-teal-700',
@@ -17,8 +19,9 @@ const TONES = {
   ink: 'bg-ink text-white',
 };
 
-/** A count that jumps to its section (P6.1). */
+/** A count that jumps to its section (P6.1). `count` null: still loading; NaN: failed. */
 export function StatTile({ icon: Icon, label, count, tone = 'teal', href }) {
+  const loading = count === null || count === undefined;
   return (
     <a
       href={href}
@@ -34,9 +37,13 @@ export function StatTile({ icon: Icon, label, count, tone = 'teal', href }) {
         <Icon className="h-6 w-6" />
       </span>
       <span className="min-w-0">
-        <span className="ltr-nums block text-[28px] font-extrabold leading-8">
-          {formatNumber(count)}
-        </span>
+        {loading ? (
+          <Skeleton className="mb-1 h-7 w-10" />
+        ) : (
+          <span className="ltr-nums block text-[28px] font-extrabold leading-8">
+            {Number.isNaN(count) ? '—' : formatNumber(count)}
+          </span>
+        )}
         <span className="block text-caption leading-5 text-ink-muted">{label}</span>
       </span>
     </a>
@@ -93,7 +100,8 @@ function EntryRow({ entry, timeField, timeLabel }) {
 
 /**
  * One section of today's board: a titled card listing bookings, with its empty line.
- * @param {{ id: string, title: string, description?: string, icon: React.ComponentType, tone?: keyof TONES, entries: object[], timeField?: 'startTime' | 'endTime' | 'confirmedAt', timeLabel?: string, emptyText: string }} props
+ * `entries` is undefined while loading; `error` shows a retry in the card itself.
+ * @param {{ id: string, title: string, description?: string, icon: React.ComponentType, tone?: keyof TONES, entries?: object[], error?: any, onRetry?: () => void, timeField?: 'startTime' | 'endTime' | 'confirmedAt', timeLabel?: string, emptyText: string }} props
  */
 export function DashboardSection({
   id,
@@ -102,6 +110,8 @@ export function DashboardSection({
   icon: Icon,
   tone = 'teal',
   entries,
+  error,
+  onRetry,
   timeField = 'startTime',
   timeLabel = 'يبدأ',
   emptyText,
@@ -122,16 +132,30 @@ export function DashboardSection({
         <div className="min-w-0 flex-1">
           <h2 id={`${id}-title`} className="font-bold">
             {title}
-            <span className="ltr-nums ms-2 rounded-full bg-stone px-2 py-0.5 text-caption text-ink-muted">
-              {formatNumber(entries.length)}
-            </span>
+            {entries ? (
+              <span className="ltr-nums ms-2 rounded-full bg-stone px-2 py-0.5 text-caption text-ink-muted">
+                {formatNumber(entries.length)}
+              </span>
+            ) : null}
           </h2>
           {description ? (
             <p className="text-caption font-normal text-ink-muted">{description}</p>
           ) : null}
         </div>
       </header>
-      {entries.length ? (
+      {error ? (
+        <div className="flex flex-col items-center gap-2 px-4 py-6 text-center">
+          <p className="text-caption text-status-danger">تعذّر تحميل هذا القسم.</p>
+          <Button size="sm" variant="quiet" onClick={onRetry}>
+            إعادة المحاولة
+          </Button>
+        </div>
+      ) : !entries ? (
+        <div role="status" aria-label={`جارٍ تحميل ${title}`} className="space-y-2 p-4">
+          <Skeleton className="h-12 rounded-control" />
+          <Skeleton className="h-12 rounded-control" />
+        </div>
+      ) : entries.length ? (
         <ul className="divide-y divide-stone-line/60">
           {entries.map((entry) => (
             <EntryRow

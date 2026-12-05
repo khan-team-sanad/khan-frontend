@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Layers } from 'lucide-react';
 import { paths } from '@/routes/routePaths';
+import { usePrefetchPackage } from '@/hooks/queries/usePrefetch';
 import { CART_ITEM_KIND } from '@/constants/cartItemKind';
 import { cn } from '@/utils/cn';
 import { formatDuration } from '@/utils/formatDuration';
@@ -22,6 +23,7 @@ import { AddToCartButton } from '@/components/tool/AddToCartButton';
  * @param {{ pkg: import('@/api/mappers/catalog').Package, className?: string }} props
  */
 export function PackageCard({ pkg, className }) {
+  const prefetch = usePrefetchPackage();
   return (
     <article
       data-fly-source
@@ -50,6 +52,7 @@ export function PackageCard({ pkg, className }) {
         <h3 className="mt-2 text-2xl font-bold leading-10">
           <Link
             to={paths.package(pkg.id)}
+            {...prefetch(pkg.id)}
             className="text-ink no-underline after:absolute after:inset-0 after:content-[''] hover:no-underline group-hover:text-teal-700"
           >
             {pkg.name}

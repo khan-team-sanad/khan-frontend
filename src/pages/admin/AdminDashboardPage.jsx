@@ -8,46 +8,31 @@ import { formatDate } from '@/utils/formatDate';
 import { formatNumber } from '@/utils/formatPrice';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { DashboardSection, StatTile } from '@/components/admin/DashboardSections';
-import { ErrorState } from '@/components/ui/ErrorState';
+import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 /**
- * Today's board (P6.1), composed from the bookings list (OQ-53: no dashboard endpoint):
+ * Today's board (P6.1), composed from the bookings list (OQ-53: no dashboard endpoint).
+ * The header shows at once and each part fills in as its own request answers:
  * waiting for handover, active, ending soon (to call, C29), overdue, and open technician
  * requests. Refreshes every 30 s while visible (§5.5).
  */
+/** A part's count for its tile: null while loading, NaN when it failed. */
+const countOf = (q) => (q.isError && !q.data ? Number.NaN : (q.data?.length ?? null));
+
+/** A part's props for its section: entries once loaded, the error with a retry otherwise. */
+const sectionOf = (q) => ({
+  entries: q.data,
+  error: q.isError && !q.data ? q.error : null,
+  onRetry: () => q.refetch(),
+});
+
 export default function AdminDashboardPage() {
-  const query = useAdminDashboard();
-
-  if (query.isPending) {
-    return (
-      <div role="status" aria-busy="true" className="space-y-6">
-        <span className="sr-only">جارٍ تحميل لوحة اليوم…</span>
-        <Skeleton className="h-10 w-64" />
-        <div className="grid grid-cols-3 gap-4 xl:grid-cols-5">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-20 rounded-card" />
-          ))}
-        </div>
-        <div className="grid gap-6 xl:grid-cols-2">
-          <Skeleton className="h-64 rounded-card" />
-          <Skeleton className="h-64 rounded-card" />
-        </div>
-      </div>
-    );
-  }
-  if (query.isError) {
-    return (
-      <ErrorState
-        title="تعذّر تحميل لوحة اليوم"
-        error={query.error}
-        onRetry={() => query.refetch()}
-        retrying={query.isFetching}
-      />
-    );
-  }
-
-  const d = query.data;
+  const board = useAdminDashboard();
+  const parts = Object.values(board);
+  const fetching = parts.some((q) => q.isFetching);
+  const updatedAt = Math.max(...parts.map((q) => q.dataUpdatedAt || 0));
+  const requests = board.openRequests;
 
   return (
     <div>
@@ -61,10 +46,10 @@ export default function AdminDashboardPage() {
           >
             <RefreshCw
               aria-hidden="true"
-              className={query.isFetching ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'}
+              className={fetching ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'}
             />
-            تتحدث تلقائياً كل {appConfig.polling.adminDashboard / 1000} ثانية · آخر تحديث{' '}
-            {formatDate(query.dataUpdatedAt, 'time')}
+            تتحدث تلقائياً كل {appConfig.polling.adminDashboard / 1000} ثانية
+            {updatedAt ? ` · آخر تحديث ${formatDate(updatedAt, 'time')}` : null}
           </p>
         }
       />
@@ -73,28 +58,28 @@ export default function AdminDashboardPage() {
         <StatTile
           icon={ArrowUpFromLine}
           label="بانتظار التسليم"
-          count={d.awaitingHandover.length}
+          count={countOf(board.awaitingHandover)}
           href="#handovers"
         />
-        <StatTile icon={Timer} label="جارية الآن" count={d.active.length} href="#active" />
+        <StatTile icon={Timer} label="جارية الآن" count={countOf(board.active)} href="#active" />
         <StatTile
           icon={AlarmClock}
           label="متأخرة"
-          count={d.overdue.length}
+          count={countOf(board.overdue)}
           tone="danger"
           href="#overdue"
         />
         <StatTile
           icon={PhoneCall}
           label="تنتهي قريباً"
-          count={d.endingSoon.length}
+          count={countOf(board.endingSoon)}
           tone="orange"
           href="#ending"
         />
         <StatTile
           icon={Wrench}
           label="طلبات فني مفتوحة"
-          count={d.openRequests.length}
+          count={countOf(board.openRequests)}
           tone="ink"
           href="#requests"
         />
@@ -106,7 +91,7 @@ export default function AdminDashboardPage() {
           title="بانتظار التسليم"
           description="حجوزات مؤكَّدة لم تُسلَّم بعد. يبدأ وقت الإيجار لحظة التسليم."
           icon={ArrowUpFromLine}
-          entries={d.awaitingHandover}
+          {...sectionOf(board.awaitingHandover)}
           timeField="confirmedAt"
           timeLabel="أُكّد"
           emptyText="لا حجوزات بانتظار التسليم."
@@ -117,7 +102,7 @@ export default function AdminDashboardPage() {
           description="الغرامة يحسبها الخادم عند تسجيل الإرجاع."
           icon={AlarmClock}
           tone="danger"
-          entries={d.overdue}
+          {...sectionOf(board.overdue)}
           timeField="endTime"
           timeLabel="انتهى"
           emptyText="لا حجوزات متأخرة."
@@ -128,7 +113,7 @@ export default function AdminDashboardPage() {
           description="اتصل بالزبون لتأكيد موعد الإرجاع."
           icon={PhoneCall}
           tone="orange"
-          entries={d.endingSoon}
+          {...sectionOf(board.endingSoon)}
           timeField="endTime"
           timeLabel="ينتهي"
           emptyText="لا حجوزات تنتهي خلال الساعتين القادمتين."
@@ -137,7 +122,7 @@ export default function AdminDashboardPage() {
           id="active"
           title="جارية الآن"
           icon={Timer}
-          entries={d.active}
+          {...sectionOf(board.active)}
           timeField="endTime"
           timeLabel="ينتهي"
           emptyText="لا حجوزات جارية."
@@ -157,9 +142,11 @@ export default function AdminDashboardPage() {
             <div className="flex-1">
               <h2 id="requests-title" className="font-bold">
                 طلبات فني مفتوحة
-                <span className="ltr-nums ms-2 rounded-full bg-stone px-2 py-0.5 text-caption text-ink-muted">
-                  {formatNumber(d.openRequests.length)}
-                </span>
+                {requests.data ? (
+                  <span className="ltr-nums ms-2 rounded-full bg-stone px-2 py-0.5 text-caption text-ink-muted">
+                    {formatNumber(requests.data.length)}
+                  </span>
+                ) : null}
               </h2>
               <p className="text-caption font-normal text-ink-muted">
                 لم يقبلها فنّي بعد. تظهر للفنيين بعد نصف ساعة من تأكيد الحجز.
@@ -172,9 +159,20 @@ export default function AdminDashboardPage() {
               كل الطلبات
             </Link>
           </header>
-          {d.openRequests.length ? (
+          {requests.isError && !requests.data ? (
+            <div className="flex flex-col items-center gap-2 px-4 py-6 text-center">
+              <p className="text-caption text-status-danger">تعذّر تحميل الطلبات.</p>
+              <Button size="sm" variant="quiet" onClick={() => requests.refetch()}>
+                إعادة المحاولة
+              </Button>
+            </div>
+          ) : !requests.data ? (
+            <div role="status" aria-label="جارٍ تحميل طلبات الفني" className="space-y-2 p-4">
+              <Skeleton className="h-10 rounded-control" />
+            </div>
+          ) : requests.data.length ? (
             <ul className="divide-y divide-stone-line/60">
-              {d.openRequests.map((r) => (
+              {requests.data.map((r) => (
                 <li key={r.id} className="flex items-center justify-between gap-3 px-4 py-3">
                   {r.bookingId ? (
                     <Link to={paths.adminBooking(r.bookingId)} className="ltr-nums font-extrabold">

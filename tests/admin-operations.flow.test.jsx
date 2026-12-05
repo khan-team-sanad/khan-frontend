@@ -283,7 +283,7 @@ describe('P6-8: open technician requests on the board', () => {
     signInAs(ADMIN);
     const { user } = renderApp('/admin');
     const section = await screen.findByRole('region', { name: /طلبات فني مفتوحة/ });
-    expect(within(section).getByText('KH-1008')).toBeTruthy();
+    expect(await within(section).findByText('KH-1008')).toBeTruthy();
     expect(within(section).getByText('KH-1009')).toBeTruthy();
     await user.click(within(section).getByRole('link', { name: 'كل الطلبات' }));
     expect(await screen.findByRole('link', { name: 'KH-1009' })).toBeTruthy();
@@ -305,10 +305,10 @@ describe('Board, driver and technician payout', () => {
     signInAs(ADMIN);
     renderApp('/admin');
     const region = (name) => screen.findByRole('region', { name: new RegExp(name) });
-    expect(within(await region('بانتظار التسليم')).getByText('KH-1004')).toBeTruthy();
-    expect(within(await region('متأخرة عن موعد الإرجاع')).getByText('KH-1006')).toBeTruthy();
-    expect(within(await region('تنتهي قريباً')).getByText('KH-1005')).toBeTruthy();
-    expect(within(await region('جارية الآن')).getByText('KH-1005')).toBeTruthy();
+    expect(await within(await region('بانتظار التسليم')).findByText('KH-1004')).toBeTruthy();
+    expect(await within(await region('متأخرة عن موعد الإرجاع')).findByText('KH-1006')).toBeTruthy();
+    expect(await within(await region('تنتهي قريباً')).findByText('KH-1005')).toBeTruthy();
+    expect(await within(await region('جارية الآن')).findByText('KH-1005')).toBeTruthy();
   });
 
   it('sets the driver (C58); the server validates the phone', async () => {
