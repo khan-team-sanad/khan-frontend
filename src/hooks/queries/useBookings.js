@@ -2,11 +2,12 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { qk } from '@/api/queryKeys';
 import { appConfig } from '@/config/appConfig';
 import { CUSTOMER_FEATURE_ROLES } from '@/constants/roles';
+import { BOOKING_STATUS } from '@/constants/bookingStatus';
 import { bookingsService, cartService } from '@/services/bookings.service';
 import { useAuthStore } from '@/store/authStore';
 
 /** States shown under «الحالية» (P5.1); everything else is «السابقة». */
-const CURRENT_STATUSES = ['CONFIRMED', 'ACTIVE'];
+const CURRENT_STATUSES = [BOOKING_STATUS.CONFIRMED, BOOKING_STATUS.ACTIVE];
 /** One request covers both tabs; the server pages by its own `limit`. */
 const LIST_LIMIT = 50;
 
@@ -31,11 +32,12 @@ export function useCartCount() {
 }
 
 /**
- * «حجوزاتي» (P5.1). The backend filters by one status at a time, so one list is read and
- * split into the two tabs here (statuses and counts, no amounts).
- * @param {{ scope: 'CURRENT' | 'PAST', page?: number }} params
+ * «حجوزاتي» (P5.1, Figma 2026-12-05). The backend filters by one status at a time, so one
+ * list is read and grouped here: running now (ACTIVE), confirmed (CONFIRMED) and past, with
+ * their counts for the header (statuses and counts, no amounts). Past is paged locally.
+ * @param {{ page?: number }} [params]
  */
-export function useBookings({ scope, page = 1 }) {
+export function useMyBookings({ page = 1 } = {}) {
   const token = useAuthStore((s) => s.token);
   const role = useAuthStore((s) => s.user?.role);
   return useQuery({
@@ -45,17 +47,18 @@ export function useBookings({ scope, page = 1 }) {
     placeholderData: keepPreviousData,
     select: (list) => {
       const pageSize = appConfig.pageSize;
-      const rows = list.items.filter((b) =>
-        scope === 'CURRENT'
-          ? CURRENT_STATUSES.includes(b.status)
-          : !CURRENT_STATUSES.includes(b.status),
-      );
+      const active = list.items.filter((b) => b.status === BOOKING_STATUS.ACTIVE);
+      const confirmed = list.items.filter((b) => b.status === BOOKING_STATUS.CONFIRMED);
+      const past = list.items.filter((b) => !CURRENT_STATUSES.includes(b.status));
       return {
-        items: rows.slice((page - 1) * pageSize, page * pageSize),
-        page,
-        pageSize,
-        total: rows.length,
-        pageCount: Math.max(1, Math.ceil(rows.length / pageSize)),
+        active,
+        confirmed,
+        past: {
+          items: past.slice((page - 1) * pageSize, page * pageSize),
+          page,
+          total: past.length,
+          pageCount: Math.max(1, Math.ceil(past.length / pageSize)),
+        },
       };
     },
   });
