@@ -1,4 +1,4 @@
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { phoneFormSchema } from '@/schemas/forms/auth';
@@ -19,6 +19,8 @@ import { OTP_FLOWS, resendAvailableAt, waitText } from '@/components/auth/otpFlo
 export default function OtpPhonePage({ purpose }) {
   const flow = OTP_FLOWS[purpose];
   const navigate = useNavigate();
+  // The profile's «تغيير كلمة المرور» passes the signed-in phone.
+  const location = useLocation();
   const [params] = useSearchParams();
   const next = params.get('next');
   const requestOtp = useRequestOtp();
@@ -29,7 +31,10 @@ export default function OtpPhonePage({ purpose }) {
     setError,
     getValues,
     formState: { errors },
-  } = useForm({ resolver: zodResolver(phoneFormSchema), defaultValues: { phone: '' } });
+  } = useForm({
+    resolver: zodResolver(phoneFormSchema),
+    defaultValues: { phone: location.state?.phone ?? '' },
+  });
 
   const onSubmit = ({ phone }) =>
     requestOtp.mutate(

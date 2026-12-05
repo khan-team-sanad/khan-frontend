@@ -403,10 +403,10 @@ export default function AdminToolPage() {
               إلغاء
             </Button>
             <Button
-              variant="quiet"
+              variant="danger"
               loading={remove.isPending}
               loadingText="جارٍ الحذف…"
-              className="border-status-danger bg-status-danger text-white hover:border-status-danger hover:bg-status-danger hover:brightness-95"
+
               startIcon={<Trash2 aria-hidden="true" className="h-4 w-4" />}
               onClick={() =>
                 remove.mutate(tool.id, {

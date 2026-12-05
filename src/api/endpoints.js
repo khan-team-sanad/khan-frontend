@@ -17,7 +17,7 @@ export const endpoints = Object.freeze({
   },
   /** OQ-44: not in the collection; GET /users/me answers 401 without a token, so it is tried. */
   me: '/users/me',
-  /** PATCH /users { fullName } updates the signed-in user (collection). */
+  /** PATCH /users { firstName, lastName } updates the signed-in user (collection). */
   meUpdate: '/users',
 
   categories: '/categories',

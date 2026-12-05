@@ -82,7 +82,7 @@ export const authService = {
   /**
    * PATCH /users { fullName }. When the backend answers without the user, the caller keeps
    * its own copy with the new name.
-   * @param {{ fullName: string | null }} body
+   * @param {{ firstName: string, lastName: string }} body
    */
   updateMe: (body) =>
     http.patch(endpoints.meUpdate, body).then((data) => {

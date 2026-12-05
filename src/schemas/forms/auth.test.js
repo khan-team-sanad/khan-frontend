@@ -92,10 +92,15 @@ describe('login and profile', () => {
     );
   });
 
-  it('profile name may be empty but not longer than 100', () => {
-    expect(profileFormSchema.safeParse({ fullName: '' }).success).toBe(true);
-    expect(firstError(profileFormSchema.safeParse({ fullName: 'ا'.repeat(101) }))).toBe(
-      AUTH_MESSAGES.nameLong,
+  it('profile: first and last name are required, at most 100 each', () => {
+    expect(profileFormSchema.safeParse({ firstName: 'سامر', lastName: 'الأحمد' }).success).toBe(
+      true,
     );
+    expect(firstError(profileFormSchema.safeParse({ firstName: '', lastName: 'الأحمد' }))).toBe(
+      'أدخل اسمك الأول.',
+    );
+    expect(
+      firstError(profileFormSchema.safeParse({ firstName: 'ا'.repeat(101), lastName: 'x' })),
+    ).toBe(AUTH_MESSAGES.nameLong);
   });
 });

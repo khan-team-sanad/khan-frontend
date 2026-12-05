@@ -64,10 +64,15 @@ export function authenticate(request, roles) {
 
 /** Public shape of a user (never the password hash). */
 export function publicUser(user) {
+  const [first = '', ...rest] = String(user.fullName ?? '')
+    .trim()
+    .split(/\s+/);
   return {
     id: user.id,
+    // Like the live /users/me (2026-12-05): the two names apart, no fullName.
+    firstName: user.firstName ?? (first || null),
+    lastName: user.lastName ?? (rest.join(' ') || null),
     phone: user.phone,
-    fullName: user.fullName ?? null,
     role: user.role,
     createdAt: user.createdAt,
   };

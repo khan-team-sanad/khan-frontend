@@ -31,6 +31,8 @@ export const userSchema = z.object({
   id: idSchema,
   phone: phoneSchema,
   fullName: z.string().nullable(),
+  firstName: z.string().nullable().optional(),
+  lastName: z.string().nullable().optional(),
   role: enumOf(ROLES),
   createdAt: isoDateTime.optional(),
 });

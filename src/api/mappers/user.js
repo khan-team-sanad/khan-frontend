@@ -4,7 +4,7 @@ import { parseResponse } from './parse';
 /**
  * User and session mappers on the backend's contract (P10, contract-diff.md §2 auth).
  *
- * @typedef {{ id: string | number, phone: string, fullName: string | null, role: string }} User
+ * @typedef {{ id: string | number, phone: string, fullName: string | null, firstName: string | null, lastName: string | null, role: string }} User
  * @typedef {{ token: string, refreshToken: string | null, user: User | null }} AuthTokens
  */
 
@@ -38,11 +38,21 @@ export function mapUser(data) {
       id: raw.id,
       phone: toLocalPhone(raw.phone),
       fullName: raw.fullName?.trim() || joinName(raw.firstName, raw.lastName),
+      // The live /users/me sends the two names apart (2026-12-05); the profile edits them so.
+      firstName: raw.firstName?.trim() || null,
+      lastName: raw.lastName?.trim() || null,
       role: String(raw.role).toUpperCase(),
     },
     'user',
   );
-  return { id: user.id, phone: user.phone, fullName: user.fullName, role: user.role };
+  return {
+    id: user.id,
+    phone: user.phone,
+    fullName: user.fullName,
+    firstName: user.firstName ?? null,
+    lastName: user.lastName ?? null,
+    role: user.role,
+  };
 }
 
 /**
