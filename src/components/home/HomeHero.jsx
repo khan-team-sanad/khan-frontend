@@ -73,7 +73,11 @@ export function HomeHero() {
             const Icon = TRUST_ICONS[item.key];
             return (
               <li key={item.key} className="flex items-center gap-5">
-                <Icon aria-hidden="true" className="h-6 w-6 shrink-0 text-teal-700" strokeWidth={2} />
+                <Icon
+                  aria-hidden="true"
+                  className="h-6 w-6 shrink-0 text-teal-700"
+                  strokeWidth={2}
+                />
                 <span className="flex flex-col gap-[9px]">
                   <span className="block text-[17px] font-bold leading-[26px] text-ink">
                     {item.title}

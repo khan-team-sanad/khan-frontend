@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { amountSchema, coordSchema, idSchema } from './common';
+import { amountSchema, coordSchema, idSchema, rateSchema } from './common';
 
 /**
  * The customer's cart and bookings on the backend («Khan API — Full» collection and
@@ -58,7 +58,7 @@ export const beDeliverySchema = z
     collectionFee: money.nullish(),
     deliveryAmount: money.nullish(),
     collectionAmount: money.nullish(),
-    distanceKm: z.number().nullish(),
+    distanceKm: rateSchema.nullish(),
     driverName: text,
     driverPhone: text,
   })
@@ -71,7 +71,7 @@ export const beCartSummarySchema = z
     perDay: money,
     depositTotal: money,
     deliveryTotal: money,
-    protectionPercent: z.number().nullish(),
+    protectionPercent: rateSchema.nullish(),
     technicianFee: money.nullish(),
     technicianAvailable: z.boolean().nullish(),
     technician: z

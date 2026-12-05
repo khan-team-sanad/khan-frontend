@@ -4,7 +4,14 @@ import { ROLES } from '@/constants/roles';
 import { useAdminUsers } from '@/hooks/queries/useAdminManage';
 import { useDebounce } from '@/hooks/ui/useDebounce';
 import { cn } from '@/utils/cn';
-import { FieldError, FieldHint, FieldLabel, controlClasses, describedBy, useFieldIds } from '@/components/ui/Field';
+import {
+  FieldError,
+  FieldHint,
+  FieldLabel,
+  controlClasses,
+  describedBy,
+  useFieldIds,
+} from '@/components/ui/Field';
 import { Badge } from '@/components/ui/Badge';
 
 const OWNABLE = new Set([ROLES.CUSTOMER, ROLES.OWNER]);
@@ -41,9 +48,7 @@ export function OwnerUserPicker({
   const users = useAdminUsers({ pageSize: 500 });
 
   const candidates = useMemo(() => {
-    const items = (users.data?.items ?? []).filter(
-      (u) => OWNABLE.has(u.role) && !u.isBanned,
-    );
+    const items = (users.data?.items ?? []).filter((u) => OWNABLE.has(u.role) && !u.isBanned);
     const needle = debouncedQ.trim();
     if (!needle) return items.slice(0, 40);
     return items
@@ -149,7 +154,7 @@ export function OwnerUserPicker({
           role="listbox"
           className="absolute z-30 mt-1 max-h-64 w-full overflow-auto rounded-control border border-stone-line bg-white py-1 shadow-lift"
         >
-          <li role="option">
+          <li role="option" aria-selected={!value}>
             <button
               type="button"
               className="flex w-full items-center gap-2 px-3 py-2 text-start hover:bg-teal-50"
@@ -167,7 +172,7 @@ export function OwnerUserPicker({
             <li className="px-3 py-2 text-caption text-ink-muted">لا نتائج مطابقة.</li>
           ) : null}
           {candidates.map((u) => (
-            <li key={u.id} role="option">
+            <li key={u.id} role="option" aria-selected={String(u.id) === String(value)}>
               <button
                 type="button"
                 className="flex w-full items-center gap-2 px-3 py-2 text-start hover:bg-teal-50"

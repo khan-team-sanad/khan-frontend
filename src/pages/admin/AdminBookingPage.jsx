@@ -315,7 +315,9 @@ export default function AdminBookingPage() {
                       <div className="min-w-0 text-caption font-normal">
                         <p className="text-ink-muted">التسليم</p>
                         <p>{i.handoverAt ? formatDate(i.handoverAt) : '—'}</p>
-                        {i.handoverNotes ? <p className="text-ink-muted">{i.handoverNotes}</p> : null}
+                        {i.handoverNotes ? (
+                          <p className="text-ink-muted">{i.handoverNotes}</p>
+                        ) : null}
                       </div>
                     </div>
                     <div className="flex items-start gap-2">
