@@ -71,14 +71,16 @@ export function SearchBar({
           type="submit"
           className={cn(
             'group/btn inline-flex shrink-0 items-center font-bold transition active:scale-[0.97] motion-reduce:active:scale-100',
-            hero && 'h-[42px] gap-2 rounded-[14px] bg-ink px-6 text-sm text-white hover:bg-ink/90',
+            // Phones: an icon-only square, so the field keeps the room for the placeholder.
+            hero &&
+              'h-[42px] w-[42px] justify-center gap-2 rounded-[14px] bg-ink text-sm text-white hover:bg-ink/90 sm:w-auto sm:px-6',
             results &&
-              'h-10 w-[140px] justify-center gap-2 rounded-control bg-ink px-4 text-sm leading-6 text-teal-50 hover:bg-ink/90',
+              'h-10 w-10 justify-center gap-2 rounded-control bg-ink text-sm leading-6 text-teal-50 hover:bg-ink/90 sm:w-[140px] sm:px-4',
             !tall && 'min-h-11 rounded-[10px] bg-teal-700 px-5 text-white hover:bg-teal-700/90',
           )}
         >
           {hero ? <Search aria-hidden="true" className="h-4 w-4" /> : null}
-          {submitLabel}
+          <span className={tall ? 'sr-only sm:not-sr-only' : undefined}>{submitLabel}</span>
           {results ? (
             <ArrowLeft
               aria-hidden="true"

@@ -56,9 +56,6 @@ export function ToolPricing({ hourlyPrice, dailyPrice, depositAmount, protection
           <Rate icon={Clock} label="بالساعة" amount={hourlyPrice} />
           <Rate icon={Sun} label="باليوم" amount={dailyPrice} />
         </dl>
-        <p className="mt-2 text-caption font-normal text-ink-muted">
-          تختار الإيجار بالساعة أو باليوم عند إتمام الحجز.
-        </p>
       </div>
 
       <ul className="space-y-4">

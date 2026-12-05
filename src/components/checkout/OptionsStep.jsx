@@ -6,7 +6,9 @@ function OptionCard({ icon: Icon, title, checked, onChange, children, fee, disab
   return (
     <label
       className={cn(
-        'relative flex gap-4 rounded-card border-2 bg-white p-5 transition',
+        // Icon, title and switch on one row; on phones the explanation takes the full width
+        // below them instead of a narrow column between the icon and the switch.
+        'relative grid grid-cols-[auto_1fr_auto] items-start gap-x-3 gap-y-3 rounded-card border-2 bg-white p-4 transition sm:gap-x-4 sm:p-5',
         'has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-teal-700',
         disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
         checked ? 'border-teal-700 shadow-soft' : 'border-stone-line hover:border-teal-300',
@@ -24,18 +26,15 @@ function OptionCard({ icon: Icon, title, checked, onChange, children, fee, disab
       <span
         aria-hidden="true"
         className={cn(
-          'flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition',
+          'flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition sm:row-span-2 sm:h-12 sm:w-12',
           checked ? 'bg-teal-700 text-white' : 'bg-stone text-teal-700',
         )}
       >
-        <Icon className="h-6 w-6" />
+        <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
       </span>
-      <span className="min-w-0 flex-1 space-y-2">
-        <span className="flex flex-wrap items-baseline justify-between gap-2">
-          <span className="font-bold">{title}</span>
-          {fee}
-        </span>
-        <span className="block text-caption font-normal text-ink-muted">{children}</span>
+      <span className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-1 self-center">
+        <span className="font-bold">{title}</span>
+        {fee}
       </span>
       <span
         aria-hidden="true"
@@ -52,6 +51,9 @@ function OptionCard({ icon: Icon, title, checked, onChange, children, fee, disab
         >
           {checked ? <Check className="h-3 w-3 text-teal-700" /> : null}
         </span>
+      </span>
+      <span className="col-span-3 block text-caption font-normal text-ink-muted sm:col-span-2 sm:col-start-2">
+        {children}
       </span>
     </label>
   );

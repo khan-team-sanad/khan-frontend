@@ -78,9 +78,10 @@ export default function LocationPicker({ value, onChange, initialCenter }) {
           ) : null}
         </MapContainer>
         {!value ? (
-          <div className="pointer-events-none absolute inset-x-0 top-3 z-[400] flex justify-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-ink/85 px-4 py-1.5 text-caption text-white shadow-soft">
-              <MapPin aria-hidden="true" className="h-4 w-4" />
+          // Clear of the zoom buttons on both sides, and wraps on a narrow map (phones).
+          <div className="pointer-events-none absolute inset-x-12 top-3 z-[400] flex justify-center">
+            <span className="inline-flex items-center gap-1.5 rounded-2xl bg-ink/85 px-3 py-1.5 text-center text-caption text-white shadow-soft">
+              <MapPin aria-hidden="true" className="h-4 w-4 shrink-0" />
               انقر على الخريطة لتحديد موقعك
             </span>
           </div>
