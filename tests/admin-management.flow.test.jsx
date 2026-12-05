@@ -112,6 +112,29 @@ describe('P7-1: packages (C11, C12)', () => {
     expect(rows.find((pt) => pt.toolId === 1).quantity).toBe(2);
   });
 
+  it('a tool never booked is deleted after confirmation (live DELETE, OQ-57)', async () => {
+    const booked = new Set(db.table('bookingItems').map((bi) => bi.toolId));
+    const tool = db.table('tools').find((t) => !booked.has(t.id));
+    signInAs(ADMIN);
+    const { user } = renderApp('/admin/tools');
+    await user.click(await screen.findByRole('button', { name: `حذف ${tool.name}` }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: /حذف نهائي/ }));
+    await waitFor(() => expect(db.findById('tools', tool.id)).toBeFalsy());
+    expect(db.filter('toolUnits', (u) => u.toolId === tool.id)).toHaveLength(0);
+  });
+
+  it('a booked tool is refused and the server message shows', async () => {
+    const tool = db.findById('tools', db.table('bookingItems')[0].toolId);
+    signInAs(ADMIN);
+    const { user } = renderApp('/admin/tools');
+    await user.click(await screen.findByRole('button', { name: `حذف ${tool.name}` }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: /حذف نهائي/ }));
+    expect(await within(dialog).findByText(/لا يمكن حذف أداة لها حجوزات/)).toBeTruthy();
+    expect(db.findById('tools', tool.id)).toBeTruthy();
+  });
+
   it('a package is hidden and shown instead of deleted', async () => {
     signInAs(ADMIN);
     const { user } = renderApp('/admin/packages');

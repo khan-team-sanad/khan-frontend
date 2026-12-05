@@ -206,9 +206,7 @@ export function ToolForm({
                 step={1}
                 required
                 value={ownerRate}
-                onChange={(e) =>
-                  setOwnerRate(e.target.value === '' ? '' : Number(e.target.value))
-                }
+                onChange={(e) => setOwnerRate(e.target.value === '' ? '' : Number(e.target.value))}
                 error={fields.ownerCommissionRate}
                 hint="عدد صحيح من 0 إلى 100."
               />

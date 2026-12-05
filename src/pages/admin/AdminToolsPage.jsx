@@ -10,6 +10,7 @@ import {
 } from '@/hooks/queries/useAdminManage';
 import { useDebounce } from '@/hooks/ui/useDebounce';
 import { toast } from '@/store/uiStore';
+import { FormAlert } from '@/components/common/FormAlert';
 import { formatNumber } from '@/utils/formatPrice';
 import { cn } from '@/utils/cn';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
@@ -220,7 +221,11 @@ export default function AdminToolsPage() {
 
       <Modal
         open={Boolean(deleting)}
-        onClose={() => !remove.isPending && setDeleting(null)}
+        onClose={() => {
+          if (remove.isPending) return;
+          remove.reset();
+          setDeleting(null);
+        }}
         title="حذف الأداة؟"
         description={
           deleting
@@ -233,7 +238,10 @@ export default function AdminToolsPage() {
             <Button
               variant="quiet"
               disabled={remove.isPending}
-              onClick={() => setDeleting(null)}
+              onClick={() => {
+                remove.reset();
+                setDeleting(null);
+              }}
             >
               إلغاء
             </Button>
@@ -250,9 +258,6 @@ export default function AdminToolsPage() {
                     toast.success('حُذفت الأداة');
                     setDeleting(null);
                   },
-                  onError: (err) => {
-                    toast.error(err?.message ?? 'تعذّر حذف الأداة');
-                  },
                 });
               }}
             >
@@ -260,7 +265,10 @@ export default function AdminToolsPage() {
             </Button>
           </div>
         }
-      />
+      >
+        {/* R10: the server's refusal shows in the dialog, where the action was taken. */}
+        {remove.error ? <FormAlert>{remove.error.message}</FormAlert> : null}
+      </Modal>
     </div>
   );
 }

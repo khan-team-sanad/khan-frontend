@@ -411,6 +411,22 @@ export const adminCatalogHandlers = [
     });
     return ok(toolFull(tool), 201);
   }),
+  // Live since 2026-12-04 (answers 401 without a token), not in the Postman collection.
+  // Assumed: refused once the tool has been booked (OQ-57).
+  route('delete', '/admin/tools/:id', ({ params }) => {
+    const t = db.findById('tools', params.id);
+    if (!t) return notFound('الأداة');
+    if (db.find('bookingItems', (bi) => bi.toolId === t.id)) {
+      return fail(400, 'INVALID_STATE', 'لا يمكن حذف أداة لها حجوزات. أخفِها بدلاً من ذلك.');
+    }
+    db.transaction(() => {
+      db.remove('toolUnits', (u) => u.toolId === t.id);
+      db.remove('toolImages', (i) => i.toolId === t.id);
+      db.remove('packageTools', (pt) => pt.toolId === t.id);
+      db.remove('tools', (x) => x.id === t.id);
+    });
+    return ok({ id: t.id });
+  }),
   route('patch', '/admin/tools/:id', async ({ request, params }) => {
     const t = db.findById('tools', params.id);
     if (!t) return notFound('الأداة');

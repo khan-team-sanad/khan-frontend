@@ -1,4 +1,3 @@
-
 /** Smallest cash denomination (C32). Amounts entered by the admin must be multiples of it. */
 export const CASH_STEP = 5;
 

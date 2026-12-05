@@ -295,10 +295,7 @@ export default function AdminUsersPage() {
         />
       ) : null}
       {creatingRole ? (
-        <CreateUserDialog
-          initialRole={creatingRole}
-          onClose={() => setCreatingRole(null)}
-        />
+        <CreateUserDialog initialRole={creatingRole} onClose={() => setCreatingRole(null)} />
       ) : null}
     </div>
   );

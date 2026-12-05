@@ -53,7 +53,6 @@ export const beUnitSchema = z
   })
   .passthrough();
 
-
 /** List row: catalog fields + isActive, createdAt, _count.units. */
 export const beToolRowSchema = z
   .object({
