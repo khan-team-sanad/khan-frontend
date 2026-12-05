@@ -155,3 +155,21 @@ describe('Booking details (P5.2)', () => {
     expect(within(refund).getByText('0 ل.س')).toBeTruthy();
   });
 });
+
+describe('«حجوزاتي» groups bookings (Figma 2026-12-05)', () => {
+  it('running bookings and confirmed ones in their own sections, with header counts', async () => {
+    const mine = db.filter('bookings', (b) => b.customerId === 8);
+    const active = mine.filter((b) => b.status === 'ACTIVE');
+    const confirmed = mine.filter((b) => b.status === 'CONFIRMED');
+    signInAs('0977777777');
+    renderApp('/account/bookings');
+    const running = await screen.findByRole('region', { name: 'قيد التنفيذ الآن' });
+    for (const b of active) expect(within(running).getByText(b.code)).toBeTruthy();
+    const upcoming = screen.getByRole('region', { name: 'حجوزات مؤكّدة' });
+    for (const b of confirmed) expect(within(upcoming).getByText(b.code)).toBeTruthy();
+    const header = screen.getByRole('region', { name: 'ملخص الحجوزات' });
+    expect(within(header).getByText('جارٍ الآن').parentElement.textContent).toContain(
+      String(active.length),
+    );
+  });
+});

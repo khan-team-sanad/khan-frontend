@@ -8,6 +8,7 @@ const UNITS = {
   MINUTE: { one: 'دقيقة واحدة', two: 'دقيقتان', few: 'دقائق', many: 'دقيقة' },
   /** Not a duration, but the same agreement rules (package contents). */
   TOOL: { one: 'أداة واحدة', two: 'أداتان', few: 'أدوات', many: 'أداة' },
+  BOOKING: { one: 'حجز واحد', two: 'حجزان', few: 'حجوزات', many: 'حجزاً' },
   ITEM: { one: 'عنصر واحد', two: 'عنصران', few: 'عناصر', many: 'عنصراً' },
   /** Accusative (after a verb): «أُجّرت مرتين». */
   TIMES: { one: 'مرة واحدة', two: 'مرتين', few: 'مرات', many: 'مرة' },
@@ -15,7 +16,7 @@ const UNITS = {
 
 /**
  * @param {number} count non-negative integer
- * @param {'HOUR' | 'DAY' | 'MINUTE' | 'TOOL' | 'ITEM' | 'TIMES'} unit
+ * @param {'HOUR' | 'DAY' | 'MINUTE' | 'TOOL' | 'BOOKING' | 'ITEM' | 'TIMES'} unit
  */
 export function formatDuration(count, unit) {
   const forms = UNITS[unit];
