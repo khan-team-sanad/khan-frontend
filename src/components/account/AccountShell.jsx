@@ -38,10 +38,16 @@ export function AccountShell({ title, children, actions }) {
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-caption text-ink-muted">حسابي</p>
-              <p className="truncate text-heading">{user?.fullName || 'مرحباً بك'}</p>
-              <p className="ltr-nums text-caption font-normal text-ink-muted">{user?.phone}</p>
+              {/* dir=auto: a Latin name truncates at its own end, not mid-word from the left. */}
+              <p dir="auto" className="truncate text-start text-heading">
+                {user?.fullName || 'مرحباً بك'}
+              </p>
+              <p className="text-caption font-normal text-ink-muted">
+                <bdi className="ltr-nums">{user?.phone}</bdi>
+              </p>
             </div>
-            {actions}
+            {/* Phones: the actions take their own line so the name keeps the row. */}
+            {actions ? <div className="w-full sm:w-auto">{actions}</div> : null}
           </div>
           <nav aria-label="أقسام الحساب" className="mt-6 flex gap-1 overflow-x-auto">
             {TABS.filter((t) => canBook || !t.customerOnly).map(({ to, label, icon: Icon }) => (

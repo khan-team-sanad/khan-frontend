@@ -260,7 +260,14 @@ export default function CheckoutPage() {
           </footer>
         </section>
 
-        <aside className="space-y-4 lg:sticky lg:top-24">
+        {/* Review already lists every amount: on phones the same summary below would repeat it. */}
+        <aside
+          className={
+            isReview
+              ? 'hidden space-y-4 lg:sticky lg:top-24 lg:block'
+              : 'space-y-4 lg:sticky lg:top-24'
+          }
+        >
           <div className="rounded-card border border-stone-line/70 bg-white p-5 shadow-soft">
             <h2 className="mb-2 font-bold">ملخص السلة</h2>
             <CartSummary
