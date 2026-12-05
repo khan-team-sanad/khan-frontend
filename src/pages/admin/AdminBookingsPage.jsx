@@ -64,7 +64,7 @@ export default function AdminBookingsPage() {
         subtitle={query.data ? `${formatNumber(query.data.total)} حجزاً` : ' '}
       />
 
-      <div className="mb-5 flex flex-wrap items-end gap-3 rounded-card border border-stone-line/70 bg-white p-4 shadow-soft">
+      <div className="filter-bar mb-5 flex flex-wrap items-end gap-3 rounded-card border border-stone-line/70 bg-white p-4 shadow-soft">
         <label className="space-y-1">
           <span className="block text-caption text-ink-muted">الحالة</span>
           <select

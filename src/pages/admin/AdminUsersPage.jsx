@@ -190,7 +190,7 @@ export default function AdminUsersPage() {
           </div>
         }
       />
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="filter-bar mb-5 flex flex-wrap items-center justify-between gap-3">
         <div role="tablist" aria-label="الدور" className="flex flex-wrap gap-2">
           {ROLE_TABS.map((t) => (
             <button
