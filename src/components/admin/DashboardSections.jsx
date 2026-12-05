@@ -22,16 +22,16 @@ export function StatTile({ icon: Icon, label, count, tone = 'teal', href }) {
   return (
     <a
       href={href}
-      className="group flex items-center gap-4 rounded-card border border-stone-line/70 bg-white p-4 text-ink no-underline shadow-soft transition hover:-translate-y-0.5 hover:shadow-lift hover:no-underline motion-reduce:hover:translate-y-0"
+      className="group flex items-center gap-3 rounded-card border border-stone-line/70 bg-white p-3 text-ink sm:gap-4 sm:p-4 no-underline shadow-soft transition hover:-translate-y-0.5 hover:shadow-lift hover:no-underline motion-reduce:hover:translate-y-0"
     >
       <span
         aria-hidden="true"
         className={cn(
-          'flex h-12 w-12 shrink-0 items-center justify-center rounded-control',
+          'flex h-10 w-10 shrink-0 items-center justify-center rounded-control sm:h-12 sm:w-12',
           TONES[tone],
         )}
       >
-        <Icon className="h-6 w-6" />
+        <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
       </span>
       <span className="min-w-0">
         <span className="ltr-nums block text-[28px] font-extrabold leading-8">

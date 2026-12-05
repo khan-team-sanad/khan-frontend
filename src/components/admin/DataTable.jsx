@@ -1,11 +1,14 @@
 import { cn } from '@/utils/cn';
+import { useMediaQuery } from '@/hooks/ui/useMediaQuery';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 /**
  * Admin table with the three states (R8). Columns: { key, header, cell(row), className }.
- * Horizontal scroll stays inside the table (§5.6).
+ * Horizontal scroll stays inside the table (§5.6). On phones each row becomes a card: the
+ * first column as its title, the others as label and value, and columns without a header
+ * (actions) at its foot, so nothing hides behind a sideways scroll.
  *
  * @param {{
  *   query: { isPending: boolean, isError: boolean, error?: any, refetch: () => void, isFetching?: boolean, isPlaceholderData?: boolean },
@@ -30,6 +33,7 @@ export function DataTable({
   minWidth = 640,
   caption,
 }) {
+  const compact = useMediaQuery('(max-width: 767px)');
   if (query.isPending) {
     return (
       <div role="status" aria-busy="true" className="space-y-2">
@@ -51,6 +55,44 @@ export function DataTable({
     );
   }
   if (!rows?.length) return <EmptyState {...empty} />;
+
+  if (compact) {
+    const [first, ...rest] = columns;
+    const fields = rest.filter((c) => c.header);
+    const actions = rest.filter((c) => !c.header);
+    return (
+      <ul aria-label={caption} className={cn('space-y-3', query.isPlaceholderData && 'opacity-60')}>
+        {rows.map((row) => (
+          <li
+            key={rowKey(row)}
+            className={cn(
+              'rounded-card border border-stone-line/70 bg-white p-4 shadow-soft',
+              rowClassName?.(row),
+            )}
+          >
+            <div className="min-w-0 font-bold">{first.cell(row)}</div>
+            {fields.length ? (
+              <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2 border-t border-stone-line/60 pt-3">
+                {fields.map((c) => (
+                  <div key={c.key} className="contents">
+                    <dt className="text-caption text-ink-muted">{c.header}</dt>
+                    <dd className="min-w-0 text-end">{c.cell(row)}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+            {actions.length ? (
+              <div className="mt-3 flex flex-wrap justify-end gap-2 border-t border-stone-line/60 pt-3">
+                {actions.map((c) => (
+                  <span key={c.key}>{c.cell(row)}</span>
+                ))}
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    );
+  }
 
   return (
     // A focusable, labelled scroll region so the table scrolls by keyboard too (WCAG 2.1.1).
@@ -101,7 +143,7 @@ export function DataTable({
 /** Small filter bar container used above admin tables. */
 export function FilterBar({ children }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end gap-3 rounded-card border border-stone-line/70 bg-white p-4 shadow-soft">
+    <div className="filter-bar mb-5 flex flex-wrap items-end gap-3 rounded-card border border-stone-line/70 bg-white p-4 shadow-soft">
       {children}
     </div>
   );

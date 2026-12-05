@@ -147,3 +147,13 @@
     inset-inline-start: 0;
   }
 }
+
+/* Admin filter bars on phones: each filter and its control take the full width (§5.6). */
+@media (max-width: 639px) {
+  .filter-bar > * {
+    width: 100%;
+  }
+  .filter-bar :is(input, select):not([type='checkbox'], [type='radio']) {
+    width: 100%;
+  }
+}
