@@ -24,7 +24,14 @@ describe('user mappers on the backend contract (R2, P10)', () => {
         createdAt: '2026-11-01T10:00:00Z',
         isBanned: false,
       }),
-    ).toEqual({ id: 2, phone: '0911111111', fullName: null, role: 'OWNER' });
+    ).toEqual({
+      id: 2,
+      phone: '0911111111',
+      fullName: null,
+      firstName: null,
+      lastName: null,
+      role: 'OWNER',
+    });
   });
 
   it('joins firstName and lastName, localises +963 numbers, upper-cases the role', () => {
@@ -38,7 +45,14 @@ describe('user mappers on the backend contract (R2, P10)', () => {
           role: 'customer',
         },
       }),
-    ).toEqual({ id: 7, phone: '0912345678', fullName: 'أحمد العلي', role: 'CUSTOMER' });
+    ).toEqual({
+      id: 7,
+      phone: '0912345678',
+      fullName: 'أحمد العلي',
+      firstName: 'أحمد',
+      lastName: 'العلي',
+      role: 'CUSTOMER',
+    });
     expect(toLocalPhone('00963912345678')).toBe('0912345678');
   });
 
@@ -52,7 +66,14 @@ describe('user mappers on the backend contract (R2, P10)', () => {
     ).toEqual({
       token: 'a',
       refreshToken: 'r',
-      user: { id: 1, phone: '0900000000', fullName: 'مدير', role: 'ADMIN' },
+      user: {
+        id: 1,
+        phone: '0900000000',
+        fullName: 'مدير',
+        firstName: null,
+        lastName: null,
+        role: 'ADMIN',
+      },
     });
     expect(mapAuthTokens({ data: { accessToken: 'a', refreshToken: 'r' } })).toEqual({
       token: 'a',
@@ -81,7 +102,14 @@ describe('user mappers on the backend contract (R2, P10)', () => {
           lastName: 'الفني',
         }),
       ),
-    ).toEqual({ id: 5, phone: '0944444444', fullName: 'خالد الفني', role: 'TECHNICIAN' });
+    ).toEqual({
+      id: 5,
+      phone: '0944444444',
+      fullName: 'خالد الفني',
+      firstName: 'خالد',
+      lastName: 'الفني',
+      role: 'TECHNICIAN',
+    });
     expect(userFromToken('tok_opaque')).toBeNull();
     expect(userFromToken(jwt({ sub: 5 }))).toBeNull();
   });

@@ -267,17 +267,23 @@ export const authHandlers = [
     withMockBehaviour(async ({ request }) => {
       const auth = authenticate(request);
       if (auth.response) return auth.response;
-      const { fullName } = await readJson(request);
-      if (fullName !== null && typeof fullName !== 'string') {
-        return error(400, 'VALIDATION_ERROR', 'الاسم غير صالح.', { fullName: 'الاسم غير صالح.' });
+      const body = await readJson(request);
+      const fields = {};
+      for (const key of ['firstName', 'lastName']) {
+        const v = typeof body[key] === 'string' ? body[key].trim() : '';
+        if (!v) fields[key] = 'هذا الحقل مطلوب.';
+        else if (v.length > 100) fields[key] = 'الاسم 100 حرف على الأكثر.';
       }
-      const name = typeof fullName === 'string' ? fullName.trim() : '';
-      if (name.length > 100) {
-        return error(400, 'VALIDATION_ERROR', 'الاسم طويل جداً.', {
-          fullName: 'الاسم 100 حرف على الأكثر.',
-        });
+      if (Object.keys(fields).length) {
+        return error(400, 'VALIDATION_ERROR', Object.values(fields)[0], fields);
       }
-      const user = db.update('users', auth.user.id, { fullName: name || null });
+      const firstName = body.firstName.trim();
+      const lastName = body.lastName.trim();
+      const user = db.update('users', auth.user.id, {
+        firstName,
+        lastName,
+        fullName: `${firstName} ${lastName}`,
+      });
       return json(publicUser(user));
     }),
   ),

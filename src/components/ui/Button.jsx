@@ -16,6 +16,8 @@ export const BUTTON_VARIANTS = Object.freeze({
   quiet:
     'border border-stone-line bg-white text-ink hover:border-teal-300 hover:bg-teal-50/60 active:bg-teal-50',
   link: 'text-teal-700 underline-offset-4 hover:underline px-0',
+  /** Irreversible actions (delete, sign out): white on danger red, 6.5:1. */
+  danger: 'bg-status-danger text-white shadow-soft hover:brightness-95 active:brightness-90',
 });
 
 const SIZES = {
@@ -42,7 +44,7 @@ export function buttonClasses({
 
 /**
  * @param {{
- *   variant?: 'primary' | 'secondary' | 'quiet' | 'link',
+ *   variant?: 'primary' | 'secondary' | 'quiet' | 'link' | 'danger',
  *   size?: 'sm' | 'md' | 'lg',
  *   loading?: boolean,
  *   loadingText?: string,

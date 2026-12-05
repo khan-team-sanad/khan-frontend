@@ -318,24 +318,46 @@ describe('P2-7 and G2: profile and roles', () => {
     expect(await screen.findByDisplayValue(phone)).toBeTruthy();
   });
 
-  it('name is optional and the phone is read-only (G2, م-19)', async () => {
+  it('the names are edited after «تعديل»; the phone stays read-only (G2, OQ-38)', async () => {
     signInAs(SAMER);
     const { user } = renderApp('/account/profile');
     const phone = await screen.findByDisplayValue(SAMER);
     expect(phone.readOnly).toBe(true);
 
-    const name = screen.getByLabelText(/الاسم/);
-    expect(name.value).toBe('سامر');
-    await user.clear(name);
-    await user.type(name, 'سامر الأحمد');
+    const first = screen.getByLabelText(/الاسم الأول/);
+    expect(first.readOnly).toBe(true);
+    await user.click(button('تعديل'));
+    expect(first.readOnly).toBe(false);
+    await user.clear(first);
+    await user.type(first, 'سامر');
+    const last = screen.getByLabelText(/الاسم الأخير/);
+    await user.clear(last);
+    await user.type(last, 'الأحمد');
     await user.click(button('حفظ'));
     expect(await screen.findByText('حُفظ الاسم.')).toBeTruthy();
-    expect(db.find('users', (u) => u.phone === SAMER).fullName).toBe('سامر الأحمد');
+    const saved = db.find('users', (u) => u.phone === SAMER);
+    expect([saved.firstName, saved.lastName]).toEqual(['سامر', 'الأحمد']);
     expect(useAuthStore.getState().user.fullName).toBe('سامر الأحمد');
+    expect(screen.getByRole('heading', { level: 1, name: 'سامر الأحمد' })).toBeTruthy();
+  });
 
-    await user.clear(screen.getByLabelText(/الاسم/));
+  it('an empty first name is refused before sending', async () => {
+    signInAs(SAMER);
+    const { user } = renderApp('/account/profile');
+    await user.click(await screen.findByRole('button', { name: 'تعديل' }));
+    await user.clear(screen.getByLabelText(/الاسم الأول/));
+    await user.type(screen.getByLabelText(/الاسم الأخير/), 'x');
     await user.click(button('حفظ'));
-    await waitFor(() => expect(db.find('users', (u) => u.phone === SAMER).fullName).toBeNull());
+    expect(await screen.findByText('أدخل اسمك الأول.')).toBeTruthy();
+  });
+
+  it('«تغيير كلمة المرور» signs out and opens recovery with the phone filled in (G1)', async () => {
+    signInAs(SAMER);
+    const { user, router } = renderApp('/account/profile');
+    await user.click(await screen.findByRole('button', { name: /تغيير كلمة المرور/ }));
+    await waitFor(() => expect(currentPath(router)).toBe('/forgot-password'));
+    expect(await screen.findByDisplayValue(SAMER)).toBeTruthy();
+    expect(useAuthStore.getState().token).toBeNull();
   });
 
   it('a signed-in user opening /login goes on to the landing page', async () => {

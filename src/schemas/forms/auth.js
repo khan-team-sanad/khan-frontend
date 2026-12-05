@@ -43,11 +43,6 @@ export const otpCodeField = z.preprocess(
     .regex(new RegExp(`^\\d{${AUTH_RULES.otpLength}}$`), { error: AUTH_MESSAGES.codeInvalid }),
 );
 
-export const fullNameField = z
-  .string()
-  .trim()
-  .max(AUTH_RULES.fullNameMaxLength, { error: AUTH_MESSAGES.nameLong });
-
 export const phoneFormSchema = z.object({ phone: phoneField });
 
 export const otpFormSchema = z.object({ code: otpCodeField });
@@ -57,14 +52,18 @@ export const loginFormSchema = z.object({
   password: z.string().min(1, { error: AUTH_MESSAGES.passwordRequired }),
 });
 
-export const profileFormSchema = z.object({ fullName: fullNameField });
-
 const nameRequired = (message) =>
   z
     .string()
     .trim()
     .min(1, { error: message })
     .max(AUTH_RULES.fullNameMaxLength, { error: AUTH_MESSAGES.nameLong });
+
+/** Profile (G2, OQ-38): first and last name, as the backend stores and requires them. */
+export const profileFormSchema = z.object({
+  firstName: nameRequired('أدخل اسمك الأول.'),
+  lastName: nameRequired('أدخل اسم العائلة.'),
+});
 
 /**
  * Registration (OQ-38): the backend takes first and last name, phone and password in one

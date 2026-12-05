@@ -60,11 +60,13 @@ export function useUpdateProfile() {
   const updateUser = useAuthStore((s) => s.updateUser);
   return useMutation({
     mutationFn: authService.updateMe,
-    // The backend may answer without the user: then keep ours with the new name.
-    onSuccess: (user, { fullName }) => {
-      const name = user ? user.fullName : fullName;
-      queryClient.setQueryData(qk.me, (old) => user ?? (old ? { ...old, fullName: name } : old));
-      updateUser({ fullName: name });
+    // The backend may answer without the user: then keep ours with the new names.
+    onSuccess: (user, { firstName, lastName }) => {
+      const names = user
+        ? { fullName: user.fullName, firstName: user.firstName, lastName: user.lastName }
+        : { fullName: `${firstName} ${lastName}`.trim(), firstName, lastName };
+      queryClient.setQueryData(qk.me, (old) => user ?? (old ? { ...old, ...names } : old));
+      updateUser(names);
     },
   });
 }
