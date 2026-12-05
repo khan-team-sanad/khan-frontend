@@ -145,6 +145,7 @@ export const beBookingSchema = z
     bookingPackages: z.array(beCartPackageSchema).nullish(),
     bookingItems: z.array(beBookingItemSchema).nullish(),
     technicianAssignment: z.object({ status: z.string() }).passthrough().nullish(),
+    amountDueAtHandover: amountSchema.nullish(),
     selfCancelDeadline: when,
   })
   .passthrough();
