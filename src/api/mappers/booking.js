@@ -46,6 +46,21 @@ function itemView(i) {
   };
 }
 
+/** The technician request as the customer sees it (OQ-25): who accepted, if sent. */
+function requestView(a) {
+  const t = a.technician ?? null;
+  const name = t
+    ? (t.fullName ?? ([t.firstName, t.lastName].filter(Boolean).join(' ') || null))
+    : null;
+  return {
+    ...a,
+    status: a.status,
+    technicianName: a.technicianName ?? name,
+    technicianPhone: a.technicianPhone ?? t?.phone ?? null,
+    technicianFee: typeof a.technicianFee === 'number' ? a.technicianFee : null,
+  };
+}
+
 export function bookingView(b) {
   const items = (b.bookingItems ?? []).map(itemView);
   const deadline = b.selfCancelDeadline ?? null;
@@ -79,9 +94,10 @@ export function bookingView(b) {
       id: p.packageId ?? p.package?.id ?? p.id,
       name: p.package?.name ?? p.name ?? '',
     })),
-    technicianRequest: b.technicianAssignment
-      ? { ...b.technicianAssignment, status: b.technicianAssignment.status }
-      : null,
+    technicianRequest: b.technicianAssignment ? requestView(b.technicianAssignment) : null,
+    // Not in the customer detail yet (the admin detail has it): the page falls back to the
+    // rent total when it is missing.
+    amountDueAtHandover: b.amountDueAtHandover ?? null,
     // R12: the deadline is the server's; it nulls it once cancelling is no longer allowed.
     cancellableUntil: deadline,
     canCancel: b.status === 'CONFIRMED' && Boolean(deadline),

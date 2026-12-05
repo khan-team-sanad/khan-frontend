@@ -22,14 +22,17 @@ const ADMIN_TEXT = {
 /**
  * The technician request of a booking, as the customer sees it (C1, C42, OQ-25): its
  * state, and after acceptance the technician's name and number if the server sends them.
- * @param {{ request: { status: string, technicianName?: string | null, technicianPhone?: string | null }, audience?: 'customer' | 'admin' }} props
+   `embedded`: a section inside another card (no frame of its own), as on the customer page.
+ * @param {{ request: { status: string, technicianName?: string | null, technicianPhone?: string | null }, audience?: 'customer' | 'admin', embedded?: boolean }} props
  */
-export function TechnicianRequestCard({ request, audience = 'customer' }) {
+export function TechnicianRequestCard({ request, audience = 'customer', embedded = false }) {
   const texts = audience === 'admin' ? ADMIN_TEXT : TEXT;
   return (
     <section
       aria-labelledby="tech-request"
-      className="rounded-card border border-stone-line/70 bg-white p-5 shadow-soft"
+      className={
+        embedded ? undefined : 'rounded-card border border-stone-line/70 bg-white p-5 shadow-soft'
+      }
     >
       <div className="flex items-center justify-between gap-3">
         <h2 id="tech-request" className="flex items-center gap-2 font-bold">
@@ -41,11 +44,19 @@ export function TechnicianRequestCard({ request, audience = 'customer' }) {
       <p className="mt-2 text-caption font-normal text-ink-muted">{texts[request.status] ?? ''}</p>
       {request.technicianName ? (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-control bg-stone p-3">
-          <span className="font-bold">{request.technicianName}</span>
+          <span className="flex items-center gap-2 font-bold">
+            <span
+              aria-hidden="true"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-teal-700 text-white"
+            >
+              {request.technicianName.trim().charAt(0)}
+            </span>
+            {request.technicianName}
+          </span>
           {request.technicianPhone ? (
             <a
               href={telLink(request.technicianPhone)}
-              className="inline-flex items-center gap-1.5 font-semibold no-underline"
+              className="inline-flex items-center gap-1.5 rounded-full border border-stone-line bg-white px-3 py-1 text-caption font-semibold no-underline"
             >
               <Phone aria-hidden="true" className="h-4 w-4" />
               <bdi className="ltr-nums">{request.technicianPhone}</bdi>

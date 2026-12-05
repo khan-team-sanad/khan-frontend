@@ -62,3 +62,31 @@ describe('booking mappers on the real server samples (R2, khan-api Full)', () =>
     expect(list.items[0]).toMatchObject({ code: 'KH-000002', items: [], itemCount: 1 });
   });
 });
+
+describe('booking details for the redesigned page (Figma 2026-12-05)', () => {
+  it('reads who accepted the technician request and the amount due, when sent', () => {
+    const b = mapBooking({
+      ...detail,
+      amountDueAtHandover: 4070,
+      technicianAssignment: {
+        id: 9,
+        status: 'ACCEPTED',
+        technicianFee: 1000,
+        technician: { firstName: 'خالد', lastName: 'الفني', phone: '0944444444' },
+      },
+    });
+    expect(b.amountDueAtHandover).toBe(4070);
+    expect(b.technicianRequest).toMatchObject({
+      status: 'ACCEPTED',
+      technicianName: 'خالد الفني',
+      technicianPhone: '0944444444',
+      technicianFee: 1000,
+    });
+  });
+
+  it('leaves them empty when the server does not send them', () => {
+    const b = mapBooking({ ...detail, technicianAssignment: { id: 9, status: 'OPEN' } });
+    expect(b.amountDueAtHandover).toBeNull();
+    expect(b.technicianRequest).toMatchObject({ technicianName: null, technicianFee: null });
+  });
+});
